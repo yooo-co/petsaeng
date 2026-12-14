@@ -1,6 +1,6 @@
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
-import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, Stethoscope, UserRoundPlus } from 'lucide-react'
 import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels } from '../../api/petNotebook'
 import type { Notebook, NotebookEntry, Pet } from '../../api/petNotebook'
 import { logout } from '../../api/businessApplications'
@@ -125,7 +125,10 @@ export default function GuardianHomePage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <span><PawPrint size={19} aria-hidden="true" /> 펫생</span>
-        <button type="button" disabled={loggingOut} onClick={signOut}>{loggingOut ? '로그아웃 중' : '로그아웃'}</button>
+        <nav className={styles.headerActions} aria-label="주요 메뉴">
+          <Link to="/places"><Stethoscope size={16} aria-hidden="true" /> 병원 찾기</Link>
+          <button type="button" disabled={loggingOut} onClick={signOut}>{loggingOut ? '로그아웃 중' : '로그아웃'}</button>
+        </nav>
       </header>
       <div className={styles.heading}>
         <h1>내 반려동물 수첩</h1>

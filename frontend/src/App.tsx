@@ -19,6 +19,8 @@ const router = createBrowserRouter([
   { path: '/business', element: <BusinessHomePage /> },
   { path: '/account/business-applications', element: <BusinessApplicationsPage /> },
   { path: '/operator', element: <OperatorPage /> },
+  // 카카오맵을 쓰는 화면은 들어갈 때 따로 불러온다.
+  { path: '/places', lazy: () => import('./pages/places/PlacesPage') },
   { path: '/status', element: <StatusPage /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ])

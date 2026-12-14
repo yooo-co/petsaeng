@@ -65,6 +65,31 @@
   }
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  a, button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.65rem;
+    background: colors.$color-surface;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  a:hover, button:hover:not(:disabled) {
+    border-color: colors.$color-accent;
+  }
+}
+
 .heading {
   margin-block: 1rem 1.25rem;
 

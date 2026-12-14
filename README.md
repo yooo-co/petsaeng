@@ -105,3 +105,17 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 백엔드 실행 환경의 `ANIMAL_REGISTRY_SERVICE_KEY`에 설정한다.
 본인확인 과정에서 저장한 회원 이름과 생년월일(YYMMDD)을 함께 보내 동물등록번호를 조회한다. 응답에 일치하는 동물등록번호가 있을 때만 등록하며, 소유자 성명이 포함되면 본인확인 이름과도 비교한다. 조회된 이름, 생년월일, 성별, 품종, 중성화 여부는 프로필에 자동 입력한다.
 기존에 등록번호 없이 만든 수첩과 그 기록은 조회할 수 있다.
+
+### 업체 찾기
+
+`/places`에서 로그인 없이 업체를 지도와 목록으로 찾는다. 업종(병원·미용실·호텔·유치원)을 같은 `places` 테이블에 담고,
+지금은 동물병원만 켜 두었다(프론트 `src/api/places.ts`의 `enabled`).
+
+- 데이터: 행정안전부 동물병원 조회서비스(공공데이터포털). 인증키를 `PUBLIC_DATA_SERVICE_KEY`에 설정한다.
+  비어 있으면 같은 계정 키인 `ANIMAL_REGISTRY_SERVICE_KEY`를 쓴다.
+- 동기화: 서버 시작 시 마지막 동기화가 20시간 넘었으면, 그리고 매일 04:10(KST)에 전국 약 1만 건을 1,000건씩 받아
+  관리번호로 덮어쓴다(약 11회 호출, 하루 한도 500회). 영업 상태가 아니면 검색에서 뺀다.
+- 좌표: 원본은 EPSG:5174(중부원점, Bessel)라 `KoreanTmCoordinates`에서 WGS84 위경도로 바꾼다(PROJ와 10cm 이내).
+- API: `GET /api/places?category=hospital&swLat&swLng&neLat&neLng` 또는 `&q=검색어`. 최대 200건, 지도 가운데에서 가까운 순.
+- 지도: 카카오맵 JavaScript 키를 `frontend/.env.local`의 `VITE_KAKAO_JS_KEY`에 둔다. 없으면 목록 검색만 보인다.
+- 업체 가입이 승인되고 `businesses.place_id`가 연결되면 "펫생 인증"으로 표시한다.

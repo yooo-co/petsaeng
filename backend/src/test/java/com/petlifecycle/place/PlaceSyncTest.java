@@ -1,0 +1,91 @@
+package com.petlifecycle.place;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+/** 공공데이터 응답을 places에 저장하고, 업체 찾기 API로 꺼내 본다. */
+@SpringBootTest
+@Transactional
+class PlaceSyncTest {
+
+    @Autowired JdbcTemplate database;
+    @Autowired TransactionTemplate transaction;
+    @Autowired PlaceController places;
+
+    @Test
+    void savesHospitalsAndUpdatesThemByManagementNumber() {
+        var builder = RestClient.builder().baseUrl("https://apis.data.go.kr");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(queryParam("pageNo", "1")).andRespond(withSuccess(page("굿모닝 동물병원", "01", "I"),
+                MediaType.APPLICATION_JSON));
+        server.expect(queryParam("pageNo", "1")).andRespond(withSuccess(page("굿모닝 동물의료센터", "03", "U"),
+                MediaType.APPLICATION_JSON));
+        var sync = new PlaceSync(new AnimalHospitalClient("test-key", builder.build()), database, transaction, false);
+
+        assertEquals(3, sync.syncHospitals());
+        var gangnam = new double[] {37.50, 127.03, 37.53, 127.06};
+        var found = search(gangnam, null);
+        assertEquals(List.of("굿모닝 동물병원"), found.places().stream().map(PlaceController.Place::name).toList());
+        var seoul = found.places().getFirst();
+        assertEquals(37.5182100, seoul.latitude(), 1e-6);
+        assertEquals(127.0451823, seoul.longitude(), 1e-6);
+        assertFalse(seoul.partner());
+
+        // 좌표가 없는 병원은 지도 범위 검색에는 안 나오지만 이름으로는 찾을 수 있다
+        var noCoordinates = places.search("hospital", null, null, null, null, "현대").places();
+        assertEquals(1, noCoordinates.size());
+        assertNull(noCoordinates.getFirst().latitude());
+
+        // 같은 관리번호는 새로 넣지 않고 고친다. 폐업하면 검색에서 빠진다.
+        assertEquals(3, sync.syncHospitals());
+        assertEquals(3, database.queryForObject("SELECT COUNT(*) FROM places", Integer.class));
+        assertTrue(search(gangnam, null).places().isEmpty());
+        server.verify();
+    }
+
+    @Test
+    void rejectsUnknownCategoriesAndUnboundedSearches() {
+        assertThrows(ResponseStatusException.class, () -> places.search("pharmacy", null, null, null, null, "a"));
+        var error = assertThrows(ResponseStatusException.class,
+                () -> places.search("hospital", null, null, null, null, " "));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    }
+
+    private PlaceController.PlaceResults search(double[] bounds, String keyword) {
+        return places.search("hospital", bounds[0], bounds[1], bounds[2], bounds[3], keyword);
+    }
+
+    private static String page(String firstName, String firstStatus, String updateKind) {
+        return """
+                {"response":{"header":{"resultCode":"0","resultMsg":"정상"},"body":{"totalCount":3,"items":{"item":[
+                  {"MNG_NO":"T-1","BPLC_NM":"%s","ROAD_NM_ADDR":"서울특별시 강남구 학동로 413","TELNO":"02-000-0000",
+                   "CRD_INFO_X":"203924.633723523","CRD_INFO_Y":"446220.841825233","SALS_STTS_CD":"%s",
+                   "SALS_STTS_NM":"영업/정상","DAT_UPDT_SE":"%s","LCPMT_YMD":"2020-01-02",
+                   "DAT_UPDT_PNT":"2026-12-10 21:31:29"},
+                  {"MNG_NO":"T-2","BPLC_NM":"웰니스 펫 클리닉","ROAD_NM_ADDR":"경기도 파주시",
+                   "CRD_INFO_X":"179232.340113879","CRD_INFO_Y":"469528.61287477","SALS_STTS_CD":"01"},
+                  {"MNG_NO":"T-3","BPLC_NM":"현대동물의료센터","ROAD_NM_ADDR":"서울특별시","CRD_INFO_X":"",
+                   "CRD_INFO_Y":"","SALS_STTS_CD":"01"}
+                ]}}}}
+                """.formatted(firstName, firstStatus, updateKind);
+    }
+}

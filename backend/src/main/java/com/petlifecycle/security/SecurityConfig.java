@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -41,6 +42,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/health", "/api/csrf", "/api/login", "/api/signup",
                                 "/api/identity-verifications/**", "/api/businesses/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**").permitAll()
                         .requestMatchers("/api/operator/**").hasRole(MemberPrincipal.OPERATOR)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
