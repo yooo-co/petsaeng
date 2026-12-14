@@ -467,3 +467,11 @@
     background: #eee4f7;
   }
 }
+
+/* 모달 안의 폼: 모달이 배경과 여백을 맡으므로 폼 자체의 카드 모양을 없앤다. */
+.editor.editorInDialog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}

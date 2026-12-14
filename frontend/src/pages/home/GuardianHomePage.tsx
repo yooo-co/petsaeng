@@ -5,6 +5,7 @@ import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, note
 import type { Notebook, NotebookEntry, Pet } from '../../api/petNotebook'
 import { logout } from '../../api/businessApplications'
 import NotebookForm from './NotebookForm'
+import Modal from '../../components/Modal'
 import PetProfileEditor from './PetProfileEditor'
 import PetCareNote from './PetCareNote'
 import PetFamilySharing from './PetFamilySharing'
@@ -129,13 +130,13 @@ export default function GuardianHomePage() {
         <h1>내 반려동물 수첩</h1>
 
       </div>
+      <Modal open={editor === 'pet'} title="반려동물 등록" onClose={() => setEditor(null)}>
+        <NotebookForm mode="pet" variant="dialog" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
+      </Modal>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {loadError && <p className={styles.error} role="alert">수첩을 불러올 수 없어요. 새로고침해 주세요.</p>}
       {!notebook && !loadError && <p role="status">수첩을 불러오는 중이에요.</p>}
-      {notebook?.pets.length === 0 && editor === 'pet' && (
-        <NotebookForm mode="pet" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
-      )}
-      {notebook && notebook.pets.length === 0 && editor !== 'pet' && (
+      {notebook && notebook.pets.length === 0 && (
         <section className={styles.emptyCard}>
           <div className={styles.petIcon}><PawPrint size={28} aria-hidden="true" /></div>
           <h2>아직 등록한 반려동물이 없어요</h2>
@@ -157,13 +158,9 @@ export default function GuardianHomePage() {
                 </button></li>
               ))}
             </ul>
-            {editor === 'pet' ? (
-              <NotebookForm mode="pet" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
-            ) : (
-              <button className={styles.petAdd} type="button" onClick={() => setEditor('pet')}>
-                <Plus size={18} aria-hidden="true" /> 반려동물 추가하기
-              </button>
-            )}
+            <button className={styles.petAdd} type="button" onClick={() => setEditor('pet')}>
+              <Plus size={18} aria-hidden="true" /> 반려동물 추가하기
+            </button>
           </section>
           <div className={styles.sections}>
             {pet && (

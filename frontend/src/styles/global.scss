@@ -12,3 +12,8 @@
   color: colors.$color-text-primary;
   background: colors.$color-page-background;
 }
+
+/* 모달이 열려 있는 동안 뒤 화면이 스크롤되지 않게 한다. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

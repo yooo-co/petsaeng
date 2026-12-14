@@ -11,9 +11,11 @@ type Props = {
   close: () => void
   onPet: (pet: Pet) => void
   onEntry: (entry: NotebookEntry) => void
+  /** dialog: 모달 안에 들어갈 때. 제목은 모달 머리글이 보여 주므로 폼에서는 감춘다. */
+  variant?: 'inline' | 'dialog'
 }
 
-export default function NotebookForm({ mode, pet, close, onPet, onEntry }: Props) {
+export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant = 'inline' }: Props) {
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -100,8 +102,9 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry }: Props
   }
 
   return (
-    <form className={styles.editor} onSubmit={submit}>
-      <h3>{isPet ? title : `${pet?.name} · ${title}`}</h3>
+    <form className={variant === 'dialog' ? `${styles.editor} ${styles.editorInDialog}` : styles.editor}
+      onSubmit={submit}>
+      {variant === 'inline' && <h3>{isPet ? title : `${pet?.name} · ${title}`}</h3>}
       {isPet ? (
         <>
           <div className={styles.registrationLookup}>
@@ -152,7 +155,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry }: Props
         </>
       )}
       <div className={styles.buttons}>
-        <button type="button" onClick={close} disabled={saving}>닫기</button>
+        <button type="button" onClick={close} disabled={saving}>{variant === 'dialog' ? '취소' : '닫기'}</button>
         {(!isPet || registryAnimal) && <button className={styles.primary} type="submit" disabled={saving}>
           {saving ? '저장 중' : isPet ? '반려동물 등록' : '저장'}
         </button>}
