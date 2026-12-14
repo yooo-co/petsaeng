@@ -1,5 +1,7 @@
 package com.petlifecycle.security;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -15,20 +17,23 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfException;
 
 /**
  * 세션 기반 인증과 CSRF 보호.
  *
  * <ul>
  *   <li>로그인은 {@code POST /api/login}(JSON)에서 처리하고 SecurityContext를 세션에 저장한다.</li>
- *   <li>CSRF 토큰은 {@code XSRF-TOKEN} 쿠키로 내려가며, 프런트엔드는 상태를 바꾸는 요청에
- *       {@code X-XSRF-TOKEN} 헤더로 돌려준다.</li>
+ *   <li>CSRF 토큰은 세션에 저장한다. 프런트엔드는 {@code GET /api/csrf}에서 받은 토큰을
+ *       상태를 바꾸는 요청의 {@code X-CSRF-TOKEN} 헤더로 보낸다.</li>
  *   <li>로그인하지 않은 API 요청은 401, 권한이 없으면 403을 돌려준다.</li>
  * </ul>
  */
 @Configuration
 @EnableWebSecurity
 class SecurityConfig {
+
+    static final String CSRF_REJECTED_HEADER = "X-CSRF-Rejected";
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
@@ -39,11 +44,18 @@ class SecurityConfig {
                         .requestMatchers("/api/operator/**").hasRole(MemberPrincipal.OPERATOR)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
-                .csrf(csrf -> csrf.spa())
+                // CSRF 토큰은 기본값대로 세션에 저장한다. 프런트엔드는 GET /api/csrf로 받아 헤더에 붙인다.
                 .securityContext(context -> context.securityContextRepository(contexts))
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler((request, response, denied) -> {
+                            // CSRF 토큰 때문에 거절한 경우만 표시해서, 프런트엔드가 토큰을 새로 받아 한 번 다시 보내게 한다.
+                            if (denied instanceof CsrfException) {
+                                response.setHeader(CSRF_REJECTED_HEADER, "true");
+                            }
+                            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                        }))
                 .logout(logout -> logout
                         .logoutUrl("/api/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))

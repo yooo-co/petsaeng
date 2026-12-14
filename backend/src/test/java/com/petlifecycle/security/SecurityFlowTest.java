@@ -3,8 +3,7 @@ package com.petlifecycle.security;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import jakarta.servlet.http.Cookie;
-
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,12 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,19 +60,22 @@ class SecurityFlowTest {
 
     @Test
     void stateChangingRequestsNeedTheCsrfToken() throws Exception {
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(credentials("guardian@example.test")))
-                .andExpect(status().isForbidden());
+        var session = new MockHttpSession();
+        mvc.perform(post("/api/login").session(session)
+                        .contentType(MediaType.APPLICATION_JSON).content(credentials("guardian@example.test")))
+                .andExpect(status().isForbidden())
+                .andExpect(header().string(SecurityConfig.CSRF_REJECTED_HEADER, "true"));
 
-        var token = mvc.perform(get("/api/csrf")).andExpect(status().isNoContent())
-                .andReturn().getResponse().getCookie("XSRF-TOKEN");
-        assertNotNull(token);
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(credentials("guardian@example.test"))
-                        .cookie(new Cookie("XSRF-TOKEN", token.getValue()))
-                        .header("X-XSRF-TOKEN", "wrong-" + token.getValue()))
+        var body = mvc.perform(get("/api/csrf").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"))
+                .andReturn().getResponse().getContentAsString();
+        String token = JsonPath.read(body, "$.token");
+        mvc.perform(post("/api/login").session(session).header("X-CSRF-TOKEN", "wrong-" + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(credentials("guardian@example.test")))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(credentials("guardian@example.test"))
-                        .cookie(new Cookie("XSRF-TOKEN", token.getValue()))
-                        .header("X-XSRF-TOKEN", token.getValue()))
+        mvc.perform(post("/api/login").session(session).header("X-CSRF-TOKEN", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(credentials("guardian@example.test")))
                 .andExpect(status().isNoContent());
     }
 
@@ -102,7 +104,9 @@ class SecurityFlowTest {
         var guardian = login(new MockHttpSession(), "guardian@example.test");
         var operator = login(new MockHttpSession(), "operator@example.test");
 
-        mvc.perform(get("/api/operator/business-applications").session(guardian)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/operator/business-applications").session(guardian))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist(SecurityConfig.CSRF_REJECTED_HEADER));
         mvc.perform(post("/api/operator/business-applications/0000000099/decision").session(guardian).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"approved\"}"))
                 .andExpect(status().isForbidden());

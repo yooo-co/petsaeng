@@ -53,7 +53,7 @@ frontend/src/api/http.ts                   CSRF 토큰을 붙이는 공용 apiFe
 - Spring Security가 세션 기반으로 인증한다. `POST /api/login`이 성공하면 기존 세션을 버리고 새 세션을 만든다.
 - `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`, `/api/businesses/**` 외의 `/api/**`는 로그인이 필요하다(없으면 401).
 - `/api/operator/**`는 `OPERATOR_MEMBER_IDS`에 있는 회원만 쓸 수 있다(아니면 403). 운영자 목록은 로그인할 때 반영된다.
-- 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 서버가 `XSRF-TOKEN` 쿠키를 내려 주고, 프런트엔드는 `apiFetch`로 `X-XSRF-TOKEN` 헤더에 담아 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
+- 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 토큰은 세션에 저장되고, 프런트엔드의 `apiFetch`가 `GET /api/csrf`에서 받아 `X-CSRF-TOKEN` 헤더로 보낸다. 로그인·로그아웃으로 세션이 바뀌어 토큰이 거절되면(응답 헤더 `X-CSRF-Rejected`) 새 토큰으로 한 번 다시 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
 
 ### 데이터베이스 마이그레이션
 
