@@ -1,6 +1,8 @@
+import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { notebookEndpoint, postNotebook } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
+import { apiFetch } from '../../api/http'
 
 type FamilyMember = {
   id: string
@@ -21,6 +23,7 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
   open: boolean
   onPermissionChanged: () => void
 }) {
+  const navigate = useNavigate()
   const [members, setMembers] = useState<FamilyMember[] | null>(null)
   const [permission, setPermission] = useState('read')
   const [inviting, setInviting] = useState(false)
@@ -34,11 +37,11 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch(`${notebookEndpoint}/pets/${petId}/family`, {
+        const response = await apiFetch(`${notebookEndpoint}/pets/${petId}/family`, {
           signal: controller.signal, cache: 'no-store',
         })
         if (response.status === 401) {
-          window.location.replace('/')
+          navigate('/', { replace: true })
           return
         }
         if (!response.ok) throw new Error()
@@ -50,7 +53,7 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
     }
     void load()
     return () => controller.abort()
-  }, [open, petId])
+  }, [open, petId, navigate])
 
   async function createInvite() {
     setInviting(true)
@@ -59,7 +62,7 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
     try {
       const response = await postNotebook(`/pets/${petId}/family-invites`, { canManagePet: permission === 'edit' })
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (!response.ok) throw new Error()
@@ -88,7 +91,7 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
     try {
       const response = await postNotebook(`/pets/${petId}/family/${id}/permission`, { canManagePet })
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (!response.ok) throw new Error()

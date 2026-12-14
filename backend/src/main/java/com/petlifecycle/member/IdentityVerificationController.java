@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.member;
 
 import java.time.Duration;
 import java.time.Instant;

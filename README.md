@@ -33,6 +33,31 @@ Vite는 개발 중 `/api` 요청을 포트 8080의 Spring Boot에 전달한다.
 Compose는 로컬 전용 PostgreSQL을 포트 5432에 띄운다. 접속 설정은 `compose.yaml`에서 확인할 수 있다.
 백엔드를 실행하기 전에 PostgreSQL을 시작한다. 배포 시에는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 서버 환경 변수로 설정한다.
 
+## 구조
+
+```
+backend/src/main/java/com/petlifecycle/
+├── security/   Spring Security 설정, 로그인 회원(MemberPrincipal), CSRF 토큰 발급
+├── member/     로그인, 회원가입, 포트원 본인확인, /api/me
+├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사
+├── pet/        반려동물 등록·수첩·가족 공유·프로필 사진
+└── common/     헬스 체크, 공용 유틸
+backend/src/main/resources/db/migration/   Flyway 마이그레이션(V1__initial_schema.sql …)
+frontend/src/api/http.ts                   CSRF 토큰을 붙이는 공용 apiFetch
+```
+
+### 인증과 보안
+
+- Spring Security가 세션 기반으로 인증한다. `POST /api/login`이 성공하면 기존 세션을 버리고 새 세션을 만든다.
+- `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`, `/api/businesses/**` 외의 `/api/**`는 로그인이 필요하다(없으면 401).
+- `/api/operator/**`는 `OPERATOR_MEMBER_IDS`에 있는 회원만 쓸 수 있다(아니면 403). 운영자 목록은 로그인할 때 반영된다.
+- 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 서버가 `XSRF-TOKEN` 쿠키를 내려 주고, 프런트엔드는 `apiFetch`로 `X-XSRF-TOKEN` 헤더에 담아 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
+
+### 데이터베이스 마이그레이션
+
+스키마는 Flyway가 관리한다. 스키마를 바꿀 때는 기존 파일을 고치지 말고 `db/migration`에 `V2__설명.sql`처럼 새 파일을 추가한다.
+Flyway 도입 전부터 쓰던 로컬 DB는 처음 실행할 때 자동으로 기준을 잡고 V1을 적용한다. V1은 `IF NOT EXISTS`로 작성되어 기존 데이터에 영향이 없다.
+
 ## 개발 범위
 
 첫 구현은 회원 인증, 반려견 등록·권한 검증, 디지털 신분증 순으로 진행한다.

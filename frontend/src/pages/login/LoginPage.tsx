@@ -1,3 +1,4 @@
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { rememberFamilyInvite, takeFamilyInvitePath } from '../../api/petNotebook'
@@ -8,7 +9,9 @@ import { socialProviders } from './socialProviders'
 import styles from './LoginPage.module.scss'
 
 export default function LoginPage() {
-  const next = new URLSearchParams(window.location.search).get('next')
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const next = params.get('next')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -23,18 +26,18 @@ export default function LoginPage() {
       const response = await login(form.get('email'), form.get('password'))
       if (response.ok) {
         if (next === 'operator') {
-          window.location.assign('/operator')
+          navigate('/operator')
           return
         }
         if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
         const invitePath = takeFamilyInvitePath()
         if (invitePath) {
-          window.location.assign(invitePath)
+          navigate(invitePath)
           return
         }
         const profile = await getMemberProfile()
         if (!profile) throw new Error('로그인 세션이 없어요.')
-        window.location.assign(memberHome(profile))
+        navigate(memberHome(profile))
       } else {
         setMessage(response.status === 401
           ? '이메일 또는 비밀번호를 확인해 주세요.'
@@ -73,12 +76,12 @@ export default function LoginPage() {
         </button>
       </form>
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
-        <a href="/find-account">아이디 찾기</a>
-        <a href="/reset-password">비밀번호 찾기</a>
-        <a href={next === 'family-invite' ? '/signup?type=guardian' : '/signup'}
+        <Link to="/find-account">아이디 찾기</Link>
+        <Link to="/reset-password">비밀번호 찾기</Link>
+        <Link to={next === 'family-invite' ? '/signup?type=guardian' : '/signup'}
           onClick={() => {
             if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
-          }}>회원가입</a>
+          }}>회원가입</Link>
       </nav>
       <div className={styles.divider} id="social-login-title">간편 로그인</div>
       <div className={styles.social} role="group" aria-labelledby="social-login-title">
@@ -88,7 +91,7 @@ export default function LoginPage() {
             data-provider={provider.id}
             key={provider.id}
             type="button"
-            onClick={() => window.location.assign(`/signup?preview=${provider.id}`)}
+            onClick={() => navigate(`/signup?preview=${provider.id}`)}
           >
             <img className={styles.socialLogo} src={provider.logo} alt="" />
             {provider.label}

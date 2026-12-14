@@ -1,3 +1,4 @@
+import { apiFetch } from './http'
 export const notebookEndpoint = '/api/pet-notebook'
 
 export const speciesLabels: Record<string, string> = {
@@ -62,7 +63,7 @@ export function petPhotoUrl(pet: Pet) {
 }
 
 export function postNotebook(path: string, data: object) {
-  return fetch(notebookEndpoint + path, {
+  return apiFetch(notebookEndpoint + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),

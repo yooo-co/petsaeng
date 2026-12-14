@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.pet;
 
 import java.text.Normalizer;
 import java.time.Duration;

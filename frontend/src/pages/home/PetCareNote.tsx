@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Plus } from 'lucide-react'
@@ -9,6 +10,7 @@ export default function PetCareNote({ pet, onSaved }: {
   pet: Pet
   onSaved: (id: string, note: string) => void
 }) {
+  const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
@@ -23,7 +25,7 @@ export default function PetCareNote({ pet, onSaved }: {
     try {
       const response = await postNotebook(`/pets/${pet.id}/care-note`, { note })
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (response.status === 404) {

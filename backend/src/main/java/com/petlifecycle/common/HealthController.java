@@ -1,4 +1,4 @@
-package com.petlifecycle;
+package com.petlifecycle.common;
 
 import java.util.Map;
 

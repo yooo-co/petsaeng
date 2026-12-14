@@ -1,8 +1,10 @@
+import { Link, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Building2, Check, ChevronRight, ClipboardList, LogOut } from 'lucide-react'
 import { applicationStatusLabels, businessCategories, logout } from '../../api/businessApplications'
 import styles from './OperatorPage.module.scss'
+import { apiFetch } from '../../api/http'
 
 type Application = {
   businessNumber: string
@@ -92,6 +94,7 @@ function ApplicationReview({ detail, onDecide, busy }: {
 }
 
 export default function OperatorPage() {
+  const navigate = useNavigate()
   const [applications, setApplications] = useState<Application[]>([])
   const [selected, setSelected] = useState('')
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
@@ -106,9 +109,9 @@ export default function OperatorPage() {
     const controller = new AbortController()
     async function load() {
       try {
-        const result = await fetch(endpoint, { signal: controller.signal, cache: 'no-store' })
+        const result = await apiFetch(endpoint, { signal: controller.signal, cache: 'no-store' })
         if (result.status === 401) {
-          window.location.replace('/?next=operator')
+          navigate('/?next=operator', { replace: true })
           return
         }
         if (result.status === 403) {
@@ -128,14 +131,14 @@ export default function OperatorPage() {
     }
     void load()
     return () => controller.abort()
-  }, [refresh])
+  }, [refresh, navigate])
 
   useEffect(() => {
     if (!selected) return
     const controller = new AbortController()
     async function load() {
       try {
-        const result = await fetch(`${endpoint}/${selected}`, { signal: controller.signal, cache: 'no-store' })
+        const result = await apiFetch(`${endpoint}/${selected}`, { signal: controller.signal, cache: 'no-store' })
         if (!result.ok) throw new Error()
         setDetail(await result.json())
       } catch {
@@ -151,7 +154,7 @@ export default function OperatorPage() {
     setSaving(true)
     setNotice('')
     try {
-      const result = await fetch(`${endpoint}/${selected}/decision`, {
+      const result = await apiFetch(`${endpoint}/${selected}/decision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, reason }),
@@ -177,7 +180,7 @@ export default function OperatorPage() {
     setLoggingOut(true)
     try {
       await logout()
-      window.location.replace('/?next=operator')
+      navigate('/?next=operator', { replace: true })
     } catch {
       setNotice('로그아웃할 수 없어요. 다시 시도해 주세요.')
       setLoggingOut(false)
@@ -189,7 +192,7 @@ export default function OperatorPage() {
       <aside className={styles.sidebar}>
         <div className={styles.brand}><Building2 size={20} aria-hidden="true" /> 운영자 콘솔</div>
         <nav aria-label="운영 메뉴">
-          <a href="/operator" aria-current="page"><ClipboardList size={18} aria-hidden="true" /> 업체 등록 심사</a>
+          <Link to="/operator" aria-current="page"><ClipboardList size={18} aria-hidden="true" /> 업체 등록 심사</Link>
         </nav>
         <button type="button" onClick={signOut} disabled={loggingOut}><LogOut size={17} aria-hidden="true" /> 로그아웃</button>
       </aside>

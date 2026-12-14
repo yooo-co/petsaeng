@@ -3,6 +3,7 @@ import BusinessAddressFields from './BusinessAddressFields'
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import styles from './LoginPage.module.scss'
+import { apiFetch } from '../../api/http'
 
 const statusMessages: Record<string, string> = {
   verified: '계속사업 중이며 등록 정보가 일치해요.',
@@ -46,7 +47,7 @@ export default function BusinessFields({ verified, onVerifiedChange }: BusinessF
     setMessage('')
     let message = '조회에 실패했어요. 잠시 후 다시 시도해 주세요.'
     try {
-      const response = await fetch('/api/businesses/verify', {
+      const response = await apiFetch('/api/businesses/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ businessNumber, representativeName, openingDate }),

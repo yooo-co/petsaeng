@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.pet;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;

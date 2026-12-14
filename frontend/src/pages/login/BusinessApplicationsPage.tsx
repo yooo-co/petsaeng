@@ -1,11 +1,14 @@
+import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { applicationStatusLabels, getBusinessApplications, logout as endSession } from '../../api/businessApplications'
 import type { BusinessApplication } from '../../api/businessApplications'
 import { businessHome } from '../../api/session'
 import AccountLayout from './AccountLayout'
 import styles from './LoginPage.module.scss'
+import { apiFetch } from '../../api/http'
 
 export default function BusinessApplicationsPage() {
+  const navigate = useNavigate()
   const [applications, setApplications] = useState<BusinessApplication[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -23,12 +26,12 @@ export default function BusinessApplicationsPage() {
         const items = await getBusinessApplications(controller.signal)
         if (controller.signal.aborted) return
         if (!items) {
-          window.location.replace('/')
+          navigate('/', { replace: true })
           return
         }
         const destination = businessHome(items.length > 0, items.some(({ status }) => status === 'approved'))
         if (destination !== '/account/business-applications') {
-          window.location.replace(destination)
+          navigate(destination, { replace: true })
           return
         }
         setApplications(items)
@@ -39,20 +42,20 @@ export default function BusinessApplicationsPage() {
 
     void loadApplications()
     return () => controller.abort()
-  }, [refresh])
+  }, [refresh, navigate])
 
   async function cancelApplication(businessNumber: string) {
     if (canceling) return
     setCanceling(true)
     setNotice('')
     try {
-      const response = await fetch(`/api/me/business-applications/${businessNumber}/cancel`, {
+      const response = await apiFetch(`/api/me/business-applications/${businessNumber}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       })
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (response.status === 409) {
@@ -79,7 +82,7 @@ export default function BusinessApplicationsPage() {
     setLogoutError(false)
     try {
       await endSession()
-      window.location.replace('/')
+      navigate('/', { replace: true })
     } catch {
       setLogoutError(true)
       setLoggingOut(false)

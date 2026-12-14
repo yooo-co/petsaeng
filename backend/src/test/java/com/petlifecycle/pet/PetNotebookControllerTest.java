@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.pet;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -12,14 +12,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.mockito.Mockito.when;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.petlifecycle.security.MemberPrincipal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,8 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Transactional
 class PetNotebookControllerTest {
     @Autowired JdbcTemplate database;
-    @Autowired LoginController login;
     @Autowired PetNotebookController notebook;
+    @Autowired PetRegistrationController registration;
+    @Autowired PetFamilyController sharing;
     @Autowired PetProfileController profile;
     @MockitoBean AnimalRegistryClient registry;
 
@@ -50,14 +52,14 @@ class PetNotebookControllerTest {
         when(registry.lookup(secondNumber, "테스트 회원", memberBirth))
                 .thenReturn(new AnimalRegistryClient.RegistryAnimal(null, null, null, null, null, null));
 
-        var firstInput = new PetNotebookController.PetInput("콩이", "dog", null, firstNumber, true);
-        var secondInput = new PetNotebookController.PetInput("모모", "dog", null, secondNumber, null);
+        var firstInput = new PetRegistrationController.PetInput("콩이", "dog", null, firstNumber, true);
+        var secondInput = new PetRegistrationController.PetInput("모모", "dog", null, secondNumber, null);
         assertEquals(HttpStatus.PRECONDITION_FAILED, assertThrows(ResponseStatusException.class,
-                () -> notebook.addPet(firstInput, owner)).getStatusCode());
-        notebook.verifyRegistration(new PetNotebookController.RegistrationInput(firstNumber), owner);
+                () -> registration.addPet(firstInput, owner.member(), owner.session())).getStatusCode());
+        registration.verify(new PetRegistrationController.RegistrationInput(firstNumber), owner.member(), owner.session());
         assertEquals(HttpStatus.PRECONDITION_FAILED, assertThrows(ResponseStatusException.class,
-                () -> notebook.addPet(secondInput, owner)).getStatusCode());
-        var first = notebook.addPet(firstInput, owner);
+                () -> registration.addPet(secondInput, owner.member(), owner.session())).getStatusCode());
+        var first = registration.addPet(firstInput, owner.member(), owner.session());
         assertEquals(firstNumber, first.registrationNumber());
         assertEquals("등록된 콩이", first.name());
         assertEquals(petBirth, first.birthDate());
@@ -65,38 +67,38 @@ class PetNotebookControllerTest {
         assertEquals("시츄", first.breed());
         assertEquals(true, first.neutered());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
-                () -> notebook.verifyRegistration(new PetNotebookController.RegistrationInput(firstNumber), stranger))
+                () -> registration.verify(new PetRegistrationController.RegistrationInput(firstNumber), stranger.member(), stranger.session()))
                 .getStatusCode());
-        notebook.verifyRegistration(new PetNotebookController.RegistrationInput(secondNumber), owner);
+        registration.verify(new PetRegistrationController.RegistrationInput(secondNumber), owner.member(), owner.session());
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-                () -> notebook.addPet(new PetNotebookController.PetInput("모모", "cat", null, secondNumber, null), owner))
+                () -> registration.addPet(new PetRegistrationController.PetInput("모모", "cat", null, secondNumber, null), owner.member(), owner.session()))
                 .getStatusCode());
-        var second = notebook.addPet(secondInput, owner);
+        var second = registration.addPet(secondInput, owner.member(), owner.session());
         var clinic = new PetNotebookController.EntryInput("record", "medical", "검진", "건강검진", LocalDate.now());
         var appointment = new PetNotebookController.EntryInput("schedule", "vaccine", "접종", "", LocalDate.now().plusDays(2));
-        var record = notebook.addEntry(first.id(), clinic, owner);
-        notebook.addEntry(second.id(), appointment, owner);
+        var record = notebook.addEntry(first.id(), clinic, owner.member());
+        notebook.addEntry(second.id(), appointment, owner.member());
 
-        assertEquals(2, notebook.list(owner).pets().size());
-        assertEquals(2, notebook.list(owner).entries().size());
-        assertEquals(List.of(), notebook.list(stranger).entries());
+        assertEquals(2, notebook.list(owner.member()).pets().size());
+        assertEquals(2, notebook.list(owner.member()).entries().size());
+        assertEquals(List.of(), notebook.list(stranger.member()).entries());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.createInvite(first.id(), null, stranger)).getStatusCode());
+                () -> sharing.createInvite(first.id(), null, stranger.member())).getStatusCode());
 
-        var invitation = notebook.createInvite(first.id(), null, owner);
-        notebook.acceptInvite(invitation, family);
-        assertEquals(List.of(record), notebook.list(family).entries());
-        assertEquals(first.id(), notebook.list(family).pets().getFirst().id());
-        assertFalse(notebook.list(family).pets().getFirst().owned());
+        var invitation = sharing.createInvite(first.id(), null, owner.member());
+        sharing.acceptInvite(invitation, family.member());
+        assertEquals(List.of(record), notebook.list(family.member()).entries());
+        assertEquals(first.id(), notebook.list(family.member()).pets().getFirst().id());
+        assertFalse(notebook.list(family.member()).pets().getFirst().owned());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.updateNeutered(first.id(), new PetNotebookController.NeuterInput(false), family))
+                () -> notebook.updateNeutered(first.id(), new PetNotebookController.NeuterInput(false), family.member()))
                 .getStatusCode());
-        notebook.updateNeutered(first.id(), new PetNotebookController.NeuterInput(false), owner);
-        assertEquals(false, notebook.list(family).pets().getFirst().neutered());
+        notebook.updateNeutered(first.id(), new PetNotebookController.NeuterInput(false), owner.member());
+        assertEquals(false, notebook.list(family.member()).pets().getFirst().neutered());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.addEntry(first.id(), clinic, family)).getStatusCode());
+                () -> notebook.addEntry(first.id(), clinic, family.member())).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.acceptInvite(invitation, stranger)).getStatusCode());
+                () -> sharing.acceptInvite(invitation, stranger.member())).getStatusCode());
     }
 
     @Test
@@ -107,17 +109,17 @@ class PetNotebookControllerTest {
         var number = "410000000000004";
         when(registry.lookup(number, "테스트 회원", LocalDate.of(1990, 1, 1)))
                 .thenReturn(new AnimalRegistryClient.RegistryAnimal("콩이", LocalDate.of(2021, 3, 4), "female", "dog", "푸들", false));
-        notebook.verifyRegistration(new PetNotebookController.RegistrationInput(number), owner);
-        var pet = notebook.addPet(new PetNotebookController.PetInput("콩이", "dog", null, number, false), owner);
-        notebook.acceptInvite(notebook.createInvite(pet.id(), null, owner), family);
+        registration.verify(new PetRegistrationController.RegistrationInput(number), owner.member(), owner.session());
+        var pet = registration.addPet(new PetRegistrationController.PetInput("콩이", "dog", null, number, false), owner.member(), owner.session());
+        sharing.acceptInvite(sharing.createInvite(pet.id(), null, owner.member()), family.member());
 
         var input = new PetProfileController.ProfileInput(true, false);
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> profile.update(pet.id(), input, null, family)).getStatusCode());
+                () -> profile.update(pet.id(), input, null, family.member())).getStatusCode());
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", bytes);
         var photo = new MockMultipartFile("photo", "dog.png", "image/png", bytes.toByteArray());
-        var updated = profile.update(pet.id(), input, photo, owner);
+        var updated = profile.update(pet.id(), input, photo, owner.member());
 
         assertEquals("콩이", updated.name());
         assertEquals("푸들", updated.breed());
@@ -126,15 +128,15 @@ class PetNotebookControllerTest {
         assertEquals(true, updated.neutered());
         assertEquals(number, updated.registrationNumber());
         assertNotNull(updated.photoVersion());
-        assertEquals(updated.photoVersion(), notebook.list(family).pets().getFirst().photoVersion());
-        assertEquals(HttpStatus.OK, profile.photo(pet.id(), family).getStatusCode());
+        assertEquals(updated.photoVersion(), notebook.list(family.member()).pets().getFirst().photoVersion());
+        assertEquals(HttpStatus.OK, profile.photo(pet.id(), family.member()).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> profile.photo(pet.id(), unrelated)).getStatusCode());
+                () -> profile.photo(pet.id(), unrelated.member())).getStatusCode());
 
-        var removed = profile.update(pet.id(), new PetProfileController.ProfileInput(null, true), null, owner);
+        var removed = profile.update(pet.id(), new PetProfileController.ProfileInput(null, true), null, owner.member());
         assertNull(removed.photoVersion());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> profile.photo(pet.id(), owner)).getStatusCode());
+                () -> profile.photo(pet.id(), owner.member())).getStatusCode());
     }
 
     @Test
@@ -147,58 +149,58 @@ class PetNotebookControllerTest {
         var animal = new AnimalRegistryClient.RegistryAnimal(null, null, null, "dog", null, null);
         when(registry.lookup(firstNumber, "테스트 회원", ownerBirth)).thenReturn(animal);
         when(registry.lookup(secondNumber, "테스트 회원", ownerBirth)).thenReturn(animal);
-        notebook.verifyRegistration(new PetNotebookController.RegistrationInput(firstNumber), owner);
-        var first = notebook.addPet(new PetNotebookController.PetInput("콩이", "dog", null, firstNumber, null), owner);
-        notebook.verifyRegistration(new PetNotebookController.RegistrationInput(secondNumber), owner);
-        var second = notebook.addPet(new PetNotebookController.PetInput("모모", "dog", null, secondNumber, null), owner);
+        registration.verify(new PetRegistrationController.RegistrationInput(firstNumber), owner.member(), owner.session());
+        var first = registration.addPet(new PetRegistrationController.PetInput("콩이", "dog", null, firstNumber, null), owner.member(), owner.session());
+        registration.verify(new PetRegistrationController.RegistrationInput(secondNumber), owner.member(), owner.session());
+        var second = registration.addPet(new PetRegistrationController.PetInput("모모", "dog", null, secondNumber, null), owner.member(), owner.session());
 
-        var read = new PetNotebookController.FamilyPermission(false);
-        var edit = new PetNotebookController.FamilyPermission(true);
-        notebook.acceptInvite(notebook.createInvite(first.id(), edit, owner), family);
-        notebook.acceptInvite(notebook.createInvite(second.id(), read, owner), family);
+        var read = new PetFamilyController.FamilyPermission(false);
+        var edit = new PetFamilyController.FamilyPermission(true);
+        sharing.acceptInvite(sharing.createInvite(first.id(), edit, owner.member()), family.member());
+        sharing.acceptInvite(sharing.createInvite(second.id(), read, owner.member()), family.member());
         var note = new PetNotebookController.CareNote("간식은 잘게 잘라서 주세요.");
-        assertEquals(note, notebook.updateCareNote(first.id(), note, family));
+        assertEquals(note, notebook.updateCareNote(first.id(), note, family.member()));
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.updateCareNote(second.id(), note, family)).getStatusCode());
-        assertEquals("", notebook.list(owner).pets().stream()
+                () -> notebook.updateCareNote(second.id(), note, family.member())).getStatusCode());
+        assertEquals("", notebook.list(owner.member()).pets().stream()
                 .filter(pet -> pet.id().equals(second.id())).findFirst().orElseThrow().careNote());
-        assertEquals(note.note(), notebook.list(family).pets().stream()
+        assertEquals(note.note(), notebook.list(family.member()).pets().stream()
                 .filter(pet -> pet.id().equals(first.id())).findFirst().orElseThrow().careNote());
 
-        var familyId = notebook.listFamily(first.id(), family).getFirst().id();
+        var familyId = sharing.listFamily(first.id(), family.member()).getFirst().id();
         var record = new PetNotebookController.EntryInput("record", "medical", "검진", "", LocalDate.now());
         var schedule = new PetNotebookController.EntryInput("schedule", "medical", "다음 검진", "", LocalDate.now());
-        notebook.addEntry(first.id(), record, family);
-        notebook.addEntry(first.id(), schedule, family);
-        var edited = profile.update(first.id(), new PetProfileController.ProfileInput(true, false), null, family);
+        notebook.addEntry(first.id(), record, family.member());
+        notebook.addEntry(first.id(), schedule, family.member());
+        var edited = profile.update(first.id(), new PetProfileController.ProfileInput(true, false), null, family.member());
         assertEquals(true, edited.neutered());
         assertFalse(edited.owned());
         assertEquals(true, edited.canManagePet());
-        assertNotNull(notebook.createInvite(first.id(), read, family));
+        assertNotNull(sharing.createInvite(first.id(), read, family.member()));
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> profile.update(second.id(), new PetProfileController.ProfileInput(true, false), null, family))
+                () -> profile.update(second.id(), new PetProfileController.ProfileInput(true, false), null, family.member()))
                 .getStatusCode());
 
-        notebook.changeFamilyPermission(first.id(), familyId, read, owner);
+        sharing.changePermission(first.id(), familyId, read, owner.member());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.updateCareNote(first.id(), note, family)).getStatusCode());
+                () -> notebook.updateCareNote(first.id(), note, family.member())).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.addEntry(first.id(), record, family)).getStatusCode());
+                () -> notebook.addEntry(first.id(), record, family.member())).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.createInvite(first.id(), edit, family)).getStatusCode());
-        assertEquals(note, notebook.updateCareNote(first.id(), note, owner));
+                () -> sharing.createInvite(first.id(), edit, family.member())).getStatusCode());
+        assertEquals(note, notebook.updateCareNote(first.id(), note, owner.member()));
     }
 
-    private MockHttpServletRequest member(String email, char marker) {
-        var password = "example-password";
-        var hash = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8().encode(password);
+    /** 로그인한 회원과 그 회원의 세션. */
+    private record Actor(MemberPrincipal member, MockHttpSession session) {}
+
+    private Actor member(String email, char marker) {
+        var id = UUID.randomUUID();
         database.update("""
                 INSERT INTO members (id, email, password_hash, ci_hash, full_name, birth_date, phone_number)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID(), email, hash, String.valueOf(marker).repeat(64),
+                """, id, email, "unused", String.valueOf(marker).repeat(64),
                 "테스트 회원", LocalDate.of(1990, 1, 1), "01000000000");
-        var request = new MockHttpServletRequest();
-        login.login(new LoginController.LoginRequest(email, password), request);
-        return request;
+        return new Actor(MemberPrincipal.of(id), new MockHttpSession());
     }
 }

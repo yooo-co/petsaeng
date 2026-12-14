@@ -1,9 +1,11 @@
+import { useNavigate } from 'react-router'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Camera, PawPrint } from 'lucide-react'
 import { neuterLabels, neuterOption, notebookEndpoint, parseNeutered, petPhotoUrl } from '../../api/petNotebook'
 import type { Pet } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
+import { apiFetch } from '../../api/http'
 
 const maxPhotoBytes = 5 * 1024 * 1024
 
@@ -12,6 +14,7 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
   close: () => void
   onSaved: (pet: Pet) => void
 }) {
+  const navigate = useNavigate()
   const photoInput = useRef<HTMLInputElement>(null)
   const [photo, setPhoto] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -54,9 +57,9 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
     setSaving(true)
     setError('')
     try {
-      const response = await fetch(`${notebookEndpoint}/pets/${pet.id}/profile`, { method: 'POST', body: data })
+      const response = await apiFetch(`${notebookEndpoint}/pets/${pet.id}/profile`, { method: 'POST', body: data })
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (!response.ok) {

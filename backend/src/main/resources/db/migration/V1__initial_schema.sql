@@ -1,3 +1,6 @@
+-- Flyway 도입 전 schema.sql을 그대로 옮긴 기준 스키마.
+-- 이후 변경은 이 파일을 고치지 말고 V2__설명.sql처럼 새 파일로 추가한다.
+
 CREATE TABLE IF NOT EXISTS members (
     id UUID PRIMARY KEY,
     email VARCHAR(254) NOT NULL UNIQUE,

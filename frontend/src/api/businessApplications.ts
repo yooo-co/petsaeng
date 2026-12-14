@@ -1,3 +1,4 @@
+import { apiFetch } from './http'
 type BusinessApplication = {
   businessNumber: string
   name: string
@@ -6,7 +7,7 @@ type BusinessApplication = {
 }
 
 export async function getBusinessApplications(signal: AbortSignal): Promise<BusinessApplication[] | null> {
-  const response = await fetch('/api/me/business-applications', { cache: 'no-store', signal })
+  const response = await apiFetch('/api/me/business-applications', { cache: 'no-store', signal })
   if (response.status === 401) return null
   if (!response.ok) throw new Error('신청 내역을 불러올 수 없어요.')
   return response.json()
@@ -31,7 +32,7 @@ export const businessCategories = [
 ] as const
 
 export async function logout() {
-  const response = await fetch('/api/logout', {
+  const response = await apiFetch('/api/logout', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: '{}',

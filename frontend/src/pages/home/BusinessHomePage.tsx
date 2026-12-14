@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { Store } from 'lucide-react'
 import { getBusinessApplications, logout } from '../../api/businessApplications'
@@ -6,6 +7,7 @@ import { businessHome } from '../../api/session'
 import styles from './GuardianHomePage.module.scss'
 
 export default function BusinessHomePage() {
+  const navigate = useNavigate()
   const [businesses, setBusinesses] = useState<BusinessApplication[] | null>(null)
   const [error, setError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
@@ -17,12 +19,12 @@ export default function BusinessHomePage() {
         const items = await getBusinessApplications(controller.signal)
         if (controller.signal.aborted) return
         if (!items) {
-          window.location.replace('/')
+          navigate('/', { replace: true })
           return
         }
         const approved = items.filter(({ status }) => status === 'approved')
         if (approved.length === 0) {
-          window.location.replace(businessHome(items.length > 0, false))
+          navigate(businessHome(items.length > 0, false), { replace: true })
           return
         }
         setBusinesses(approved)
@@ -32,14 +34,14 @@ export default function BusinessHomePage() {
     }
     void load()
     return () => controller.abort()
-  }, [])
+  }, [navigate])
 
   async function signOut() {
     setLoggingOut(true)
     setError('')
     try {
       await logout()
-      window.location.replace('/')
+      navigate('/', { replace: true })
     } catch {
       setError('로그아웃할 수 없어요. 다시 시도해 주세요.')
       setLoggingOut(false)

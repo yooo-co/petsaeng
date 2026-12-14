@@ -1,3 +1,4 @@
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronRight, PawPrint, Store } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -18,7 +19,7 @@ const signupTitles = {
 }
 
 export default function SignupPage() {
-  const params = new URLSearchParams(window.location.search)
+  const [params] = useSearchParams()
   const type = params.get('type')
   const title = type === 'guardian' || type === 'business' ? signupTitles[type] : null
 
@@ -29,31 +30,32 @@ export default function SignupPage() {
   return (
     <AccountLayout title="어떤 용도로 가입하시나요?" variant="signup-choices">
       <nav className={styles.signupChoices} aria-label="가입 유형">
-        <a className={styles.signupChoice} href="/signup?type=guardian">
+        <Link className={styles.signupChoice} to="/signup?type=guardian">
           <span className={styles.signupChoiceIcon} aria-hidden="true"><PawPrint size={25} /></span>
           <span className={styles.signupChoiceText}>
             <strong>{signupTitles.guardian}</strong>
             <span>반려동물의 건강과 일정을 관리해요.</span>
           </span>
           <ChevronRight className={styles.signupChoiceArrow} size={19} aria-hidden="true" />
-        </a>
-        <a className={`${styles.signupChoice} ${styles.businessChoice}`} href="/signup?type=business">
+        </Link>
+        <Link className={`${styles.signupChoice} ${styles.businessChoice}`} to="/signup?type=business">
           <span className={styles.signupChoiceIcon} aria-hidden="true"><Store size={25} /></span>
           <span className={styles.signupChoiceText}>
             <strong>{signupTitles.business}</strong>
             <span>동물병원, 펫미용실, 펫유치원 등에서 이용해요.</span>
           </span>
           <ChevronRight className={styles.signupChoiceArrow} size={19} aria-hidden="true" />
-        </a>
+        </Link>
       </nav>
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
-        <a href="/">로그인으로 돌아가기</a>
+        <Link to="/">로그인으로 돌아가기</Link>
       </nav>
     </AccountLayout>
   )
 }
 
 function SignupForm({ title, businessSignup }: { title: string; businessSignup: boolean }) {
+  const navigate = useNavigate()
   const [message, setMessage] = useState(() =>
     new URLSearchParams(window.location.search).has('code')
       ? '본인확인을 완료하지 못했어요. 다시 시도해 주세요.'
@@ -148,7 +150,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           if (!business) {
             const session = await login(email, password).catch(() => null)
             if (session?.ok) {
-              window.location.replace(takeFamilyInvitePath() ?? '/home')
+              navigate(takeFamilyInvitePath() ?? '/home', { replace: true })
               return
             }
           }
@@ -195,7 +197,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       <AccountLayout title={businessSignup ? '업체 등록 신청 완료' : '가입 완료'}>
         <p role="status">{businessSignup ? '업체 등록 신청이 접수됐어요. 현재 확인 중이며, 로그인하면 신청 상태를 볼 수 있어요.' : '회원 계정이 저장됐어요.'}</p>
         <nav className={styles.accountLinks} aria-label="계정 메뉴">
-          <a href="/">로그인 화면으로 돌아가기</a>
+          <Link to="/">로그인 화면으로 돌아가기</Link>
         </nav>
       </AccountLayout>
     )
@@ -289,8 +291,8 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
         {outcome?.verified ? message || '본인확인이 완료됐어요.' : outcome?.warning ?? message}
       </p>
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
-        <a href="/signup">가입 유형 다시 선택</a>
-        <a href="/">로그인으로 돌아가기</a>
+        <Link to="/signup">가입 유형 다시 선택</Link>
+        <Link to="/">로그인으로 돌아가기</Link>
       </nav>
     </AccountLayout>
   )

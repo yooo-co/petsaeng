@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, UserRoundPlus } from 'lucide-react'
 import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels } from '../../api/petNotebook'
@@ -8,6 +9,7 @@ import PetProfileEditor from './PetProfileEditor'
 import PetCareNote from './PetCareNote'
 import PetFamilySharing from './PetFamilySharing'
 import styles from './PetNotebook.module.scss'
+import { apiFetch } from '../../api/http'
 
 function PetAvatar({ pet, large = false }: { pet: Pet; large?: boolean }) {
   const Icon = pet.species === 'dog' ? Dog : pet.species === 'cat' ? Cat : PawPrint
@@ -20,6 +22,7 @@ function PetAvatar({ pet, large = false }: { pet: Pet; large?: boolean }) {
 }
 
 export default function GuardianHomePage() {
+  const navigate = useNavigate()
   const [notebook, setNotebook] = useState<Notebook | null>(null)
   const [selected, setSelected] = useState('')
   const [permissionsVersion, setPermissionsVersion] = useState(0)
@@ -51,10 +54,10 @@ export default function GuardianHomePage() {
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch(notebookEndpoint, { cache: 'no-store', signal: controller.signal })
+        const response = await apiFetch(notebookEndpoint, { cache: 'no-store', signal: controller.signal })
         if (controller.signal.aborted) return
         if (response.status === 401) {
-          window.location.replace('/')
+          navigate('/', { replace: true })
           return
         }
         if (!response.ok) throw new Error()
@@ -68,7 +71,7 @@ export default function GuardianHomePage() {
     }
     void load()
     return () => controller.abort()
-  }, [permissionsVersion])
+  }, [permissionsVersion, navigate])
 
   function selectPet(id: string) {
     setSelected(id)
@@ -109,7 +112,7 @@ export default function GuardianHomePage() {
     setError('')
     try {
       await logout()
-      window.location.replace('/')
+      navigate('/', { replace: true })
     } catch {
       setError('로그아웃할 수 없어요. 다시 시도해 주세요.')
       setLoggingOut(false)

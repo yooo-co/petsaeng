@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.business;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -20,7 +20,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-class BusinessLookupController {
+public class BusinessLookupController {
 
     private static final String VERIFIED_BUSINESS = BusinessLookupController.class.getName() + ".verified";
     private static final Duration VALIDITY = Duration.ofMinutes(30);
@@ -60,7 +60,7 @@ class BusinessLookupController {
         }
     }
 
-    static void requireVerified(BusinessIdentity identity, HttpSession session) {
+    public static void requireVerified(BusinessIdentity identity, HttpSession session) {
         if (!(session.getAttribute(VERIFIED_BUSINESS) instanceof VerifiedBusiness verified)
                 || !Instant.now().isBefore(verified.expiresAt())
                 || !verified.identity().equals(identity)) {
@@ -68,7 +68,7 @@ class BusinessLookupController {
         }
     }
 
-    static void clearVerification(HttpSession session) {
+    public static void clearVerification(HttpSession session) {
         session.removeAttribute(VERIFIED_BUSINESS);
     }
 
@@ -126,7 +126,7 @@ class BusinessLookupController {
         }
     }
 
-    static String normalizeNumber(String number) {
+    public static String normalizeNumber(String number) {
         var normalized = number == null ? "" : number.replaceAll("[\\s-]", "");
         if (!normalized.matches("[0-9]{10}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -134,7 +134,7 @@ class BusinessLookupController {
         return normalized;
     }
 
-    record BusinessIdentity(String businessNumber, String representativeName, LocalDate openingDate) {
+    public record BusinessIdentity(String businessNumber, String representativeName, LocalDate openingDate) {
         BusinessIdentity normalized() {
             if (representativeName == null || representativeName.isBlank()
                     || representativeName.strip().length() > 30

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { categoryLabels, localDate, neuterLabels, neuterOption, parseNeutered, postNotebook, sexLabels } from '../../api/petNotebook'
@@ -13,6 +14,7 @@ type Props = {
 }
 
 export default function NotebookForm({ mode, pet, close, onPet, onEntry }: Props) {
+  const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [number, setNumber] = useState('')
@@ -34,7 +36,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry }: Props
     try {
       const response = await postNotebook('/registration/verify', { registrationNumber: number })
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (response.ok) {
@@ -74,7 +76,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry }: Props
           registrationNumber: number, neutered: parseNeutered(data.neutered ?? null) })
         : postNotebook(`/pets/${pet?.id}/entries`, { ...data, kind: mode }))
       if (response.status === 401) {
-        window.location.replace('/')
+        navigate('/', { replace: true })
         return
       }
       if (!response.ok) {

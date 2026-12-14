@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.member;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -33,7 +34,7 @@ class SignupControllerTest {
         var upstream = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         var verification = new IdentityVerificationController(
                 "store-test", "channel-test", "test-only", builder.build());
-        var signup = new SignupController(verification, database);
+        var signup = new SignupController(verification, database, Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8());
         var firstSession = new MockHttpSession();
         var secondSession = new MockHttpSession();
         var firstId = verification.start(firstSession).identityVerificationId();

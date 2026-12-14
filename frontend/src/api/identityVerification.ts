@@ -1,4 +1,5 @@
 import { requestIdentityVerification } from '@portone/browser-sdk/v2'
+import { apiFetch } from './http'
 
 export type VerifiedProfile = {
   name: string | null
@@ -26,7 +27,7 @@ type VerificationStart = {
 }
 
 async function postVerification(path: string, body: object) {
-  const response = await fetch(`/api/identity-verifications/${path}`, {
+  const response = await apiFetch(`/api/identity-verifications/${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

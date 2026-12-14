@@ -1,11 +1,7 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.member;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.List;
 import java.util.Set;
@@ -19,7 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,6 +24,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.business.BusinessLookupController;
+import com.petlifecycle.common.Sha256;
+
 @RestController
 class SignupController {
 
@@ -35,11 +34,13 @@ class SignupController {
 
     private final IdentityVerificationController identityVerification;
     private final JdbcTemplate database;
-    private final Pbkdf2PasswordEncoder passwords = Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    private final PasswordEncoder passwords;
 
-    SignupController(IdentityVerificationController identityVerification, JdbcTemplate database) {
+    SignupController(IdentityVerificationController identityVerification, JdbcTemplate database,
+            PasswordEncoder passwords) {
         this.identityVerification = identityVerification;
         this.database = database;
+        this.passwords = passwords;
     }
 
     @PostMapping(value = "/api/signup", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -67,7 +68,7 @@ class SignupController {
                 database.update("""
                         INSERT INTO members (id, email, password_hash, ci_hash, full_name, birth_date, phone_number)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """, memberId, email, passwords.encode(password), hashCi(customer.ci()),
+                        """, memberId, email, passwords.encode(password), Sha256.hex(customer.ci()),
                         customer.name(), LocalDate.parse(customer.birthDate()), customer.phoneNumber());
                 if (business != null) {
                     try {
@@ -100,15 +101,6 @@ class SignupController {
     private static class BusinessAlreadyRegistered extends RuntimeException {}
 
     record SignupError(String code) {}
-
-    private static String hashCi(String ci) {
-        try {
-            var hash = MessageDigest.getInstance("SHA-256").digest(ci.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is unavailable", exception);
-        }
-    }
 
     record SignupRequest(String email, String password, BusinessApplication business) {
         SignupRequest(String email, String password) {

@@ -1,5 +1,6 @@
+import { apiFetch } from './http'
 export async function checkHealth(signal: AbortSignal): Promise<boolean> {
-  const response = await fetch('/api/health', { signal })
+  const response = await apiFetch('/api/health', { signal })
 
   if (!response.ok) {
     throw new Error('API request failed')

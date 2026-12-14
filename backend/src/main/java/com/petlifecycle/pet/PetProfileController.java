@@ -1,4 +1,4 @@
-package com.petlifecycle.identity;
+package com.petlifecycle.pet;
 
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -9,13 +9,12 @@ import java.util.UUID;
 
 import javax.imageio.ImageIO;
 
-import jakarta.servlet.http.HttpServletRequest;
-
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.security.MemberPrincipal;
+
 @RestController
 @RequestMapping("/api/pet-notebook/pets/{petId}")
 class PetProfileController {
@@ -34,16 +35,19 @@ class PetProfileController {
     private static final int PROFILE_PHOTO_SIZE = 640;
 
     private final JdbcTemplate database;
+    private final PetAccess access;
 
-    PetProfileController(JdbcTemplate database) {
+    PetProfileController(JdbcTemplate database, PetAccess access) {
         this.database = database;
+        this.access = access;
     }
 
     @PostMapping(value = "/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
-    PetNotebookController.Pet update(@PathVariable("petId") UUID petId, @RequestPart("profile") ProfileInput input,
-            @RequestPart(value = "photo", required = false) MultipartFile photo, HttpServletRequest request) {
-        var member = PetNotebookController.requireManager(database, petId, request, true);
+    Pet update(@PathVariable("petId") UUID petId, @RequestPart("profile") ProfileInput input,
+            @RequestPart(value = "photo", required = false) MultipartFile photo,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        access.requireManager(petId, member, true);
 
         var hasPhoto = photo != null && !photo.isEmpty();
         var removePhoto = Boolean.TRUE.equals(input.removePhoto());
@@ -69,12 +73,12 @@ class PetProfileController {
                 SELECT id, name, species, birth_date, owner_id = ? AS owned, registration_number,
                        sex, breed, neutered, photo_version, care_note, TRUE AS can_manage_pet
                 FROM pets WHERE id = ?
-                """, PetNotebookController::mapPet, member, petId);
+                """, Pet::map, member.id(), petId);
     }
 
     @GetMapping("/photo")
-    ResponseEntity<byte[]> photo(@PathVariable("petId") UUID petId, HttpServletRequest request) {
-        var member = LoginController.requireMember(request);
+    ResponseEntity<byte[]> photo(@PathVariable("petId") UUID petId, @AuthenticationPrincipal MemberPrincipal principal) {
+        var member = principal.id();
         var image = database.query("""
                 SELECT p.photo_data, p.photo_content_type FROM pets p
                 LEFT JOIN pet_family_members family ON family.pet_id = p.id AND family.member_id = ?

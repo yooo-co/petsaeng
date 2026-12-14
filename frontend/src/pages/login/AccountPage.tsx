@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import AccountLayout from './AccountLayout'
@@ -35,8 +36,8 @@ export default function AccountPage({ action }: { action: AccountAction }) {
       </form>
       <p className={styles.message} role="status">{message}</p>
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
-        <a href="/">로그인으로 돌아가기</a>
-        {action === 'reset-password' && <a href="/find-account">아이디 찾기</a>}
+        <Link to="/">로그인으로 돌아가기</Link>
+        {action === 'reset-password' && <Link to="/find-account">아이디 찾기</Link>}
       </nav>
     </AccountLayout>
   )

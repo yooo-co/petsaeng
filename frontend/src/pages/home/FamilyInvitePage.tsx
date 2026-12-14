@@ -1,9 +1,11 @@
+import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import { postNotebook } from '../../api/petNotebook'
 import AccountLayout from '../login/AccountLayout'
 import styles from '../login/LoginPage.module.scss'
 
 export default function FamilyInvitePage() {
+  const navigate = useNavigate()
   const token = window.location.hash.slice(1)
   const [joining, setJoining] = useState(false)
   const [error, setError] = useState('')
@@ -14,9 +16,9 @@ export default function FamilyInvitePage() {
     try {
       const response = await postNotebook('/family-invites/accept', { token })
       if (response.ok) {
-        window.location.replace('/home')
+        navigate('/home', { replace: true })
       } else if (response.status === 401) {
-        window.location.replace(`/?next=family-invite#${token}`)
+        navigate(`/?next=family-invite#${token}`, { replace: true })
       } else if (response.status === 404) {
         setError('사용되었거나 만료된 초대 링크예요. 새 링크를 요청해 주세요.')
       } else if (response.status === 409) {
