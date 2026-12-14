@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { X } from 'lucide-react'
 import styles from './Modal.module.scss'
 
 type ModalProps = {
@@ -14,6 +13,7 @@ type ModalProps = {
 /**
  * 브라우저 기본 <dialog>를 쓰는 모달.
  * showModal()이 포커스 가두기와 뒤 화면 비활성화를 맡고, Esc와 바깥 클릭으로 닫힌다.
+ * 닫기 버튼은 따로 두지 않는다. 안에 들어가는 폼이 "취소" 버튼을 제공한다.
  * 열고 닫을 때의 움직임은 Motion이 맡고, 기기의 "동작 줄이기" 설정을 따른다(main.tsx의 MotionConfig).
  */
 export default function Modal({ open, title, onClose, children }: ModalProps) {
@@ -57,12 +57,7 @@ function ModalDialog({ title, onClose, children }: Omit<ModalProps, 'open'>) {
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
       <div className={styles.content}>
-        <header className={styles.header}>
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className={styles.close} aria-label="닫기" onClick={onClose}>
-            <X size={20} aria-hidden="true" />
-          </button>
-        </header>
+        <h2 id={titleId} className={styles.title}>{title}</h2>
         {children}
       </div>
     </motion.dialog>
