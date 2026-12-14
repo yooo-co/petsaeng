@@ -33,3 +33,8 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// 로컬 실행(bootRun) 로그를 build/bootrun.log에도 남긴다. build 폴더는 Git에 올라가지 않는다.
+tasks.named('bootRun') {
+    systemProperty 'logging.file.name', layout.buildDirectory.file('bootrun.log').get().asFile.path
+}
