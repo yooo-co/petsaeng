@@ -35,6 +35,7 @@ export default function GuardianHomePage() {
   const [profileNotice, setProfileNotice] = useState('')
   const [familySharingPetId, setFamilySharingPetId] = useState<string | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [petFormBusy, setPetFormBusy] = useState(false)
   const pet = notebook?.pets.find(({ id }) => id === selected)
   const today = localDate()
   const birthDate = pet?.birthDate
@@ -130,8 +131,9 @@ export default function GuardianHomePage() {
         <h1>내 반려동물 수첩</h1>
 
       </div>
-      <Modal open={editor === 'pet'} title="반려동물 등록" onClose={() => setEditor(null)}>
-        <NotebookForm mode="pet" variant="dialog" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
+      <Modal open={editor === 'pet'} title="반려동물 등록" onClose={() => setEditor(null)} dismissible={!petFormBusy}>
+        <NotebookForm mode="pet" variant="dialog" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry}
+          onBusyChange={setPetFormBusy} />
       </Modal>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {loadError && <p className={styles.error} role="alert">수첩을 불러올 수 없어요. 새로고침해 주세요.</p>}

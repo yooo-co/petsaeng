@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { categoryLabels, localDate, neuterLabels, neuterOption, parseNeutered, postNotebook, sexLabels } from '../../api/petNotebook'
 import type { NotebookEntry, Pet, RegistryAnimal } from '../../api/petNotebook'
@@ -13,15 +13,21 @@ type Props = {
   onEntry: (entry: NotebookEntry) => void
   /** dialog: 모달 안에 들어갈 때. 제목은 모달 머리글이 보여 주므로 폼에서는 감춘다. */
   variant?: 'inline' | 'dialog'
+  /** 저장 중인지 알린다. 모달은 저장 중에 Esc와 바깥 클릭으로 닫히지 않게 한다. */
+  onBusyChange?: (busy: boolean) => void
 }
 
-export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant = 'inline' }: Props) {
+export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant = 'inline', onBusyChange }: Props) {
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [number, setNumber] = useState('')
   const [registryAnimal, setRegistryAnimal] = useState<RegistryAnimal | null>(null)
   const [checking, setChecking] = useState(false)
+  useEffect(() => {
+    onBusyChange?.(saving)
+  }, [saving, onBusyChange])
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange])
   const isPet = mode === 'pet'
   const isSchedule = mode === 'schedule'
   const title = isPet ? '반려동물 추가하기' : isSchedule ? '일정 추가' : '기록 추가'
