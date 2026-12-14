@@ -122,7 +122,7 @@ export default function GuardianHomePage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <span><PawPrint size={19} aria-hidden="true" /> Pet Lifecycle</span>
+        <span><PawPrint size={19} aria-hidden="true" /> 펫생</span>
         <button type="button" disabled={loggingOut} onClick={signOut}>{loggingOut ? '로그아웃 중' : '로그아웃'}</button>
       </header>
       <div className={styles.heading}>

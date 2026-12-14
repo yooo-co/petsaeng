@@ -27,7 +27,7 @@ export default function StatusPage() {
     <main className={styles.page}>
       <div className={styles.card}>
         <span className={styles.icon} aria-hidden="true">🐾</span>
-        <h1>Pet Lifecycle Platform</h1>
+        <h1>펫생 (PetSaeng)</h1>
         <p className={styles.status} role="status">{message}</p>
       </div>
     </main>

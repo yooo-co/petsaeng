@@ -51,7 +51,7 @@ export default function BusinessHomePage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <span><Store size={22} aria-hidden="true" /> Pet Lifecycle</span>
+        <span><Store size={22} aria-hidden="true" /> 펫생</span>
         {businesses && (
           <button type="button" onClick={signOut} disabled={loggingOut}>
             {loggingOut ? '로그아웃 중' : '로그아웃'}

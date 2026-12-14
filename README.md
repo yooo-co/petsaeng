@@ -1,4 +1,6 @@
-# Pet Lifecycle Platform
+# 펫생 (PetSaeng)
+
+반려동물 생애주기 통합 플랫폼. 국가동물등록번호를 기준으로 반려동물의 기록을 보호자가 바뀌어도 이어지게 관리한다.
 
 React·TypeScript 프런트엔드와 Java 21·Spring Boot 백엔드를 위한 개발환경이다.
 
