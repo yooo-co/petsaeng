@@ -1,0 +1,297 @@
+import { ChevronRight, PawPrint, Store } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
+import type { VerificationOutcome } from '../../api/identityVerification'
+import { createAccount } from '../../api/signup'
+import { login } from '../../api/session'
+import { takeFamilyInvitePath } from '../../api/petNotebook'
+import AccountLayout from './AccountLayout'
+import BusinessFields from './BusinessFields'
+import PasswordField from './PasswordField'
+import { socialProviders } from './socialProviders'
+import styles from './LoginPage.module.scss'
+
+const signupTitles = {
+  guardian: '보호자 가입',
+  business: '업체 등록',
+}
+
+export default function SignupPage() {
+  const params = new URLSearchParams(window.location.search)
+  const type = params.get('type')
+  const title = type === 'guardian' || type === 'business' ? signupTitles[type] : null
+
+  if (title || ['preview', 'identityVerificationId', 'code'].some((key) => params.has(key))) {
+    return <SignupForm title={title ?? '회원가입'} businessSignup={type === 'business'} />
+  }
+
+  return (
+    <AccountLayout title="어떤 용도로 가입하시나요?" variant="signup-choices">
+      <nav className={styles.signupChoices} aria-label="가입 유형">
+        <a className={styles.signupChoice} href="/signup?type=guardian">
+          <span className={styles.signupChoiceIcon} aria-hidden="true"><PawPrint size={25} /></span>
+          <span className={styles.signupChoiceText}>
+            <strong>{signupTitles.guardian}</strong>
+            <span>반려동물의 건강과 일정을 관리해요.</span>
+          </span>
+          <ChevronRight className={styles.signupChoiceArrow} size={19} aria-hidden="true" />
+        </a>
+        <a className={`${styles.signupChoice} ${styles.businessChoice}`} href="/signup?type=business">
+          <span className={styles.signupChoiceIcon} aria-hidden="true"><Store size={25} /></span>
+          <span className={styles.signupChoiceText}>
+            <strong>{signupTitles.business}</strong>
+            <span>동물병원, 펫미용실, 펫유치원 등에서 이용해요.</span>
+          </span>
+          <ChevronRight className={styles.signupChoiceArrow} size={19} aria-hidden="true" />
+        </a>
+      </nav>
+      <nav className={styles.accountLinks} aria-label="계정 메뉴">
+        <a href="/">로그인으로 돌아가기</a>
+      </nav>
+    </AccountLayout>
+  )
+}
+
+function SignupForm({ title, businessSignup }: { title: string; businessSignup: boolean }) {
+  const [message, setMessage] = useState(() =>
+    new URLSearchParams(window.location.search).has('code')
+      ? '본인확인을 완료하지 못했어요. 다시 시도해 주세요.'
+      : '',
+  )
+  const [passwordMismatch, setPasswordMismatch] = useState(false)
+  const [registering, setRegistering] = useState(false)
+  const [businessVerified, setBusinessVerified] = useState(false)
+  const [registered, setRegistered] = useState(false)
+  const [verifying, setVerifying] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    return params.has('identityVerificationId') && !params.has('code')
+  })
+  const [outcome, setOutcome] = useState<VerificationOutcome | null>(null)
+  const profile = outcome?.profile
+  const providerId = new URLSearchParams(window.location.search).get('preview')
+  const provider = socialProviders.find(({ id }) => id === providerId)
+  const previewEmail = provider ? `demo+${provider.id}@example.test` : ''
+
+  useEffect(() => {
+    const location = new URL(window.location.href)
+    const id = location.searchParams.get('identityVerificationId')
+    const code = location.searchParams.get('code')
+    if (!id && code === null) return
+
+    for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) {
+      location.searchParams.delete(key)
+    }
+    window.history.replaceState(null, '', location)
+
+    if (code !== null || !id) return
+
+    void completeVerification(id)
+      .then(setOutcome)
+      .catch((error: Error) => setMessage(error.message))
+      .finally(() => setVerifying(false))
+  }, [])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (verifying || registering || registered) return
+
+    const form = new FormData(event.currentTarget)
+    if (!provider) {
+      if (form.get('password') !== form.get('passwordConfirmation')) {
+        setMessage('')
+        setPasswordMismatch(true)
+        return
+      }
+    }
+
+    setPasswordMismatch(false)
+    const business = businessSignup ? {
+      businessNumber: String(form.get('businessNumber') ?? ''),
+      name: String(form.get('businessName') ?? ''),
+      representativeName: String(form.get('representativeName') ?? ''),
+      openingDate: String(form.get('openingDate') ?? ''),
+      contactPhone: String(form.get('contactPhone') ?? ''),
+      address: ['businessAddress', 'businessAddressDetail']
+        .map((field) => String(form.get(field) ?? '').trim()).filter(Boolean).join(' '),
+      categories: form.getAll('businessCategories').map(String),
+    } : undefined
+
+    if (business && !businessVerified) {
+      setMessage('가입을 계속하려면 사업자 정보를 먼저 확인해 주세요.')
+      return
+    }
+
+    if (business && business.categories.length === 0) {
+      setMessage('업체 유형을 하나 이상 선택해 주세요.')
+      return
+    }
+
+    if (outcome?.verified) {
+      if (provider) {
+        setMessage('소셜 가입은 미리보기예요. 소셜 계정 연결 후 가입할 수 있어요.')
+        return
+      }
+
+      const email = String(form.get('email') ?? '')
+      const password = String(form.get('password') ?? '')
+      if (password.length < 8 || password.length > 128 || !password.trim()) {
+        setMessage('비밀번호는 8자 이상 128자 이하로 입력해 주세요.')
+        return
+      }
+
+      setMessage('')
+      setRegistering(true)
+      try {
+        const response = await createAccount(email, password, business)
+        if (response.status === 201) {
+          if (!business) {
+            const session = await login(email, password).catch(() => null)
+            if (session?.ok) {
+              window.location.replace(takeFamilyInvitePath() ?? '/home')
+              return
+            }
+          }
+          setRegistered(true)
+          setOutcome(null)
+        } else if (response.status === 409) {
+          const conflict = await response.json().catch(() => null)
+          setMessage(conflict?.code === 'business_already_registered'
+            ? '이미 등록된 업체예요. 업체 관리자에게 초대를 요청해 주세요.'
+            : '이미 가입한 계정이 있어요. 로그인 화면에서 계정을 찾아보세요.')
+        } else if (response.status === 412) {
+          setBusinessVerified(false)
+          setMessage('사업자 정보 확인이 만료되었거나 변경됐어요. 다시 확인해 주세요.')
+        } else if (response.status === 428) {
+          setOutcome(null)
+          setMessage('본인확인 시간이 만료됐어요. 다시 본인확인해 주세요.')
+        } else if (response.status === 400) {
+          setMessage(businessSignup ? '계정과 업체 정보를 다시 확인해 주세요.' : '이메일과 비밀번호를 다시 확인해 주세요.')
+        } else {
+          setMessage('가입을 완료할 수 없어요. 잠시 후 다시 시도해 주세요.')
+        }
+      } catch {
+        setMessage('가입 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.')
+      } finally {
+        setRegistering(false)
+      }
+      return
+    }
+
+    setMessage('')
+    setOutcome(null)
+    setVerifying(true)
+    try {
+      setOutcome(await startIdentityVerification(window.location.href))
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : '본인확인을 완료하지 못했어요.')
+    } finally {
+      setVerifying(false)
+    }
+  }
+
+  if (registered) {
+    return (
+      <AccountLayout title={businessSignup ? '업체 등록 신청 완료' : '가입 완료'}>
+        <p role="status">{businessSignup ? '업체 등록 신청이 접수됐어요. 현재 확인 중이며, 로그인하면 신청 상태를 볼 수 있어요.' : '회원 계정이 저장됐어요.'}</p>
+        <nav className={styles.accountLinks} aria-label="계정 메뉴">
+          <a href="/">로그인 화면으로 돌아가기</a>
+        </nav>
+      </AccountLayout>
+    )
+  }
+
+  return (
+    <AccountLayout title={provider ? '가입 마무리' : title} variant={businessSignup ? 'business-signup' : undefined}>
+      {provider && (
+        <p className={styles.signupDescription}>
+          {provider.name} 가입 미리보기예요. 아래 이메일은 예시입니다.
+        </p>
+      )}
+      <form
+        className={businessSignup ? `${styles.form} ${styles.businessForm}` : styles.form}
+        onSubmit={handleSubmit}
+        onChange={(event) => {
+          setMessage('')
+          if (!provider) {
+            const form = new FormData(event.currentTarget)
+            const confirmation = form.get('passwordConfirmation')
+            setPasswordMismatch(Boolean(confirmation) && form.get('password') !== confirmation)
+          }
+        }}
+      >
+        <div className={styles.field}>
+          <label htmlFor="signup-email">이메일</label>
+          <input
+            id="signup-email"
+            name="email"
+            type="email"
+            autoComplete={provider ? 'off' : 'username'}
+            defaultValue={previewEmail}
+            readOnly={Boolean(provider)}
+            placeholder="name@example.com"
+            required
+          />
+        </div>
+        {!provider && (
+          <>
+            <PasswordField
+              id="signup-password"
+              name="password"
+              label="비밀번호"
+              autoComplete="new-password"
+            />
+            <PasswordField
+              id="signup-password-confirmation"
+              name="passwordConfirmation"
+              label="비밀번호 확인"
+              autoComplete="new-password"
+              error={passwordMismatch ? '비밀번호가 일치하지 않아요.' : undefined}
+            />
+          </>
+        )}
+        {businessSignup && <BusinessFields verified={businessVerified} onVerifiedChange={setBusinessVerified} />}
+        {profile && (
+          <fieldset className={styles.verifiedProfile}>
+            <legend>본인확인 정보</legend>
+            {[
+              { id: 'name', label: '이름', value: profile.name },
+              { id: 'birth-date', label: '생년월일', value: profile.birthDate },
+              { id: 'phone-number', label: '휴대폰 번호', value: profile.phoneNumber },
+            ].map(({ id, label, value }) => (
+              <div className={styles.field} key={id}>
+                <label htmlFor={`verified-${id}`}>{label}</label>
+                <input id={`verified-${id}`} value={value?.trim() || '제공되지 않음'} readOnly />
+              </div>
+            ))}
+          </fieldset>
+        )}
+        {outcome?.verified ? (
+          <button className={styles.submit} type="submit" disabled={registering}>
+            {businessSignup
+              ? (registering ? '신청 중' : '업체 등록 신청')
+              : (registering ? '가입 중' : '가입하기')}
+          </button>
+        ) : (
+          <>
+            <p className={styles.verificationHint}>
+              {businessSignup
+                ? '업체 등록을 신청하려면 신청자 명의의 휴대폰으로 본인확인을 진행해 주세요.'
+                : '가입을 완료하려면 휴대폰으로 본인확인을 진행해 주세요.'}
+            </p>
+            <button className={styles.submit} type="submit" disabled={verifying}>
+              {verifying ? '본인확인 진행 중' : profile ? '다른 수단으로 본인확인' : '휴대폰으로 본인확인'}
+            </button>
+          </>
+        )}
+      </form>
+      <p className={styles.message} role="status">
+        {outcome?.verified ? message || '본인확인이 완료됐어요.' : outcome?.warning ?? message}
+      </p>
+      <nav className={styles.accountLinks} aria-label="계정 메뉴">
+        <a href="/signup">가입 유형 다시 선택</a>
+        <a href="/">로그인으로 돌아가기</a>
+      </nav>
+    </AccountLayout>
+  )
+}

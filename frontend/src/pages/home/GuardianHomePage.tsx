@@ -1,0 +1,269 @@
+import { useEffect, useState } from 'react'
+import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, UserRoundPlus } from 'lucide-react'
+import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels } from '../../api/petNotebook'
+import type { Notebook, NotebookEntry, Pet } from '../../api/petNotebook'
+import { logout } from '../../api/businessApplications'
+import NotebookForm from './NotebookForm'
+import PetProfileEditor from './PetProfileEditor'
+import PetCareNote from './PetCareNote'
+import PetFamilySharing from './PetFamilySharing'
+import styles from './PetNotebook.module.scss'
+
+function PetAvatar({ pet, large = false }: { pet: Pet; large?: boolean }) {
+  const Icon = pet.species === 'dog' ? Dog : pet.species === 'cat' ? Cat : PawPrint
+  const photo = petPhotoUrl(pet)
+  return (
+    <span className={large ? `${styles.petIcon} ${styles.profileAvatar}` : styles.petIcon}>
+      {photo ? <img src={photo} alt="" /> : <Icon size={large ? 28 : 20} aria-hidden="true" />}
+    </span>
+  )
+}
+
+export default function GuardianHomePage() {
+  const [notebook, setNotebook] = useState<Notebook | null>(null)
+  const [selected, setSelected] = useState('')
+  const [permissionsVersion, setPermissionsVersion] = useState(0)
+  const [editor, setEditor] = useState<'pet' | 'record' | 'schedule' | 'profile' | null>(null)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const [loadError, setLoadError] = useState(false)
+  const [error, setError] = useState('')
+  const [profileNotice, setProfileNotice] = useState('')
+  const [familySharingPetId, setFamilySharingPetId] = useState<string | null>(null)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const pet = notebook?.pets.find(({ id }) => id === selected)
+  const today = localDate()
+  const birthDate = pet?.birthDate
+  const age = birthDate && birthDate <= today
+    ? Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4))
+      - (today.slice(5) < birthDate.slice(5) ? 1 : 0)
+    : null
+  const upcoming = notebook?.entries.filter((entry) => entry.kind === 'schedule' && entry.date >= today)
+    .sort((left, right) => left.date.localeCompare(right.date)) ?? []
+  const query = search.trim().toLocaleLowerCase()
+  const history = notebook?.entries.filter((entry) => entry.petId === selected
+    && (entry.kind === 'record' || entry.date < today)
+    && (!category || category === entry.category)
+    && [entry.title, entry.notes, categoryLabels[entry.category], entry.date].join(' ').toLocaleLowerCase().includes(query))
+    .sort((left, right) => right.date.localeCompare(left.date)) ?? []
+
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const response = await fetch(notebookEndpoint, { cache: 'no-store', signal: controller.signal })
+        if (controller.signal.aborted) return
+        if (response.status === 401) {
+          window.location.replace('/')
+          return
+        }
+        if (!response.ok) throw new Error()
+        const result: Notebook = await response.json()
+        if (controller.signal.aborted) return
+        setNotebook(result)
+        setSelected((previous) => result.pets.some(({ id }) => id === previous) ? previous : result.pets[0]?.id ?? '')
+      } catch {
+        if (!controller.signal.aborted) setLoadError(true)
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [permissionsVersion])
+
+  function selectPet(id: string) {
+    setSelected(id)
+    setFamilySharingPetId(null)
+    setSearch('')
+    setCategory('')
+    setProfileNotice('')
+    setEditor(null)
+    setError('')
+  }
+
+  function addPet(added: Pet) {
+    setNotebook((previous) => previous && { ...previous, pets: [...previous.pets, added] })
+    selectPet(added.id)
+  }
+
+  function saveProfile(updated: Pet) {
+    setNotebook((previous) => previous && {
+      ...previous,
+      pets: previous.pets.map((item) => item.id === updated.id ? updated : item),
+    })
+    setProfileNotice('반려동물 정보를 저장했어요.')
+  }
+
+  function addEntry(added: NotebookEntry) {
+    setNotebook((previous) => previous && { ...previous, entries: [added, ...previous.entries] })
+  }
+
+  function saveCareNote(id: string, note: string) {
+    setNotebook((previous) => previous && {
+      ...previous,
+      pets: previous.pets.map((item) => item.id === id ? { ...item, careNote: note } : item),
+    })
+  }
+
+  async function signOut() {
+    setLoggingOut(true)
+    setError('')
+    try {
+      await logout()
+      window.location.replace('/')
+    } catch {
+      setError('로그아웃할 수 없어요. 다시 시도해 주세요.')
+      setLoggingOut(false)
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <span><PawPrint size={19} aria-hidden="true" /> Pet Lifecycle</span>
+        <button type="button" disabled={loggingOut} onClick={signOut}>{loggingOut ? '로그아웃 중' : '로그아웃'}</button>
+      </header>
+      <div className={styles.heading}>
+        <h1>내 반려동물 수첩</h1>
+
+      </div>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {loadError && <p className={styles.error} role="alert">수첩을 불러올 수 없어요. 새로고침해 주세요.</p>}
+      {!notebook && !loadError && <p role="status">수첩을 불러오는 중이에요.</p>}
+      {notebook?.pets.length === 0 && editor === 'pet' && (
+        <NotebookForm mode="pet" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
+      )}
+      {notebook && notebook.pets.length === 0 && editor !== 'pet' && (
+        <section className={styles.emptyCard}>
+          <div className={styles.petIcon}><PawPrint size={28} aria-hidden="true" /></div>
+          <h2>아직 등록한 반려동물이 없어요</h2>
+          <p>반려동물을 등록하고 건강 기록과 일정을 한곳에 모아보세요.</p>
+          <button className={styles.primary} type="button" onClick={() => setEditor('pet')}>
+            <Plus size={18} aria-hidden="true" /> 반려동물 등록하기
+          </button>
+        </section>
+      )}
+      {!!notebook?.pets.length && (
+        <div className={styles.dashboard}>
+          <section className={`${styles.panel} ${styles.petsPanel}`} aria-labelledby="notebook-pets">
+            <h2 id="notebook-pets">반려동물</h2>
+            <ul className={styles.pets}>
+              {notebook.pets.map((item) => (
+                <li key={item.id}><button type="button" aria-pressed={item.id === selected} onClick={() => selectPet(item.id)}>
+                  <PetAvatar pet={item} />
+                  <span><strong>{item.name}</strong><small>{speciesLabels[item.species]}{!item.owned && ' · 가족 공유'}</small></span>
+                </button></li>
+              ))}
+            </ul>
+            {editor === 'pet' ? (
+              <NotebookForm mode="pet" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
+            ) : (
+              <button className={styles.petAdd} type="button" onClick={() => setEditor('pet')}>
+                <Plus size={18} aria-hidden="true" /> 반려동물 추가하기
+              </button>
+            )}
+          </section>
+          <div className={styles.sections}>
+            {pet && (
+              <section className={styles.panel} aria-labelledby="notebook-pet-profile">
+                <div className={styles.profileHeader}>
+                  <PetAvatar pet={pet} large />
+                  <div>
+                    <h2 id="notebook-pet-profile">{pet.name}</h2>
+                    {pet.registrationNumber && (
+                      <p className={styles.registrationId}>등록번호 <strong>{pet.registrationNumber}</strong></p>
+                    )}
+                    <p className={styles.profileSummary}>
+                      {[pet.breed, pet.sex && sexLabels[pet.sex],
+                        neuterLabels[neuterOption(pet.neutered)]].filter(Boolean).join(' · ')}
+                    </p>
+                    {birthDate && (
+                      <p className={styles.profileSummary}>
+                        {formatDate(birthDate)}{age !== null && ` (만 ${age}세)`}
+                      </p>
+                    )}
+                  </div>
+                  {pet.canManagePet && (
+                    <div className={styles.profileActions}>
+                      <button type="button" onClick={() => {
+                        setProfileNotice('')
+                        setEditor('profile')
+                      }}>정보 수정</button>
+                      <button type="button" aria-expanded={familySharingPetId === pet.id}
+                        aria-controls="pet-family-panel"
+                        onClick={() => setFamilySharingPetId((previous) => previous === pet.id ? null : pet.id)}>
+                        <UserRoundPlus size={16} aria-hidden="true" /> 가족 초대
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {editor === 'profile' && (
+                  <PetProfileEditor key={pet.id} pet={pet} close={() => setEditor(null)} onSaved={saveProfile} />
+                )}
+                {profileNotice && <p role="status" className={styles.muted}>{profileNotice}</p>}
+                {pet.canManagePet && <PetFamilySharing key={pet.id} petId={pet.id} open={familySharingPetId === pet.id}
+                  onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
+              </section>
+            )}
+            {pet && <PetCareNote key={pet.id} pet={pet} onSaved={saveCareNote} />}
+            <section className={styles.panel} aria-labelledby="notebook-upcoming">
+              <div className={styles.sectionHeading}>
+                <h2 id="notebook-upcoming"><CalendarDays size={19} aria-hidden="true" /> 다가오는 일정</h2>
+                {pet?.canManagePet && <button className={styles.quickAdd} type="button" aria-label="일정 추가" onClick={() => setEditor('schedule')}>
+                    <Plus size={19} aria-hidden="true" />
+                  </button>}
+              </div>
+              {editor === 'schedule' && (
+                <NotebookForm mode="schedule" pet={pet} close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
+              )}
+              {upcoming.length ? (
+                <ul className={styles.entries}>
+                  {upcoming.map((entry) => <li key={entry.id}>
+                    <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                    <div><strong>{entry.title}</strong><small>{notebook.pets.find(({ id }) => id === entry.petId)?.name}
+                      {' · '}{categoryLabels[entry.category]}</small>
+                      {entry.notes && <p>{entry.notes}</p>}
+                    </div>
+                  </li>)}
+                </ul>
+              ) : <p className={styles.muted}>다가오는 일정이 없어요.</p>}
+            </section>
+            {pet && (
+              <section className={styles.panel} aria-labelledby="notebook-history">
+                <div className={styles.sectionHeading}>
+                  <h2 id="notebook-history">{pet.name}의 과거 이력</h2>
+                  {pet.canManagePet && <button className={styles.quickAdd} type="button" aria-label="기록 추가" onClick={() => setEditor('record')}>
+                    <Plus size={19} aria-hidden="true" />
+                  </button>}
+                </div>
+                {editor === 'record' && (
+                  <NotebookForm mode="record" pet={pet} close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
+                )}
+                <div className={styles.filters}>
+                  <label className={styles.search}>
+                    <Search size={18} aria-hidden="true" />
+                    <input type="search" aria-label="과거 이력 검색" placeholder="제목, 메모 또는 날짜로 검색"
+                      value={search} onChange={(event) => setSearch(event.target.value)} />
+                  </label>
+                  <select aria-label="이력 분류" value={category} onChange={(event) => setCategory(event.target.value)}>
+                    <option value="">전체 분류</option>
+                    {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </div>
+                {history.length ? (
+                  <ul className={styles.entries}>
+                    {history.map((entry) => <li key={entry.id}>
+                      <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+                      <div><strong>{entry.title}</strong><small>{categoryLabels[entry.category]}</small>
+                        {entry.notes && <p>{entry.notes}</p>}
+                      </div>
+                    </li>)}
+                  </ul>
+                ) : <p className={styles.muted} role="status">{query || category ? '검색 결과가 없어요.' : '아직 저장된 과거 이력이 없어요.'}</p>}
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  )
+}

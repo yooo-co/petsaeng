@@ -1,0 +1,56 @@
+@use "sass:color";
+@use "../../styles/colors";
+
+.page {
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 3rem);
+  background:
+    radial-gradient(ellipse at 25% 24%, colors.$color-lavender-glow, transparent 52%),
+    radial-gradient(ellipse at 75% 72%, colors.$color-lilac-glow, transparent 54%),
+    colors.$color-page-background;
+}
+
+.card {
+  inline-size: min(100%, 33rem);
+  padding: clamp(1.75rem, 6vw, 3.5rem);
+  border: 1px solid color.change(colors.$color-glass-edge, $alpha: 0.8);
+  border-radius: 1.75rem;
+  background: color.change(colors.$color-surface, $alpha: 0.61);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 18px 50px color.change(colors.$color-text-primary, $alpha: 0.09),
+    inset 0 1px 0 color.change(colors.$color-glass-edge, $alpha: 0.85);
+  text-align: center;
+
+  h1 {
+    margin: 1rem 0 0;
+    font-size: clamp(1.55rem, 5.5vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+  }
+}
+
+.icon {
+  display: inline-grid;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  place-items: center;
+  border-radius: 1.15rem;
+  border: 1px solid color.change(colors.$color-glass-edge, $alpha: 0.85);
+  background: linear-gradient(150deg, colors.$color-accent-soft, colors.$color-surface);
+  font-size: 1.45rem;
+}
+
+.status {
+  display: inline-block;
+  margin: 1.25rem 0 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 1.25rem;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+  font-size: 0.875rem;
+  font-weight: 600;
+}

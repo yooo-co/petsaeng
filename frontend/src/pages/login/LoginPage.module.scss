@@ -1,0 +1,724 @@
+@use "sass:color";
+@use "../../styles/colors";
+
+.page {
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  padding: clamp(0.75rem, 4vw, 3rem);
+  background:
+    radial-gradient(ellipse at 18% 19%, colors.$color-lavender-glow, transparent 54%),
+    radial-gradient(ellipse at 85% 80%, colors.$color-lilac-glow, transparent 57%),
+    colors.$color-page-background;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  inline-size: min(100%, 54rem);
+  padding: 0.75rem;
+  border: 1px solid color.change(colors.$color-glass-edge, $alpha: 0.86);
+  border-radius: 2rem;
+  background: color.change(colors.$color-surface, $alpha: 0.7);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 24px 70px color.change(colors.$color-accent, $alpha: 0.17);
+}
+
+.brand {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: clamp(1.5rem, 4vw, 3rem) 1rem;
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(ellipse at 30% 20%, colors.$color-surface, transparent 65%),
+    linear-gradient(145deg, colors.$color-accent-soft, colors.$color-lavender-glow);
+  text-align: center;
+}
+
+.mark {
+  display: grid;
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+  margin-block-end: 0.75rem;
+  place-items: center;
+  border: 1px solid colors.$color-glass-edge;
+  border-radius: 1.9rem;
+  background: color.change(colors.$color-surface, $alpha: 0.73);
+  box-shadow: 0 12px 26px color.change(colors.$color-accent, $alpha: 0.16);
+  transform: rotate(-8deg);
+}
+
+.paw {
+  position: relative;
+  inline-size: 1.75rem;
+  block-size: 1.3rem;
+  margin-block-start: 0.85rem;
+  border-radius: 65% 65% 48% 48%;
+  background: colors.$color-accent;
+
+  &::before {
+    position: absolute;
+    inset-block-start: -0.53rem;
+    inset-inline-start: -0.26rem;
+    inline-size: 0.46rem;
+    block-size: 0.62rem;
+    border-radius: 50%;
+    background: colors.$color-accent;
+    box-shadow:
+      0.55rem -0.39rem colors.$color-accent,
+      1.15rem -0.39rem colors.$color-accent,
+      1.7rem 0 colors.$color-accent;
+    content: "";
+  }
+}
+
+.brandName {
+  font-size: clamp(1.55rem, 4vw, 2.55rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.tagline {
+  margin: 0;
+  color: colors.$color-accent;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.content {
+  padding: clamp(1.25rem, 5vw, 3rem);
+
+  h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    letter-spacing: -0.04em;
+  }
+}
+
+.form,
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.form {
+  gap: 1.1rem;
+}
+
+.field {
+  label {
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+
+  input {
+    min-inline-size: 0;
+    inline-size: 100%;
+    min-block-size: 3.1rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.85rem;
+    background: colors.$color-surface;
+    color: colors.$color-text-primary;
+    font: inherit;
+
+    &::placeholder {
+      color: colors.$color-text-secondary;
+    }
+  }
+}
+
+.password {
+  position: relative;
+
+  input {
+    padding-inline-end: 3.5rem;
+  }
+}
+
+.toggle {
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  min-inline-size: 2.75rem;
+  place-items: center;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: colors.$color-accent;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$color-accent-soft;
+  }
+}
+
+.submit {
+  min-block-size: 3.1rem;
+  margin-block-start: 0.25rem;
+  border: 0;
+  border-radius: 0.85rem;
+  background: colors.$color-accent;
+  color: colors.$color-glass-edge;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$color-accent-hover;
+  }
+}
+
+.signupPanel {
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: min(100%, 48rem);
+
+  .brand {
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem;
+  }
+
+  .mark {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
+    margin: 0;
+    border-radius: 0.9rem;
+  }
+
+  .paw {
+    scale: 0.55;
+  }
+
+  .brandName {
+    font-size: 1.15rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .content h1 {
+    text-align: center;
+  }
+}
+
+.signupChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.signupChoice {
+  --choice-background: #f7f2ff;
+  --choice-border: #e7daf7;
+  --choice-icon-background: #ebdfff;
+  --choice-accent: #69439b;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--choice-border);
+  border-radius: 1.25rem;
+  background: var(--choice-background);
+  color: colors.$color-text-primary;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--choice-accent);
+  }
+}
+
+.businessChoice {
+  --choice-background: #edf8f3;
+  --choice-border: #d3e9df;
+  --choice-icon-background: #dbeee4;
+  --choice-accent: #356b55;
+}
+
+.signupChoiceIcon {
+  display: grid;
+  inline-size: 3rem;
+  block-size: 3rem;
+  place-items: center;
+  border-radius: 1rem;
+  background: var(--choice-icon-background);
+  color: var(--choice-accent);
+}
+
+.signupChoiceText {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.4rem;
+
+  strong {
+    font-size: 1.125rem;
+  }
+
+  span {
+    color: colors.$color-text-secondary;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+}
+
+.signupChoiceArrow {
+  grid-area: 1 / 2;
+  align-self: center;
+  color: var(--choice-accent);
+}
+
+@media (max-width: 40rem) {
+  .signupChoices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .signupChoice {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 1rem;
+  }
+
+  .signupChoiceText,
+  .signupChoiceArrow {
+    grid-area: auto;
+  }
+}
+
+.content :is(input, button, .signupChoices a):focus-visible {
+  outline: 2px solid colors.$color-accent;
+  outline-offset: 2px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.15rem 0.75rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.8rem;
+
+  &::before,
+  &::after {
+    flex: 1;
+    border-block-start: 1px solid colors.$color-input-border;
+    content: "";
+  }
+}
+
+.social {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.socialButton {
+  position: relative;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.85rem;
+  background: colors.$color-surface;
+  color: colors.$color-text-primary;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$color-accent-soft;
+  }
+}
+
+.socialButton[data-provider="kakao"],
+.socialButton[data-provider="google"],
+.socialButton[data-provider="naver"] {
+  min-block-size: 2.875rem;
+  padding-inline: 2.3rem;
+  border-radius: 0.75rem;
+
+  &:hover {
+    box-shadow: inset 0 0 0 100px color.change(colors.$color-brand-ink, $alpha: 0.05);
+  }
+}
+
+.socialButton[data-provider="kakao"] {
+  border-color: transparent;
+  background: colors.$color-kakao-background;
+  color: colors.$color-brand-ink;
+}
+
+.socialButton[data-provider="google"] {
+  border-color: colors.$color-google-border;
+  background: colors.$color-glass-edge;
+  color: colors.$color-brand-ink;
+}
+
+.socialButton[data-provider="naver"] {
+  min-block-size: 3rem;
+  padding-inline: 3rem;
+  border-color: transparent;
+  background: colors.$color-naver-background;
+  color: colors.$color-glass-edge;
+
+  .socialLogo {
+    inset-inline-start: 0;
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+}
+
+.socialLogo {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.75rem;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  object-fit: contain;
+  transform: translateY(-50%);
+}
+
+.message {
+  min-block-size: 1.4em;
+  margin: 0.65rem 0 0;
+  color: colors.$color-accent;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 38rem) {
+  .panel {
+    grid-template-columns: 1fr;
+    padding: 0.5rem;
+  }
+
+  .brand {
+    padding-block: 1.15rem;
+  }
+
+  .mark {
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+    margin-block-end: 0.25rem;
+    border-radius: 1.25rem;
+  }
+}
+
+.accountLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.85rem;
+  margin-block-start: 0.85rem;
+
+  a {
+    padding-block: 0.3rem;
+    color: colors.$color-accent;
+    font-size: 0.82rem;
+    font-weight: 650;
+    text-underline-offset: 0.2em;
+
+    &:focus-visible {
+      outline: 2px solid colors.$color-accent;
+      outline-offset: 3px;
+    }
+  }
+}
+
+.signupDescription,
+.verificationHint {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.signupDescription {
+  margin-block: -0.5rem 1.15rem;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: colors.$color-error;
+}
+
+.fieldError {
+  margin: 0;
+  color: colors.$color-error;
+  font-size: 0.85rem;
+}
+
+.verifiedProfile {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.8rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.8rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.85rem;
+
+  legend {
+    padding-inline: 0.25rem;
+    color: colors.$color-accent;
+    font-weight: 650;
+  }
+}
+
+.businessPanel {
+  .content {
+    min-inline-size: 0;
+    padding: clamp(1rem, 4vw, 2.5rem);
+  }
+}
+
+.businessForm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 1rem;
+
+  > :not(.field:has(input[autocomplete="new-password"])) {
+    grid-column: 1 / -1;
+  }
+}
+
+.businessDetails {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(0.85rem, 3vw, 1.4rem);
+  border: 1px solid colors.$color-input-border;
+  border-radius: 1.15rem;
+  background: colors.$color-surface;
+
+  > legend {
+    padding-inline: 0.4rem;
+    color: colors.$color-accent;
+    font-weight: 700;
+  }
+}
+
+.businessFullWidth,
+.businessCategories {
+  grid-column: 1 / -1;
+}
+
+.businessLookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
+
+  button {
+    margin: 0;
+    padding-inline: clamp(0.65rem, 2vw, 1rem);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
+
+.businessCategories {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: 0.55rem;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 650;
+
+    span {
+      color: colors.$color-text-secondary;
+      font-weight: 400;
+    }
+  }
+}
+
+.businessCategoryOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-block-size: 2.55rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: colors.$color-accent;
+      background: colors.$color-accent-soft;
+    }
+  }
+
+  input {
+    flex: none;
+    accent-color: colors.$color-accent;
+  }
+}
+
+@media (max-width: 38rem) {
+  .businessForm,
+  .businessDetails {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 23rem) {
+  .businessLookup {
+    grid-template-columns: minmax(0, 1fr);
+
+    button {
+      justify-self: start;
+      min-block-size: 2.65rem;
+    }
+  }
+}
+
+.addressDialog {
+  box-sizing: border-box;
+  inline-size: min(34rem, calc(100% - 1.5rem));
+  max-block-size: calc(100% - 1.5rem);
+  padding: 0;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 1rem;
+  background: colors.$color-surface;
+  color: colors.$color-text-primary;
+
+  &::backdrop {
+    background: color.change(colors.$color-text-primary, $alpha: 0.4);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 1rem;
+    border-block-end: 1px solid colors.$color-input-border;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  button {
+    padding: 0.45rem 0.7rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: colors.$color-accent-soft;
+    color: colors.$color-accent;
+    cursor: pointer;
+  }
+
+  p {
+    padding-inline: 1rem;
+    font-size: 0.875rem;
+  }
+}
+
+.addressSearchFrame {
+  block-size: min(29rem, calc(100svh - 6rem));
+
+  &:empty {
+    block-size: auto;
+  }
+}
+
+.applicationList {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.85rem;
+    background: colors.$color-surface;
+    overflow-wrap: anywhere;
+  }
+
+  .applicationStatus {
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.75rem;
+    background: colors.$color-accent-soft;
+    color: colors.$color-accent;
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+}
+
+.applicationStatus[data-status="pending_review"] {
+  background: #ffe5df;
+  color: #8c4033;
+}
+
+.applicationStatus[data-status="approved"] {
+  background: #dcf4e8;
+  color: #196247;
+}
+
+.applicationStatus[data-status="rejected"] {
+  background: #fce8eb;
+  color: colors.$color-error;
+}
+
+.rejectionReason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
+.applicationStatus[data-status="canceled"] {
+  background: #edf0f3;
+  color: #4c5b66;
+}
+
+.applicationActions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block-start: 0.35rem;
+
+  p {
+    flex-basis: 100%;
+    margin: 0 0 0.2rem;
+    font-size: 0.875rem;
+  }
+
+  button {
+    padding: 0.45rem 0.65rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.5rem;
+    background: colors.$color-surface;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+}

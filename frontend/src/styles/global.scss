@@ -1,0 +1,14 @@
+@use "normalize.css/normalize.css";
+@use "./colors";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  font-family: system-ui, sans-serif;
+  color: colors.$color-text-primary;
+  background: colors.$color-page-background;
+}

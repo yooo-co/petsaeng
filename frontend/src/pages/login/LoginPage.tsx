@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { rememberFamilyInvite, takeFamilyInvitePath } from '../../api/petNotebook'
+import { getMemberProfile, login, memberHome } from '../../api/session'
+import AccountLayout from './AccountLayout'
+import PasswordField from './PasswordField'
+import { socialProviders } from './socialProviders'
+import styles from './LoginPage.module.scss'
+
+export default function LoginPage() {
+  const next = new URLSearchParams(window.location.search).get('next')
+  const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (submitting) return
+
+    const form = new FormData(event.currentTarget)
+    setSubmitting(true)
+    setMessage('')
+    try {
+      const response = await login(form.get('email'), form.get('password'))
+      if (response.ok) {
+        if (next === 'operator') {
+          window.location.assign('/operator')
+          return
+        }
+        if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
+        const invitePath = takeFamilyInvitePath()
+        if (invitePath) {
+          window.location.assign(invitePath)
+          return
+        }
+        const profile = await getMemberProfile()
+        if (!profile) throw new Error('로그인 세션이 없어요.')
+        window.location.assign(memberHome(profile))
+      } else {
+        setMessage(response.status === 401
+          ? '이메일 또는 비밀번호를 확인해 주세요.'
+          : '로그인할 수 없어요. 잠시 후 다시 시도해 주세요.')
+      }
+    } catch {
+      setMessage('로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <AccountLayout title="로그인">
+      <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
+        <div className={styles.field}>
+          <label htmlFor="login-email">이메일</label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            placeholder="name@example.com"
+            required
+          />
+        </div>
+        <PasswordField
+          id="login-password"
+          name="password"
+          label="비밀번호"
+          autoComplete="current-password"
+          placeholder="비밀번호 입력"
+        />
+        <button className={styles.submit} type="submit" disabled={submitting}>
+          {submitting ? '로그인 중' : '로그인'}
+        </button>
+      </form>
+      <nav className={styles.accountLinks} aria-label="계정 메뉴">
+        <a href="/find-account">아이디 찾기</a>
+        <a href="/reset-password">비밀번호 찾기</a>
+        <a href={next === 'family-invite' ? '/signup?type=guardian' : '/signup'}
+          onClick={() => {
+            if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
+          }}>회원가입</a>
+      </nav>
+      <div className={styles.divider} id="social-login-title">간편 로그인</div>
+      <div className={styles.social} role="group" aria-labelledby="social-login-title">
+        {socialProviders.map((provider) => (
+          <button
+            className={styles.socialButton}
+            data-provider={provider.id}
+            key={provider.id}
+            type="button"
+            onClick={() => window.location.assign(`/signup?preview=${provider.id}`)}
+          >
+            <img className={styles.socialLogo} src={provider.logo} alt="" />
+            {provider.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.message} role="status">{message}</p>
+    </AccountLayout>
+  )
+}

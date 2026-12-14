@@ -1,0 +1,62 @@
+@use "../../styles/colors";
+
+.page {
+  inline-size: min(100%, 66rem);
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 5vw, 3rem);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem;
+  padding-block: 1.1rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: colors.$color-accent;
+    font-weight: 750;
+  }
+
+  button {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.65rem;
+    background: colors.$color-surface;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+}
+
+.welcome {
+  margin-block-start: 1rem;
+  padding: clamp(1.5rem, 6vw, 3.5rem);
+  border-radius: 1.4rem;
+  background: linear-gradient(130deg, colors.$color-surface, colors.$color-accent-soft);
+  overflow-wrap: anywhere;
+
+  svg {
+    color: colors.$color-accent;
+  }
+
+  h1 {
+    margin: 0.65rem 0;
+    font-size: clamp(1.65rem, 5vw, 2.6rem);
+    letter-spacing: -0.04em;
+  }
+
+  p {
+    margin: 0;
+    color: colors.$color-text-secondary;
+  }
+}
+
+.error {
+  color: colors.$color-error;
+}

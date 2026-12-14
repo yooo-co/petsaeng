@@ -1,0 +1,92 @@
+export const notebookEndpoint = '/api/pet-notebook'
+
+export const speciesLabels: Record<string, string> = {
+  dog: '강아지', cat: '고양이', other: '기타',
+}
+
+export const categoryLabels: Record<string, string> = {
+  medical: '진료', vaccine: '예방접종', medication: '투약', grooming: '미용', other: '기타',
+}
+
+export const sexLabels: Record<string, string> = { male: '수컷', female: '암컷' }
+
+export const neuterLabels = { yes: '중성화', no: '미중성화', unknown: '확인 필요' }
+
+export function neuterOption(neutered: boolean | null) {
+  if (neutered === null) return 'unknown'
+  return neutered ? 'yes' : 'no'
+}
+
+export function parseNeutered(value: FormDataEntryValue | null) {
+  return value === 'yes' ? true : value === 'no' ? false : null
+}
+
+export type RegistryAnimal = {
+  name: string | null
+  birthDate: string | null
+  sex: string | null
+  species: string | null
+  breed: string | null
+  neutered: boolean | null
+}
+
+export type Pet = {
+  id: string
+  name: string
+  species: string
+  birthDate: string | null
+  owned: boolean
+  registrationNumber: string | null
+  photoVersion: string | null
+  careNote: string
+  canManagePet: boolean
+  sex: string | null
+  breed: string | null
+  neutered: boolean | null
+}
+
+export type NotebookEntry = {
+  id: string
+  petId: string
+  kind: 'record' | 'schedule'
+  category: string
+  title: string
+  notes: string
+  date: string
+}
+
+export type Notebook = { pets: Pet[]; entries: NotebookEntry[] }
+
+export function petPhotoUrl(pet: Pet) {
+  return pet.photoVersion ? `${notebookEndpoint}/pets/${pet.id}/photo?v=${pet.photoVersion}` : null
+}
+
+export function postNotebook(path: string, data: object) {
+  return fetch(notebookEndpoint + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+export function localDate() {
+  const today = new Date()
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
+}
+
+export function formatDate(date: string) {
+  return date.split('-').map(Number).join('. ')
+}
+
+const pendingInviteKey = 'pet-lifecycle.pending-family-invite'
+
+export function rememberFamilyInvite(hash: string) {
+  if (/^#[0-9a-f-]{36}$/.test(hash)) sessionStorage.setItem(pendingInviteKey, hash)
+}
+
+export function takeFamilyInvitePath() {
+  const hash = sessionStorage.getItem(pendingInviteKey)
+  sessionStorage.removeItem(pendingInviteKey)
+  return hash && /^#[0-9a-f-]{36}$/.test(hash) ? `/family-invite${hash}` : null
+}
