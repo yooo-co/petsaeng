@@ -1,29 +1,39 @@
-const csrfCookie = 'XSRF-TOKEN'
-const csrfHeader = 'X-XSRF-TOKEN'
-const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
+type CsrfToken = { headerName: string; token: string }
 
-function readCsrfToken() {
-  const entry = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${csrfCookie}=`))
-  return entry ? decodeURIComponent(entry.slice(csrfCookie.length + 1)) : null
+const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
+/** 서버가 CSRF 토큰 때문에 요청을 거절했을 때만 붙이는 헤더 */
+const csrfRejectedHeader = 'X-CSRF-Rejected'
+
+let csrf: CsrfToken | null = null
+
+async function loadCsrfToken() {
+  const response = await fetch('/api/csrf', { cache: 'no-store' })
+  csrf = response.ok ? await response.json() : null
+  return csrf
 }
 
-async function csrfToken() {
-  const existing = readCsrfToken()
-  if (existing) return existing
-  await fetch('/api/csrf', { cache: 'no-store' })
-  return readCsrfToken()
+function send(input: string, init: RequestInit, token: CsrfToken | null) {
+  const headers = new Headers(init.headers)
+  if (token) headers.set(token.headerName, token.token)
+  return fetch(input, { ...init, headers })
 }
 
 /**
- * 백엔드 API 호출. 상태를 바꾸는 요청(POST 등)에는 Spring Security가 요구하는
- * CSRF 토큰을 X-XSRF-TOKEN 헤더로 붙인다. 토큰 쿠키가 없으면 먼저 /api/csrf에서 받는다.
+ * 백엔드 API 호출. 상태를 바꾸는 요청(POST 등)에는 Spring Security가 요구하는 CSRF 토큰을 붙인다.
+ * 토큰은 세션에 묶여 있어서 로그인·로그아웃 뒤에는 바뀐다. 서버가 토큰 때문에 거절하면
+ * 새 토큰을 받아 한 번만 다시 보낸다. 거절된 요청은 서버에서 처리되지 않았으므로 다시 보내도 안전하다.
  */
 export async function apiFetch(input: string, init: RequestInit = {}) {
   const method = (init.method ?? 'GET').toUpperCase()
   if (safeMethods.has(method)) return fetch(input, init)
 
-  const headers = new Headers(init.headers)
-  const token = await csrfToken()
-  if (token) headers.set(csrfHeader, token)
-  return fetch(input, { ...init, headers })
+  let response = await send(input, init, csrf ?? await loadCsrfToken())
+  if (response.status === 403 && response.headers.get(csrfRejectedHeader) === 'true') {
+    response = await send(input, init, await loadCsrfToken())
+  }
+  if (response.ok && (input === '/api/login' || input === '/api/logout')) {
+    // 세션이 바뀌었으니 다음 요청 때 새 토큰을 받는다.
+    csrf = null
+  }
+  return response
 }
