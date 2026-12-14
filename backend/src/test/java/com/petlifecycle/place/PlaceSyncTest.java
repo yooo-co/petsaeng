@@ -63,6 +63,35 @@ class PlaceSyncTest {
     }
 
     @Test
+    void keepsPagingWhenTheServerReturnsFewerRowsThanAsked() {
+        var builder = RestClient.builder().baseUrl("https://apis.data.go.kr");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(queryParam("pageNo", "1")).andRespond(withSuccess(smallPage(3, "P-1", "P-2"),
+                MediaType.APPLICATION_JSON));
+        server.expect(queryParam("pageNo", "2")).andRespond(withSuccess(smallPage(3, "P-3"),
+                MediaType.APPLICATION_JSON));
+        var sync = new PlaceSync(new AnimalHospitalClient("test-key", builder.build()), database, transaction, false);
+
+        assertEquals(3, sync.syncHospitals());
+        assertEquals(3, database.queryForObject("SELECT COUNT(*) FROM places", Integer.class));
+        server.verify();
+    }
+
+    @Test
+    void savesNothingWhenSomePagesAreMissing() {
+        var builder = RestClient.builder().baseUrl("https://apis.data.go.kr");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(queryParam("pageNo", "1")).andRespond(withSuccess(smallPage(3, "P-1", "P-2"),
+                MediaType.APPLICATION_JSON));
+        server.expect(queryParam("pageNo", "2")).andRespond(withSuccess(smallPage(3),
+                MediaType.APPLICATION_JSON));
+        var sync = new PlaceSync(new AnimalHospitalClient("test-key", builder.build()), database, transaction, false);
+
+        assertThrows(IllegalStateException.class, sync::syncHospitals);
+        assertEquals(0, database.queryForObject("SELECT COUNT(*) FROM places", Integer.class));
+    }
+
+    @Test
     void rejectsUnknownCategoriesAndUnboundedSearches() {
         assertThrows(ResponseStatusException.class, () -> places.search("pharmacy", null, null, null, null, "a"));
         var error = assertThrows(ResponseStatusException.class,
@@ -72,6 +101,18 @@ class PlaceSyncTest {
 
     private PlaceController.PlaceResults search(double[] bounds, String keyword) {
         return places.search("hospital", bounds[0], bounds[1], bounds[2], bounds[3], keyword);
+    }
+
+    private static String smallPage(int total, String... numbers) {
+        var items = new StringBuilder();
+        for (var number : numbers) {
+            if (!items.isEmpty()) items.append(',');
+            items.append("""
+                    {"MNG_NO":"%s","BPLC_NM":"병원 %s","SALS_STTS_CD":"01"}""".formatted(number, number));
+        }
+        return """
+                {"response":{"header":{"resultCode":"0"},"body":{"totalCount":%d,"items":{"item":[%s]}}}}
+                """.formatted(total, items);
     }
 
     private static String page(String firstName, String firstStatus, String updateKind) {

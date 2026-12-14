@@ -21,14 +21,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * 공공데이터 동물병원 목록을 places 테이블로 옮긴다.
  *
- * <p>전국 약 1만 건을 1,000건씩 받아 관리번호(MNG_NO)로 덮어쓴다. 한 번에 약 11번 호출하므로
- * 하루 한 번 전체를 받아도 개발계정 한도(하루 500건)에 여유가 있고, 폐업·삭제도 그대로 반영된다.
+ * <p>전국 약 1만 건을 페이지마다 받아 관리번호(MNG_NO)로 덮어쓴다. 서버가 한 페이지에 100건까지만 줘서
+ * 한 번에 약 108번 호출한다. 하루 한도(500회) 안이며, 폐업·삭제도 그대로 반영된다.
+ * 다 받지 못하면 저장하지 않고 다음 기회에 다시 받는다.
  */
 @Service
 public class PlaceSync {
 
     private static final Logger log = LoggerFactory.getLogger(PlaceSync.class);
     static final int PAGE_SIZE = 1000;
+    /** 하루 호출 한도(500회) 안에서 서버 시작·새벽 동기화가 모두 돌 수 있게 한 번에 최대 200페이지까지만 받는다. */
+    static final int MAX_PAGES = 200;
 
     private final AnimalHospitalClient hospitals;
     private final JdbcTemplate database;
@@ -74,12 +77,19 @@ public class PlaceSync {
 
     /** 모든 페이지를 받아 저장하고 받은 건수를 돌려준다. */
     public int syncHospitals() {
+        // 서버가 요청한 것보다 적게 줄 수 있어서(실제로 한 페이지 100건) 첫 페이지 크기로 페이지 수를 정한다.
         var all = new ArrayList<AnimalHospitalClient.Hospital>();
         var first = hospitals.fetch(1, PAGE_SIZE);
         all.addAll(first.hospitals());
-        var pages = (first.totalCount() + PAGE_SIZE - 1) / PAGE_SIZE;
+        var perPage = Math.max(1, first.hospitals().size());
+        var pages = Math.min(MAX_PAGES, (first.totalCount() + perPage - 1) / perPage);
         for (var page = 2; page <= pages; page++) {
-            all.addAll(hospitals.fetch(page, PAGE_SIZE).hospitals());
+            var next = hospitals.fetch(page, PAGE_SIZE).hospitals();
+            if (next.isEmpty()) break;
+            all.addAll(next);
+        }
+        if (all.size() < first.totalCount()) {
+            throw new IllegalStateException("받은 건수가 모자람: " + all.size() + "/" + first.totalCount());
         }
         transaction.executeWithoutResult(status -> save(all));
         return all.size();
