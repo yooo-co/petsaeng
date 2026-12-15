@@ -35,6 +35,9 @@ function ModalDialog({ title, onClose, children, dismissible, size }: Omit<Modal
   // 모달을 연 버튼. 닫힌 뒤 포커스를 여기로 돌려준다. 첫 렌더 때의 값만 쓴다.
   const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null)
   const titleId = useId()
+  // 바깥(배경)에서 누르고 바깥에서 뗀 클릭만 닫기로 본다. 안에서 글자를 드래그해 선택하다가 바깥에서 떼면
+  // 브라우저는 그 클릭을 dialog 자신에게 보내서, 이걸 막지 않으면 모달이 닫혀 버린다.
+  const pressedOnBackdrop = useRef(false)
 
   useEffect(() => {
     const element = dialog.current
@@ -56,8 +59,13 @@ function ModalDialog({ title, onClose, children, dismissible, size }: Omit<Modal
         if (event.currentTarget.querySelector('[role="listbox"]')) return
         if (dismissible) onClose()
       }}
+      onPointerDown={(event) => {
+        pressedOnBackdrop.current = event.target === event.currentTarget
+      }}
       onClick={(event) => {
-        if (dismissible && event.target === event.currentTarget) onClose()
+        const fromBackdrop = pressedOnBackdrop.current && event.target === event.currentTarget
+        pressedOnBackdrop.current = false
+        if (dismissible && fromBackdrop) onClose()
       }}
       initial={{ opacity: 0, y: 24, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
