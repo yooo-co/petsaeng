@@ -35,9 +35,11 @@ function Field({ label, hint, required, children }: {
  * 운영자 추가·수정 폼. 모달 안에서 쓴다.
  * 추가할 때만 아이디와 임시 비밀번호를 넣고, 최고 관리자는 권한과 사용 여부를 바꿀 수 없다.
  */
-export default function OperatorAccountForm({ account, saving, error, onSubmit, onCancel }: {
+export default function OperatorAccountForm({ account, grantable, saving, error, onSubmit, onCancel }: {
   /** 없으면 새 운영자 추가 */
   account?: OperatorAccount
+  /** 내가 줄 수 있는 권한. 나머지는 체크를 바꿀 수 없다 */
+  grantable: OperatorPermission[]
   saving: boolean
   error: string
   onSubmit: (value: AccountFormValue) => void
@@ -45,6 +47,8 @@ export default function OperatorAccountForm({ account, saving, error, onSubmit, 
 }) {
   const creating = !account
   const superAdmin = account?.superAdmin ?? false
+  // 권한과 사용 여부를 바꿀 수 있는지. 같은 운영자 관리 권한끼리나 내 계정은 정보만 고친다.
+  const canChangeAccess = creating || (account?.access.changeAccess ?? false)
   const [loginId, setLoginId] = useState('')
   const [name, setName] = useState(account?.name ?? '')
   const [profile, setProfile] = useState<OperatorProfile>(account?.profile ?? emptyProfile)
@@ -130,18 +134,29 @@ export default function OperatorAccountForm({ account, saving, error, onSubmit, 
         </Field>
       </div>
 
-      <fieldset className={styles.permissions} disabled={superAdmin}>
+      <fieldset className={styles.permissions} disabled={superAdmin || !canChangeAccess}>
         <legend>메뉴 권한</legend>
-        {superAdmin ? <p>최고 관리자는 모든 메뉴와 운영자 계정 관리를 쓸 수 있어요.</p>
-          : operatorPermissions.map((permission) => (
-            <label key={permission.code}>
-              <input type="checkbox" checked={permissions.includes(permission.code)} onChange={(event) =>
-                setPermissions(event.target.checked
-                  ? [...permissions, permission.code]
-                  : permissions.filter((code) => code !== permission.code))} />
-              {permission.label}
-            </label>
-          ))}
+        {superAdmin ? <p>최고 관리자는 모든 메뉴와 운영자 관리를 쓸 수 있어요.</p> : (
+          <>
+            {operatorPermissions.map((permission) => (
+              <label key={permission.code} data-locked={!grantable.includes(permission.code) || undefined}>
+                <input type="checkbox" checked={permissions.includes(permission.code)}
+                  disabled={!grantable.includes(permission.code)} onChange={(event) =>
+                    setPermissions(event.target.checked
+                      ? [...permissions, permission.code]
+                      : permissions.filter((code) => code !== permission.code))} />
+                {permission.label}
+              </label>
+            ))}
+            <p className={styles.permissionNote}>
+              {!canChangeAccess
+                ? '이 계정은 정보만 고칠 수 있어요. 권한과 사용 여부는 최고 관리자가 바꿔요.'
+                : grantable.length < operatorPermissions.length
+                  ? '내가 가진 권한만 주거나 뺄 수 있어요. 운영자 관리 권한은 최고 관리자만 줄 수 있어요.'
+                  : '운영자 관리 권한을 받으면 일반 운영자를 추가·수정·삭제할 수 있어요.'}
+            </p>
+          </>
+        )}
       </fieldset>
 
       {creating && (
@@ -168,7 +183,7 @@ export default function OperatorAccountForm({ account, saving, error, onSubmit, 
         </Field>
       )}
 
-      {!creating && !superAdmin && (
+      {!creating && !superAdmin && canChangeAccess && (
         <label className={styles.switch}>
           <input type="checkbox" role="switch" checked={active} onChange={(event) => setActive(event.target.checked)} />
           <span>

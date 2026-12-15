@@ -1,11 +1,18 @@
 import { apiFetch } from './http'
 
-export type OperatorPermission = 'business_review' | 'place_info'
+export type OperatorPermission = 'business_review' | 'place_info' | 'operator_admin'
 
 export const operatorPermissions: { code: OperatorPermission; label: string; path: string }[] = [
   { code: 'business_review', label: '업체 등록 심사', path: '/operator' },
   { code: 'place_info', label: '업체 운영 정보', path: '/operator/places' },
+  { code: 'operator_admin', label: '운영자 관리', path: '/operator/accounts' },
 ]
+
+/** 내가 다른 운영자에게 줄 수 있는 권한. 운영자 관리 권한은 최고 관리자만 준다(서버도 같은 규칙으로 막는다) */
+export function grantablePermissions(me: OperatorMe): OperatorPermission[] {
+  if (me.superAdmin) return operatorPermissions.map((item) => item.code)
+  return me.permissions.filter((code) => code !== 'operator_admin')
+}
 
 export type OperatorMe = {
   id: string
@@ -50,6 +57,14 @@ export type OperatorAccount = {
   mustChangePassword: boolean
   createdAt: string
   lastLoginAt: string | null
+  /** 지금 로그인한 사람이 이 계정에 할 수 있는 일 */
+  access: {
+    editProfile: boolean
+    /** 권한·사용 여부 */
+    changeAccess: boolean
+    resetPassword: boolean
+    delete: boolean
+  }
 }
 
 /** 서버가 {"message": "..."}로 알려 준 이유를 그대로 화면에 보여 준다. */
@@ -121,6 +136,11 @@ export function updateOperatorAccount(id: string, change: {
   name: string; profile: OperatorProfile; permissions: OperatorPermission[]; active: boolean
 }) {
   return send<OperatorAccount>(`/api/operator/accounts/${id}`, 'PATCH', change, '저장하지 못했어요.')
+}
+
+export async function deleteOperatorAccount(id: string) {
+  const response = await apiFetch(`/api/operator/accounts/${id}`, { method: 'DELETE' })
+  if (!response.ok) throw await failure(response, '삭제하지 못했어요.')
 }
 
 export function resetOperatorPassword(id: string, temporaryPassword: string) {

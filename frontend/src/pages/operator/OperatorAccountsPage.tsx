@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Copy, KeyRound, Pencil, Search, UserPlus } from 'lucide-react'
+import { Copy, KeyRound, Pencil, Search, Trash2, UserPlus } from 'lucide-react'
 import {
-  type OperatorAccount, createOperatorAccount, formatPhone, getOperatorAccounts, operatorPermissions,
-  resetOperatorPassword, temporaryPassword, updateOperatorAccount,
+  type OperatorAccount, createOperatorAccount, deleteOperatorAccount, formatPhone, getOperatorAccounts,
+  grantablePermissions, operatorPermissions, resetOperatorPassword, temporaryPassword, updateOperatorAccount,
 } from '../../api/operatorAuth'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
 import OperatorLayout from './OperatorLayout'
+import { useOperator } from './operatorContext'
 import OperatorAccountForm, { type AccountFormValue } from './OperatorAccountForm'
 import pageStyles from './OperatorPage.module.scss'
 import styles from './OperatorAccounts.module.scss'
@@ -29,9 +30,12 @@ type Dialog =
   | { kind: 'create' }
   | { kind: 'edit'; account: OperatorAccount }
   | { kind: 'reset'; account: OperatorAccount }
+  | { kind: 'delete'; account: OperatorAccount }
   | { kind: 'issued'; loginId: string; password: string; created: boolean }
 
 function Accounts() {
+  const me = useOperator()
+  const grantable = me ? grantablePermissions(me) : []
   const [accounts, setAccounts] = useState<OperatorAccount[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [search, setSearch] = useState('')
@@ -108,6 +112,21 @@ function Accounts() {
       open({ kind: 'issued', loginId: account.loginId, password, created: false })
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '임시 비밀번호를 정하지 못했어요.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove(account: OperatorAccount) {
+    setSaving(true)
+    setError('')
+    try {
+      await deleteOperatorAccount(account.id)
+      setAccounts((previous) => previous && previous.filter((item) => item.id !== account.id))
+      setNotice(`${account.name}(${account.loginId}) 계정을 삭제했어요. 로그인해 있었다면 바로 로그아웃돼요.`)
+      setDialog(null)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '삭제하지 못했어요.')
     } finally {
       setSaving(false)
     }
@@ -191,15 +210,24 @@ function Accounts() {
                     </td>
                     <td className={styles.muted}>{formatDateTime(account.lastLoginAt)}</td>
                     <td className={styles.rowActions}>
-                      <button type="button" onClick={() => open({ kind: 'edit', account })} aria-label={`${account.name} 수정`}>
-                        <Pencil size={14} aria-hidden="true" /> 수정
-                      </button>
-                      {!account.superAdmin && (
+                      {account.access.editProfile && (
+                        <button type="button" onClick={() => open({ kind: 'edit', account })} aria-label={`${account.name} 수정`}>
+                          <Pencil size={14} aria-hidden="true" /> 수정
+                        </button>
+                      )}
+                      {account.access.resetPassword && (
                         <button type="button" onClick={() => open({ kind: 'reset', account })}
                           aria-label={`${account.name} 임시 비밀번호 발급`}>
                           <KeyRound size={14} aria-hidden="true" /> 비밀번호
                         </button>
                       )}
+                      {account.access.delete && (
+                        <button type="button" className={styles.deleteButton}
+                          onClick={() => open({ kind: 'delete', account })} aria-label={`${account.name} 삭제`}>
+                          <Trash2 size={14} aria-hidden="true" /> 삭제
+                        </button>
+                      )}
+                      {account.id === me?.id && <span className={styles.me}>나</span>}
                     </td>
                   </tr>
                 ))}
@@ -210,11 +238,13 @@ function Accounts() {
       </section>
 
       <Modal open={dialog?.kind === 'create'} title="운영자 추가" onClose={close} dismissible={!saving} size="wide">
-        <OperatorAccountForm saving={saving} error={error} onSubmit={(value) => void submit(value)} onCancel={close} />
+        <OperatorAccountForm grantable={grantable} saving={saving} error={error}
+          onSubmit={(value) => void submit(value)} onCancel={close} />
       </Modal>
       <Modal open={dialog?.kind === 'edit'} title="운영자 정보 수정" onClose={close} dismissible={!saving} size="wide">
         {dialog?.kind === 'edit' && (
-          <OperatorAccountForm key={dialog.account.id} account={dialog.account} saving={saving} error={error}
+          <OperatorAccountForm key={dialog.account.id} account={dialog.account} grantable={grantable}
+            saving={saving} error={error}
             onSubmit={(value) => void submit(value)} onCancel={close} />
         )}
       </Modal>
@@ -230,6 +260,25 @@ function Accounts() {
               <button type="button" onClick={close} disabled={saving}>취소</button>
               <button type="button" className={styles.primary} onClick={() => void reset(dialog.account)} disabled={saving}>
                 {saving ? '만드는 중' : '발급하기'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+      <Modal open={dialog?.kind === 'delete'} title="운영자 삭제" onClose={close} dismissible={!saving}>
+        {dialog?.kind === 'delete' && (
+          <div className={styles.confirm}>
+            <p>
+              <strong>{dialog.account.name}</strong>({dialog.account.loginId}) 계정을 삭제할까요?
+              목록에서 사라지고 바로 로그아웃되며 다시 로그인할 수 없어요.
+              그동안 한 업체 심사·운영 정보 기록은 남고, 이 아이디는 다시 쓸 수 없어요.
+            </p>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            <div className={styles.actions}>
+              <button type="button" onClick={close} disabled={saving}>취소</button>
+              <button type="button" className={`${styles.primary} ${styles.danger}`}
+                onClick={() => void remove(dialog.account)} disabled={saving}>
+                {saving ? '삭제 중' : '삭제하기'}
               </button>
             </div>
           </div>
@@ -259,7 +308,7 @@ function Accounts() {
 
 export function Component() {
   return (
-    <OperatorLayout title="운영자 계정" requires="super_admin">
+    <OperatorLayout title="운영자 계정" requires="operator_admin">
       <Accounts />
     </OperatorLayout>
   )

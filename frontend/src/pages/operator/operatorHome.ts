@@ -5,6 +5,6 @@ export function operatorHome(me: OperatorMe) {
   if (me.mustChangePassword) return '/operator/password'
   if (me.permissions.includes('business_review')) return '/operator'
   if (me.permissions.includes('place_info')) return '/operator/places'
-  if (me.superAdmin) return '/operator/accounts'
+  if (me.permissions.includes('operator_admin')) return '/operator/accounts'
   return '/operator/password'
 }

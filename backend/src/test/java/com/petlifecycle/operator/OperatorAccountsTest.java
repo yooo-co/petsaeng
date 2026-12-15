@@ -14,10 +14,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.petlifecycle.security.OperatorPermission;
 import com.petlifecycle.security.TestOperators;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -53,7 +55,7 @@ class OperatorAccountsTest {
         var admin = login("boss", ADMIN_PASSWORD);
         mvc.perform(get("/api/operator/me").session(admin))
                 .andExpect(jsonPath("$.superAdmin").value(true))
-                .andExpect(jsonPath("$.permissions.length()").value(2));
+                .andExpect(jsonPath("$.permissions.length()").value(3));
 
         var created = mvc.perform(post("/api/operator/accounts").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("""
@@ -143,7 +145,8 @@ class OperatorAccountsTest {
         mvc.perform(patch("/api/operator/accounts/" + adminId).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"끄기\",\"permissions\":[],\"active\":false}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("최고 관리자 계정은 끌 수 없어요."));
         mvc.perform(patch("/api/operator/accounts/" + adminId).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"대표 관리자\",\"profile\":{\"department\":\"경영지원\"},\"permissions\":[],\"active\":true}"))
@@ -151,10 +154,94 @@ class OperatorAccountsTest {
                 .andExpect(jsonPath("$.name").value("대표 관리자"))
                 .andExpect(jsonPath("$.profile.department").value("경영지원"))
                 .andExpect(jsonPath("$.permissions.length()").value(0));
-        mvc.perform(get("/api/operator/me").session(admin)).andExpect(jsonPath("$.permissions.length()").value(2));
+        mvc.perform(get("/api/operator/me").session(admin)).andExpect(jsonPath("$.permissions.length()").value(3));
         mvc.perform(post("/api/operator/accounts/" + adminId + "/password-reset").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"temporaryPassword\":\"%s\"}".formatted(TEMPORARY)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void operatorAdminsManageOnlyRegularOperatorsAndOnlyWithTheirOwnPermissions() throws Exception {
+        TestOperators.create(database, passwords, "lead", ADMIN_PASSWORD, false, false,
+                OperatorPermission.OPERATOR_ADMIN, OperatorPermission.PLACE_INFO);
+        var peer = TestOperators.create(database, passwords, "lead2", ADMIN_PASSWORD, false, false,
+                OperatorPermission.OPERATOR_ADMIN);
+        var staff = TestOperators.create(database, passwords, "staff", ADMIN_PASSWORD, false, false,
+                OperatorPermission.BUSINESS_REVIEW);
+        var bossId = database.queryForObject("SELECT id FROM operators WHERE login_id = 'boss'", String.class);
+        var lead = login("lead", ADMIN_PASSWORD);
+
+        // 보는 사람 기준 허용 범위
+        mvc.perform(get("/api/operator/accounts").session(lead))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.loginId == 'boss')].access.editProfile").value(false))
+                .andExpect(jsonPath("$[?(@.loginId == 'lead2')].access.editProfile").value(true))
+                .andExpect(jsonPath("$[?(@.loginId == 'lead2')].access.changeAccess").value(false))
+                .andExpect(jsonPath("$[?(@.loginId == 'lead')].access.delete").value(false))
+                .andExpect(jsonPath("$[?(@.loginId == 'staff')].access.delete").value(true));
+
+        // 만들기: 내가 가진 권한만, 운영자 관리 권한은 못 준다
+        mvc.perform(post("/api/operator/accounts").session(lead).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(newAccount("new1", "business_review")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/operator/accounts").session(lead).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(newAccount("new2", "operator_admin")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("운영자 관리 권한은 최고 관리자만 주거나 뺄 수 있어요."));
+        mvc.perform(post("/api/operator/accounts").session(lead).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(newAccount("new3", "place_info")))
+                .andExpect(status().isCreated());
+
+        // 최고 관리자는 못 고친다. 같은 관리 권한끼리는 정보만.
+        mvc.perform(patch("/api/operator/accounts/" + bossId).session(lead).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(change("이름", "", true)))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/operator/accounts/" + peer.id()).session(lead).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(change("바뀐 이름", "\"operator_admin\"", true)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("바뀐 이름"));
+        mvc.perform(patch("/api/operator/accounts/" + peer.id()).session(lead).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(change("바뀐 이름", "\"operator_admin\"", false)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/operator/accounts/" + peer.id() + "/password-reset").session(lead).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"temporaryPassword\":\"%s\"}".formatted(TEMPORARY)))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/operator/accounts/" + peer.id()).session(lead).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        // 일반 운영자: 내가 못 주는 권한(업체 등록 심사)은 그대로 두고 내 권한만 더할 수 있다
+        mvc.perform(patch("/api/operator/accounts/" + staff.id()).session(lead).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(change("스태프", "\"business_review\",\"place_info\"", true)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.permissions.length()").value(2));
+        mvc.perform(patch("/api/operator/accounts/" + staff.id()).session(lead).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(change("스태프", "\"place_info\"", true)))
+                .andExpect(status().isForbidden());
+
+        // 삭제하면 목록에서 빠지고 로그인할 수 없다
+        var staffSession = login("staff", ADMIN_PASSWORD);
+        mvc.perform(delete("/api/operator/accounts/" + staff.id()).session(lead).with(csrf()))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/operator/accounts").session(lead))
+                .andExpect(jsonPath("$[?(@.loginId == 'staff')]").isEmpty());
+        mvc.perform(get("/api/operator/me").session(staffSession)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/operator/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"loginId\":\"staff\",\"password\":\"%s\"}".formatted(ADMIN_PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/operator/accounts").session(lead).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content(newAccount("staff", "place_info")))
+                .andExpect(status().isConflict());
+    }
+
+    private static String newAccount(String loginId, String permission) {
+        return """
+                {"loginId":"%s","name":"새 운영자","permissions":["%s"],"temporaryPassword":"%s"}
+                """.formatted(loginId, permission, TEMPORARY);
+    }
+
+    private static String change(String name, String permissions, boolean active) {
+        return "{\"name\":\"%s\",\"permissions\":[%s],\"active\":%s}".formatted(name, permissions, active);
     }
 
     private MockHttpSession login(String loginId, String password) throws Exception {

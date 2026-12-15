@@ -203,6 +203,24 @@ $teal: #087d73;
   }
 }
 
+.rowActions .deleteButton {
+  color: #9c263a;
+
+  &:hover {
+    border-color: #ce8690;
+  }
+}
+
+.me {
+  margin-inline-start: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.3rem;
+  background: #e9f7f4;
+  color: #115d53;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .visuallyHidden {
   position: absolute;
   inline-size: 1px;
@@ -316,6 +334,15 @@ $teal: #087d73;
     color: $muted;
     font-size: 0.85rem;
   }
+
+  label[data-locked] {
+    color: $muted;
+  }
+}
+
+.permissionNote {
+  flex-basis: 100%;
+  font-size: 0.8rem !important;
 }
 
 .passwordRow {
@@ -481,6 +508,12 @@ $teal: #087d73;
     font-weight: 700;
     letter-spacing: 0.03em;
   }
+}
+
+.danger {
+  border-color: #ce8690 !important;
+  background: #b3261e !important;
+  color: #fff !important;
 }
 
 .error {

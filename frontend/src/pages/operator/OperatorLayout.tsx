@@ -10,8 +10,8 @@ import styles from './OperatorPage.module.scss'
 type Props = {
   title: string
   children: ReactNode
-  /** 이 화면에 필요한 권한. super_admin은 최고 관리자 전용 */
-  requires?: OperatorPermission | 'super_admin'
+  /** 이 화면에 필요한 권한 */
+  requires?: OperatorPermission
   /** 비밀번호 변경 화면. 임시 비밀번호 상태에서도 열린다 */
   passwordPage?: boolean
 }
@@ -57,7 +57,7 @@ export default function OperatorLayout({ title, children, requires, passwordPage
     }
   }
 
-  const allowed = !requires || (requires === 'super_admin' ? me?.superAdmin : me?.permissions.includes(requires))
+  const allowed = !requires || me?.permissions.includes(requires)
   const can = (permission: OperatorPermission) => me?.permissions.includes(permission)
 
   return (
@@ -78,7 +78,7 @@ export default function OperatorLayout({ title, children, requires, passwordPage
             {can('place_info') && (
               <NavLink to="/operator/places"><Clock3 size={18} aria-hidden="true" /> 업체 운영 정보</NavLink>
             )}
-            {me.superAdmin && (
+            {can('operator_admin') && (
               <NavLink to="/operator/accounts"><UsersRound size={18} aria-hidden="true" /> 운영자 계정</NavLink>
             )}
             <NavLink to="/operator/password"><KeyRound size={18} aria-hidden="true" /> 비밀번호 변경</NavLink>

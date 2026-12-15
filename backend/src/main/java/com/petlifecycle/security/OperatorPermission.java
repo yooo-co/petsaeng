@@ -11,7 +11,9 @@ import java.util.Set;
  */
 public enum OperatorPermission {
     BUSINESS_REVIEW("business_review", "업체 등록 심사"),
-    PLACE_INFO("place_info", "업체 운영 정보");
+    PLACE_INFO("place_info", "업체 운영 정보"),
+    /** 다른 운영자 계정을 만들고 고치고 지운다. 이 권한은 최고 관리자만 줄 수 있다. */
+    OPERATOR_ADMIN("operator_admin", "운영자 관리");
 
     private final String code;
     private final String label;

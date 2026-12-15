@@ -14,7 +14,8 @@ class OperatorErrors {
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> error(ResponseStatusException exception) {
-        var reason = exception.getStatusCode() == HttpStatus.BAD_REQUEST || exception.getStatusCode() == HttpStatus.CONFLICT
+        var status = exception.getStatusCode();
+        var reason = status == HttpStatus.BAD_REQUEST || status == HttpStatus.CONFLICT || status == HttpStatus.FORBIDDEN
                 ? exception.getReason() : null;
         return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", reason == null ? "" : reason));
     }

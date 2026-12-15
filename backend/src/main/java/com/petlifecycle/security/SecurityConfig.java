@@ -49,8 +49,9 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**").permitAll()
                         // 운영자: 따로 로그인하고, 메뉴마다 권한이 있어야 한다.
                         .requestMatchers(HttpMethod.POST, "/api/operator/login").permitAll()
+                        // 최고 관리자는 모든 PERM_*을 가진다. 누가 누구를 관리할 수 있는지는 OperatorAccountPolicy가 정한다.
                         .requestMatchers("/api/operator/accounts", "/api/operator/accounts/**")
-                                .hasRole(OperatorPrincipal.SUPER_ADMIN)
+                                .hasAuthority(OperatorPermission.OPERATOR_ADMIN.authority())
                         .requestMatchers("/api/operator/business-applications", "/api/operator/business-applications/**")
                                 .hasAuthority(OperatorPermission.BUSINESS_REVIEW.authority())
                         .requestMatchers("/api/operator/places", "/api/operator/places/**")
