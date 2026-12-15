@@ -30,11 +30,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * 필터 체인까지 포함한 인증·CSRF·권한 흐름.
  */
-@SpringBootTest(properties = "OPERATOR_MEMBER_IDS=" + SecurityFlowTest.OPERATOR_ID)
+@SpringBootTest
 @Transactional
 class SecurityFlowTest {
 
-    static final String OPERATOR_ID = "00000000-0000-0000-0000-0000000000aa";
     private static final String PASSWORD = "example-password";
 
     @Autowired WebApplicationContext context;
@@ -47,7 +46,9 @@ class SecurityFlowTest {
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         insertMember(UUID.randomUUID(), "guardian@example.test", "1");
-        insertMember(UUID.fromString(OPERATOR_ID), "operator@example.test", "2");
+        TestOperators.create(database, passwords, "reviewer", PASSWORD, false, false,
+                OperatorPermission.BUSINESS_REVIEW);
+        TestOperators.create(database, passwords, "place-editor", PASSWORD, false, false, OperatorPermission.PLACE_INFO);
     }
 
     @Test
@@ -100,9 +101,9 @@ class SecurityFlowTest {
     }
 
     @Test
-    void onlyOperatorsReachTheReviewApi() throws Exception {
+    void membersAndOperatorsStayInTheirOwnAreas() throws Exception {
         var guardian = login(new MockHttpSession(), "guardian@example.test");
-        var operator = login(new MockHttpSession(), "operator@example.test");
+        var reviewer = operatorLogin("Reviewer");
 
         mvc.perform(get("/api/operator/business-applications").session(guardian))
                 .andExpect(status().isForbidden())
@@ -110,7 +111,36 @@ class SecurityFlowTest {
         mvc.perform(post("/api/operator/business-applications/0000000099/decision").session(guardian).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"approved\"}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/api/operator/business-applications").session(operator)).andExpect(status().isOk());
+        mvc.perform(get("/api/operator/business-applications").session(reviewer)).andExpect(status().isOk());
+        mvc.perform(get("/api/me").session(reviewer)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/pet-notebook").session(reviewer)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void operatorsOnlyReachTheMenusTheyWereGiven() throws Exception {
+        mvc.perform(post("/api/operator/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"loginId\":\"guardian@example.test\",\"password\":\"%s\"}".formatted(PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        var reviewer = operatorLogin("reviewer");
+        mvc.perform(get("/api/operator/me").session(reviewer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.permissions[0]").value("business_review"))
+                .andExpect(jsonPath("$.superAdmin").value(false));
+        mvc.perform(get("/api/operator/places").session(reviewer)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/operator/accounts").session(reviewer)).andExpect(status().isForbidden());
+
+        var editor = operatorLogin("place-editor");
+        mvc.perform(get("/api/operator/places").session(editor)).andExpect(status().isOk());
+        mvc.perform(get("/api/operator/business-applications").session(editor)).andExpect(status().isForbidden());
+    }
+
+    private MockHttpSession operatorLogin(String loginId) throws Exception {
+        var result = mvc.perform(post("/api/operator/login").session(new MockHttpSession()).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"loginId\":\"%s\",\"password\":\"%s\"}".formatted(loginId, PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 
     private MockHttpSession login(MockHttpSession session, String email) throws Exception {

@@ -22,11 +22,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.petlifecycle.security.MemberPrincipal;
+import com.petlifecycle.security.OperatorPrincipal;
 
 /**
  * 운영자가 업체 운영 정보(운영시간·24시간·야간·응급)를 확인해 넣는다.
- * 운영자 권한(ROLE_OPERATOR) 검사는 SecurityConfig가 맡는다.
+ * 업체 운영 정보 권한(PERM_place_info) 검사는 SecurityConfig가 맡는다.
  */
 @RestController
 @RequestMapping("/api/operator/places")
@@ -134,7 +134,7 @@ class OperatorPlaceController {
 
     @PutMapping("/{id}/info")
     OperatorPlaceDetail save(@PathVariable UUID id, @RequestBody PlaceInfoInput input,
-            @AuthenticationPrincipal MemberPrincipal operator) {
+            @AuthenticationPrincipal OperatorPrincipal operator) {
         var exists = database.queryForObject("SELECT COUNT(*) FROM places WHERE id = ?", Integer.class, id);
         if (exists == null || exists == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         infos.save(id, input.validated(infos.today()), "operator", operator.id());

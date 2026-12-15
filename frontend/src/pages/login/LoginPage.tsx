@@ -25,10 +25,6 @@ export default function LoginPage() {
     try {
       const response = await login(form.get('email'), form.get('password'))
       if (response.ok) {
-        if (next === 'operator') {
-          navigate('/operator')
-          return
-        }
         if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
         const invitePath = takeFamilyInvitePath()
         if (invitePath) {
@@ -55,14 +51,10 @@ export default function LoginPage() {
       <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
         <div className={styles.field}>
           <label htmlFor="login-email">이메일</label>
-          {/* 개발용 운영자 아이디(예: admin)도 받으려고 email 대신 text로 두고 키보드만 이메일용으로 띄운다. */}
           <input
             id="login-email"
             name="email"
-            type="text"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
+            type="email"
             autoComplete="username"
             placeholder="name@example.com"
             required

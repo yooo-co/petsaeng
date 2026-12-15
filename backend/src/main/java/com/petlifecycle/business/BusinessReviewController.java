@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.petlifecycle.security.MemberPrincipal;
+import com.petlifecycle.security.OperatorPrincipal;
 
 /**
- * 운영자 업체 등록 심사. 운영자 권한(ROLE_OPERATOR) 검사는 SecurityConfig가 맡는다.
+ * 운영자 업체 등록 심사. 업체 등록 심사 권한(PERM_business_review) 검사는 SecurityConfig가 맡는다.
  */
 @RestController
 @RequestMapping("/api/operator/business-applications")
@@ -62,7 +62,7 @@ class BusinessReviewController {
     @PostMapping(value = "/{businessNumber}/decision", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void decide(@PathVariable("businessNumber") String businessNumber, @RequestBody Decision decision,
-            @AuthenticationPrincipal MemberPrincipal operator) {
+            @AuthenticationPrincipal OperatorPrincipal operator) {
         var status = decision.status();
         var reason = decision.reason() == null ? "" : decision.reason().strip();
         if (!"approved".equals(status) && !"rejected".equals(status)
@@ -72,7 +72,7 @@ class BusinessReviewController {
 
         if (database.update("""
                 UPDATE businesses SET registration_status = ?, rejection_reason = ?,
-                                      reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
+                                      reviewed_by_operator = ?, reviewed_at = CURRENT_TIMESTAMP
                 WHERE business_number = ? AND registration_status = 'pending_review'
                 """, status, "rejected".equals(status) ? reason : null, operator.id(), businessNumber) == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);

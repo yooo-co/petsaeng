@@ -52,7 +52,7 @@ export function Component() {
     }).catch((failure) => {
       if (controller.signal.aborted) return
       if (failure instanceof OperatorRequestError && failure.status === 401) {
-        navigate('/?next=operator', { replace: true })
+        navigate('/operator/login', { replace: true })
       } else {
         setListState(failure instanceof OperatorRequestError && failure.status === 403 ? 'denied' : 'error')
       }
@@ -131,7 +131,7 @@ export function Component() {
   const province = regions.find((item) => item.name === query.region1)
 
   return (
-    <OperatorLayout title="업체 운영 정보">
+    <OperatorLayout title="업체 운영 정보" requires="place_info">
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {listState === 'denied' && <p role="alert">이 계정에는 운영자 권한이 없어요.</p>}
       {listState === 'error' && <p role="alert">업체를 불러오지 못했어요. 새로고침해 주세요.</p>}

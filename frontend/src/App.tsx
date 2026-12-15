@@ -20,6 +20,9 @@ const router = createBrowserRouter([
   { path: '/account/business-applications', element: <BusinessApplicationsPage /> },
   { path: '/operator', element: <OperatorPage /> },
   { path: '/operator/places', lazy: () => import('./pages/operator/OperatorPlacesPage') },
+  { path: '/operator/login', lazy: () => import('./pages/operator/OperatorLoginPage') },
+  { path: '/operator/password', lazy: () => import('./pages/operator/OperatorPasswordPage') },
+  { path: '/operator/accounts', lazy: () => import('./pages/operator/OperatorAccountsPage') },
   // 카카오맵을 쓰는 화면은 들어갈 때 따로 불러온다.
   { path: '/places', lazy: () => import('./pages/places/PlacesPage') },
   { path: '/status', element: <StatusPage /> },

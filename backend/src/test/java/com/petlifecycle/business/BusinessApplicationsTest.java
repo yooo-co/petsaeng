@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.security.MemberPrincipal;
+import com.petlifecycle.security.TestOperators;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -45,7 +46,8 @@ class BusinessApplicationsTest {
     @Test
     void operatorDecisionIsShownToTheApplicantAndIsFinal() {
         var applicant = addApplication("review-applicant@example.test", "3", "0000000013", "Applicant clinic");
-        var operator = addApplication("review-operator@example.test", "4", "0000000014", "Operator clinic");
+        var applicant2 = addApplication("review-operator@example.test", "4", "0000000014", "Operator clinic");
+        var operator = TestOperators.any(database);
 
         var rejection = new BusinessReviewController.Decision("rejected", "Please verify the business address.");
         assertEquals("pending_review", review.detail("0000000013").status());
@@ -53,7 +55,7 @@ class BusinessApplicationsTest {
         assertEquals(List.of(new BusinessApplicationController.BusinessApplicationStatus(
                 "0000000013", "Applicant clinic", "rejected", rejection.reason())), applications.applications(applicant));
         assertEquals(operator.id(), database.queryForObject(
-                "SELECT reviewed_by FROM businesses WHERE business_number = ?", UUID.class, "0000000013"));
+                "SELECT reviewed_by_operator FROM businesses WHERE business_number = ?", UUID.class, "0000000013"));
 
         var approval = new BusinessReviewController.Decision("approved", null);
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
@@ -63,7 +65,7 @@ class BusinessApplicationsTest {
                 .getStatusCode());
         review.decide("0000000014", approval, operator);
         assertEquals(List.of(new BusinessApplicationController.BusinessApplicationStatus(
-                "0000000014", "Operator clinic", "approved", null)), applications.applications(operator));
+                "0000000014", "Operator clinic", "approved", null)), applications.applications(applicant2));
     }
 
     @Test

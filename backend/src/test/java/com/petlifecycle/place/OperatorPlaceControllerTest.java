@@ -1,6 +1,5 @@
 package com.petlifecycle.place;
 
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -13,7 +12,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.petlifecycle.security.MemberPrincipal;
+import com.petlifecycle.security.OperatorPrincipal;
+import com.petlifecycle.security.TestOperators;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -129,13 +129,7 @@ class OperatorPlaceControllerTest {
         return id;
     }
 
-    private MemberPrincipal member() {
-        var id = UUID.randomUUID();
-        database.update("""
-                INSERT INTO members (id, email, password_hash, ci_hash, full_name, birth_date, phone_number)
-                VALUES (?, ?, 'unused', ?, 'Operator', ?, '01000000000')
-                """, id, id + "@example.test", id.toString().replace("-", "").repeat(2),
-                LocalDate.of(1990, 1, 1));
-        return new MemberPrincipal(id, id + "@example.test", "unused", true);
+    private OperatorPrincipal member() {
+        return TestOperators.any(database);
     }
 }

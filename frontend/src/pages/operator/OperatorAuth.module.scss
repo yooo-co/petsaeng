@@ -1,0 +1,115 @@
+// 운영자 로그인·비밀번호 변경. 운영자 콘솔과 같은 남색·청록 색을 쓴다.
+
+.page {
+  display: grid;
+  place-items: center;
+  min-block-size: 100svh;
+  padding: 1.5rem;
+  background: #102337;
+}
+
+.card, .panelForm {
+  display: grid;
+  gap: 0.95rem;
+
+  label {
+    display: grid;
+    gap: 0.35rem;
+    font-weight: 650;
+  }
+
+  input {
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #dce6ee;
+    border-radius: 0.45rem;
+    color: inherit;
+    font: inherit;
+  }
+
+  input:focus-visible {
+    border-color: #087d73;
+    outline: 2px solid #b9ebe3;
+  }
+
+  small {
+    color: #526779;
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+
+  button {
+    min-block-size: 2.75rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: #087d73;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+.card {
+  inline-size: min(100%, 24rem);
+  padding: 2rem;
+  border-radius: 0.8rem;
+  background: #fff;
+  color: #172d40;
+
+  h1 {
+    margin: 0 0 0.3rem;
+    font-size: 1.5rem;
+  }
+}
+
+.panelForm {
+  max-inline-size: 26rem;
+  padding: 1.25rem;
+  border: 1px solid #dce6ee;
+  border-radius: 0.65rem;
+  background: #fff;
+
+  button {
+    justify-self: start;
+    padding-inline: 1.2rem;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #087d73;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.error {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.4rem;
+  background: #fbe8eb;
+  color: #9c263a;
+  font-size: 0.9rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.4rem;
+  background: #e4f6f2;
+  color: #115d53;
+  font-size: 0.9rem;
+}
+
+.help {
+  margin: 0;
+  color: #526779;
+  font-size: 0.8rem;
+}

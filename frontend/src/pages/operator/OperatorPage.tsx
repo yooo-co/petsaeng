@@ -111,7 +111,7 @@ export default function OperatorPage() {
       try {
         const result = await apiFetch(endpoint, { signal: controller.signal, cache: 'no-store' })
         if (result.status === 401) {
-          navigate('/?next=operator', { replace: true })
+          navigate('/operator/login', { replace: true })
           return
         }
         if (result.status === 403) {
@@ -177,7 +177,7 @@ export default function OperatorPage() {
   }
 
   return (
-    <OperatorLayout title="업체 등록 심사">
+    <OperatorLayout title="업체 등록 심사" requires="business_review">
         {notice && <p className={styles.notice} role="status">{notice}</p>}
         {listState === 'denied' && <p role="alert">이 계정에는 운영자 권한이 없어요.</p>}
         {listState === 'loading' && <p role="status">신청 목록을 불러오는 중이에요.</p>}
