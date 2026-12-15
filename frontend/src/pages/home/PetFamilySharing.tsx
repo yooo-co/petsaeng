@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { notebookEndpoint, postNotebook } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
 import { apiFetch } from '../../api/http'
+import Select from '../../components/Select'
 
 type FamilyMember = {
   id: string
@@ -11,12 +12,10 @@ type FamilyMember = {
   canManagePet: boolean
 }
 
-function PermissionOptions() {
-  return <>
-    <option value="read">읽기</option>
-    <option value="edit">반려동물 관리</option>
-  </>
-}
+const permissionOptions = [
+  { value: 'read', label: '읽기' },
+  { value: 'edit', label: '반려동물 관리' },
+]
 
 export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
   petId: string
@@ -108,13 +107,11 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
   return (
     <div id="pet-family-panel" hidden={!open} className={styles.familySharing}>
       <div className={styles.inviteBox}>
-        <label>초대 권한<select value={permission} disabled={inviting} onChange={(event) => {
-          setPermission(event.target.value)
+        <label>초대 권한<Select options={permissionOptions} value={permission} disabled={inviting} onChange={(value) => {
+          setPermission(value)
           setLink('')
           setMessage('')
-        }}>
-          <PermissionOptions />
-        </select></label>
+        }} /></label>
         <button type="button" disabled={inviting} onClick={createInvite}>
           {inviting ? '링크 만드는 중' : '초대 링크 만들기'}
         </button>
@@ -133,11 +130,9 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
             {members.map((member) => (
               <li key={member.id}>
                 <span><strong>{member.name}</strong><small>{member.email}</small></span>
-                <select aria-label={`${member.email} 권한`} disabled={updating}
+                <Select label={`${member.email} 권한`} options={permissionOptions} disabled={updating}
                   value={member.canManagePet ? 'edit' : 'read'}
-                  onChange={(event) => void changePermission(member.id, event.target.value === 'edit')}>
-                  <PermissionOptions />
-                </select>
+                  onChange={(value) => void changePermission(member.id, value === 'edit')} />
               </li>
             ))}
           </ul>

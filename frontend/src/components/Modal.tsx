@@ -36,7 +36,7 @@ function ModalDialog({ title, onClose, children, dismissible }: Omit<ModalProps,
     const element = dialog.current
     if (!element) return
     if (!element.open) element.showModal()
-    element.querySelector<HTMLElement>('input:not([readonly]), select, textarea')?.focus()
+    element.querySelector<HTMLElement>('input:not([readonly]), select, textarea, [role="combobox"]')?.focus()
     const returnFocusTo = opener.current
     return () => returnFocusTo?.focus()
   }, [])
@@ -48,6 +48,8 @@ function ModalDialog({ title, onClose, children, dismissible }: Omit<ModalProps,
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
+        // 모달 안 드롭다운이 열려 있으면 Esc는 드롭다운만 닫는다.
+        if (event.currentTarget.querySelector('[role="listbox"]')) return
         if (dismissible) onClose()
       }}
       onClick={(event) => {

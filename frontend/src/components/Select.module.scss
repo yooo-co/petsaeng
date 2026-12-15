@@ -1,19 +1,22 @@
 @use "../styles/colors";
 
-.trigger {
+// 화면마다 있는 "button { ... }" 공통 스타일보다 앞서도록 클래스를 두 번 써서 우선순위를 올린다.
+.trigger.trigger {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 0.4rem;
   inline-size: 100%;
   min-inline-size: 0;
+  min-block-size: 2.6rem;
   padding: 0.55rem 0.7rem;
   border: 1px solid colors.$color-input-border;
   border-radius: 0.65rem;
-  background: colors.$color-surface;
+  background: #fff;
   color: colors.$color-text-primary;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 400;
   text-align: start;
   cursor: pointer;
 

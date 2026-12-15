@@ -2,10 +2,11 @@ import { useNavigate } from 'react-router'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Camera, PawPrint } from 'lucide-react'
-import { neuterLabels, neuterOption, notebookEndpoint, parseNeutered, petPhotoUrl } from '../../api/petNotebook'
+import { neuterOption, notebookEndpoint, parseNeutered, petPhotoUrl, neuterOptions } from '../../api/petNotebook'
 import type { Pet } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
 import { apiFetch } from '../../api/http'
+import Select from '../../components/Select'
 
 const maxPhotoBytes = 5 * 1024 * 1024
 
@@ -107,9 +108,7 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
           <p id="pet-photo-hint" className={styles.photoHint}>JPG, PNG · 최대 5MB</p>
         </div>
       </div>
-      <label>중성화 여부<select name="neutered" defaultValue={neuterOption(pet.neutered)}>
-        {Object.entries(neuterLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select></label>
+      <label>중성화 여부<Select name="neutered" options={neuterOptions} defaultValue={neuterOption(pet.neutered)} /></label>
       <div className={styles.buttons}>
         <button type="button" onClick={close} disabled={saving}>닫기</button>
         <button className={styles.primary} type="submit" disabled={saving}>{saving ? '저장 중' : '저장'}</button>

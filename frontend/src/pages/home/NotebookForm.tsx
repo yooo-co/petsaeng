@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { categoryLabels, localDate, neuterLabels, neuterOption, parseNeutered, postNotebook, sexLabels } from '../../api/petNotebook'
+import { localDate, neuterOption, parseNeutered, postNotebook, sexLabels, categoryOptions, neuterOptions } from '../../api/petNotebook'
 import type { NotebookEntry, Pet, RegistryAnimal } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
+import Select from '../../components/Select'
 
 type Props = {
   mode: 'pet' | 'record' | 'schedule'
@@ -139,9 +140,8 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
                   defaultValue={registryAnimal.birthDate ?? ''} readOnly={Boolean(registryAnimal.birthDate)} /></label>
                 <label>성별<input readOnly value={sexLabels[registryAnimal.sex ?? ''] ?? '정보 없음'} /></label>
                 <label>품종<input readOnly value={registryAnimal.breed ?? '정보 없음'} /></label>
-                <label>중성화 여부<select name="neutered" defaultValue={neuterOption(registryAnimal.neutered)}>
-                  {Object.entries(neuterLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select></label>
+                <label>중성화 여부<Select name="neutered" options={neuterOptions}
+                  defaultValue={neuterOption(registryAnimal.neutered)} /></label>
                 <label>동물 종류<input readOnly value="강아지" /></label>
               </div>
             </>
@@ -151,9 +151,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
         <>
           <label>제목<input name="title" required maxLength={100} autoFocus /></label>
           <div className={styles.formGrid}>
-            <label>분류<select name="category">
-              {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></label>
+            <label>분류<Select name="category" options={categoryOptions} defaultValue={categoryOptions[0].value} /></label>
             <label>날짜<input name="date" type="date" required defaultValue={today}
               min={isSchedule ? today : undefined} max={isSchedule ? undefined : today} /></label>
           </div>

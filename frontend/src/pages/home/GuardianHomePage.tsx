@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, Stethoscope, UserRoundPlus } from 'lucide-react'
-import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels } from '../../api/petNotebook'
+import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels, categoryOptions } from '../../api/petNotebook'
 import type { Notebook, NotebookEntry, Pet } from '../../api/petNotebook'
 import { logout } from '../../api/businessApplications'
 import NotebookForm from './NotebookForm'
@@ -11,6 +11,10 @@ import PetCareNote from './PetCareNote'
 import PetFamilySharing from './PetFamilySharing'
 import styles from './PetNotebook.module.scss'
 import { apiFetch } from '../../api/http'
+import Select from '../../components/Select'
+
+/** 드롭다운 항목에는 빈 값을 못 써서 '전체 분류'를 이 값으로 대신한다. */
+const allCategories = '__all__'
 
 function PetAvatar({ pet, large = false }: { pet: Pet; large?: boolean }) {
   const Icon = pet.species === 'dog' ? Dog : pet.species === 'cat' ? Cat : PawPrint
@@ -249,10 +253,9 @@ export default function GuardianHomePage() {
                     <input type="search" aria-label="과거 이력 검색" placeholder="제목, 메모 또는 날짜로 검색"
                       value={search} onChange={(event) => setSearch(event.target.value)} />
                   </label>
-                  <select aria-label="이력 분류" value={category} onChange={(event) => setCategory(event.target.value)}>
-                    <option value="">전체 분류</option>
-                    {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
+                  <Select label="이력 분류" value={category || allCategories}
+                    options={[{ value: allCategories, label: '전체 분류' }, ...categoryOptions]}
+                    onChange={(value) => setCategory(value === allCategories ? '' : value)} />
                 </div>
                 {history.length ? (
                   <ul className={styles.entries}>

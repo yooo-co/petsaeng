@@ -91,3 +91,7 @@ export function takeFamilyInvitePath() {
   sessionStorage.removeItem(pendingInviteKey)
   return hash && /^#[0-9a-f-]{36}$/.test(hash) ? `/family-invite${hash}` : null
 }
+
+/** 드롭다운(components/Select)에 넣는 목록 */
+export const categoryOptions = Object.entries(categoryLabels).map(([value, label]) => ({ value, label }))
+export const neuterOptions = Object.entries(neuterLabels).map(([value, label]) => ({ value, label }))
