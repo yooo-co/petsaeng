@@ -62,9 +62,11 @@ class PlaceSyncTest {
         assertEquals(2, places.search("hospital", null, null, null, null, null, "서울특별시", null,
                 null, null, null).places().size());
         var regions = places.regions("hospital");
-        assertEquals(List.of("경기도", "서울특별시"), regions.stream().map(PlaceController.Province::name).toList());
-        assertEquals(List.of(new PlaceController.District("파주시", 1)), regions.getFirst().districts());
-        assertEquals(2, regions.get(1).places());
+        assertEquals(List.of("서울특별시", "경기도"), regions.stream().map(PlaceController.Province::name).toList());
+        assertEquals(List.of(new PlaceController.District("강남구", 1), new PlaceController.District("마포구", 1)),
+                regions.getFirst().districts());
+        assertEquals(2, regions.getFirst().places());
+        assertEquals(List.of(new PlaceController.District("파주시", 1)), regions.get(1).districts());
 
         // 내 주변: 학동로 413에서 약 330m 떨어진 곳 기준, 1km 안에는 있고 200m 안에는 없다
         var nearby = places.search("hospital", null, null, null, null, null, null, null, 37.5182, 127.0414, 1000)

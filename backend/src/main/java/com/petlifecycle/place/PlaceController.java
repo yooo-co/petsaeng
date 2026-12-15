@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -131,7 +132,7 @@ class PlaceController {
         database.query("""
                 SELECT region_1, region_2, COUNT(*) AS places FROM places
                 WHERE category = ? AND operating = TRUE AND region_1 IS NOT NULL
-                GROUP BY region_1, region_2 ORDER BY region_1, region_2
+                GROUP BY region_1, region_2
                 """, row -> {
             var province = row.getString("region_1");
             var count = row.getInt("places");
@@ -140,8 +141,11 @@ class PlaceController {
             var district = row.getString("region_2");
             if (district != null) districts.add(new District(district, count));
         }, category);
+        // DB 정렬 규칙(collation)에 따라 한글 순서가 달라서, 시·도는 행정구역 순서로, 시·군·구는 가나다순으로 직접 정렬한다.
         return provinces.entrySet().stream()
-                .map(entry -> new Province(entry.getKey(), counts.get(entry.getKey()), List.copyOf(entry.getValue())))
+                .sorted(Map.Entry.comparingByKey(Regions.PROVINCES_IN_ORDER))
+                .map(entry -> new Province(entry.getKey(), counts.get(entry.getKey()), entry.getValue().stream()
+                        .sorted(Comparator.comparing(District::name, Regions.BY_NAME)).toList()))
                 .toList();
     }
 

@@ -1,5 +1,7 @@
 package com.petlifecycle.place;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,6 +26,24 @@ class RegionsTest {
         assertEquals(new Regions.Region("강원특별자치도", "춘천시"), Regions.parse("강원도 춘천시 중앙로 1"));
         assertEquals(new Regions.Region("전북특별자치도", "전주시 완산구"), Regions.parse("전라북도 전주시 완산구 효자로 1"));
         assertEquals(new Regions.Region("세종특별자치시", null), Regions.parse("세종특별자치시 한누리대로 1"));
+    }
+
+    @Test
+    void recognizesNewlyMergedProvinces() {
+        assertEquals(new Regions.Region("전남광주통합특별시", "목포시"),
+                Regions.parse("전남광주통합특별시 목포시 원산중앙로 10 (산정동)"));
+        assertEquals(new Regions.Region("전남광주통합특별시", "북구"), Regions.parse("전남광주통합특별시 북구 우치로 677"));
+        assertNull(Regions.parse("우리동네 어딘가"));
+    }
+
+    @Test
+    void ordersProvincesLikeAdministrativeCodes() {
+        var names = new java.util.ArrayList<>(List.of("제주특별자치도", "경기도", "전남광주통합특별시", "서울특별시", "새로운특별자치도"));
+        names.sort(Regions.PROVINCES_IN_ORDER);
+        assertEquals(List.of("서울특별시", "경기도", "전남광주통합특별시", "제주특별자치도", "새로운특별자치도"), names);
+        var districts = new java.util.ArrayList<>(List.of("중구", "강남구", "동대문구", "남구"));
+        districts.sort(Regions.BY_NAME);
+        assertEquals(List.of("강남구", "남구", "동대문구", "중구"), districts);
     }
 
     @Test

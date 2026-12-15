@@ -7,6 +7,7 @@ import {
   formatDistance, getRegions, placeCategories, searchPlaces,
 } from '../../api/places'
 import { kakaoMapConfigured, useKakaoMap } from '../../lib/kakaoMap'
+import Select from '../../components/Select'
 import styles from './PlacesPage.module.scss'
 
 type Status = 'idle' | 'loading' | 'error'
@@ -19,6 +20,8 @@ type Mode =
   | ({ kind: 'nearby' } & Nearby)
 
 const radiusOptions = [1000, 3000, 5000]
+/** Radix Select는 빈 값을 항목으로 못 쓴다. '전체'·'해제'를 이 값으로 대신한다. */
+const allRegions = '__all__'
 const lastViewKey = 'petsaeng.places.view'
 const seoulCityHall = { lat: 37.5665, lng: 126.978, level: 5 }
 
@@ -297,19 +300,21 @@ export function Component() {
 
       <div className={styles.filters}>
         <div className={styles.regionPicker} role="group" aria-label="지역으로 찾기">
-          <select aria-label="시·도" value={mode.kind === 'region' ? mode.region1 : ''}
-            onChange={(event) => chooseProvince(event.target.value)}>
-            <option value="">시·도 선택</option>
-            {regions.map((item) => <option key={item.name} value={item.name}>{item.name} ({item.places})</option>)}
-          </select>
-          <select aria-label="시·군·구" value={mode.kind === 'region' ? mode.region2 : ''}
-            disabled={!province || province.districts.length === 0}
-            onChange={(event) => chooseDistrict(event.target.value)}>
-            <option value="">{province ? '전체' : '시·군·구'}</option>
-            {province?.districts.map((item) => (
-              <option key={item.name} value={item.name}>{item.name} ({item.places})</option>
-            ))}
-          </select>
+          <Select label="시·도" placeholder="시·도 선택" value={mode.kind === 'region' ? mode.region1 : ''}
+            options={[
+              ...(mode.kind === 'region' ? [{ value: allRegions, label: '지역 선택 해제' }] : []),
+              ...regions.map((item) => ({ value: item.name, label: item.name, hint: item.places.toLocaleString() })),
+            ]}
+            onChange={(value) => chooseProvince(value === allRegions ? '' : value)} />
+          <Select label="시·군·구" placeholder="시·군·구" disabled={!province || province.districts.length === 0}
+            value={mode.kind === 'region' ? mode.region2 || allRegions : ''}
+            options={[
+              { value: allRegions, label: '전체', hint: province?.places.toLocaleString() },
+              ...(province?.districts ?? []).map((item) => ({
+                value: item.name, label: item.name, hint: item.places.toLocaleString(),
+              })),
+            ]}
+            onChange={(value) => chooseDistrict(value === allRegions ? '' : value)} />
         </div>
         <div className={styles.nearby} role="group" aria-label="내 주변에서 찾기">
           <button type="button" className={styles.nearbyButton} aria-pressed={mode.kind === 'nearby'}
