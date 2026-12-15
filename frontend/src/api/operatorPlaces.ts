@@ -5,11 +5,29 @@ export type OperatorPlace = {
   id: string
   name: string
   address: string | null
+  /** "서울특별시 강남구" */
+  region: string | null
   operating: boolean
   /** 운영 정보가 없으면 null */
   verifiedOn: string | null
   source: PlaceInfo['source'] | null
 }
+
+export type OperatorPlacePage = { places: OperatorPlace[]; total: number; page: number; pageSize: number }
+
+export type OperatorPlaceQuery = {
+  q: string
+  region1: string
+  region2: string
+  /** ㄱ~ㅎ, etc(한글이 아닌 이름), 또는 '' */
+  initial: string
+  info: 'all' | 'with' | 'without'
+  includeClosed: boolean
+  sort: 'name' | 'verified'
+  page: number
+}
+
+export const initials = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ']
 
 export type OperatorPlaceDetail = {
   id: string
@@ -50,13 +68,16 @@ async function failure(response: Response, fallback: string) {
   return new OperatorRequestError(response.status, message)
 }
 
-export async function searchOperatorPlaces(query: { q?: string; withInfo?: boolean }, signal: AbortSignal) {
-  const params = new URLSearchParams()
+export async function searchOperatorPlaces(query: OperatorPlaceQuery, signal: AbortSignal) {
+  const params = new URLSearchParams({ info: query.info, sort: query.sort, page: String(query.page) })
   if (query.q) params.set('q', query.q)
-  if (query.withInfo) params.set('withInfo', 'true')
+  if (query.region1) params.set('region1', query.region1)
+  if (query.region2) params.set('region2', query.region2)
+  if (query.initial) params.set('initial', query.initial)
+  if (query.includeClosed) params.set('includeClosed', 'true')
   const response = await apiFetch(`${endpoint}?${params}`, { signal, cache: 'no-store' })
   if (!response.ok) throw await failure(response, '업체를 불러오지 못했어요.')
-  return response.json() as Promise<OperatorPlace[]>
+  return response.json() as Promise<OperatorPlacePage>
 }
 
 export async function getOperatorPlace(id: string, signal: AbortSignal) {

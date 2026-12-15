@@ -49,7 +49,7 @@ class OperatorPlaceControllerTest {
         assertEquals("operator", detail.info().source());
         assertTrue(detail.info().open24Hours());
         assertEquals(List.of("낮에만 동물병원", "하루종일 동물의료센터"),
-                operator.search(null, true).stream().map(OperatorPlaceController.OperatorPlace::name).toList());
+                operatorNames(operator.search(null, null, null, null, "with", false, "name", 0)));
 
         var all = search(PlaceController.InfoFilter.NONE);
         assertEquals(3, all.size());
@@ -68,6 +68,37 @@ class OperatorPlaceControllerTest {
     }
 
     @Test
+    void browsesInKoreanOrderByInitialRegionAndStatus() {
+        place("하늘 동물병원", 37.50);
+        place("가람 동물병원", 37.50);
+        place("까치 동물병원", 37.50);
+        place("나비 동물병원", 37.50);
+        place("ABC Animal Clinic", 37.50);
+        var closed = place("다솜 동물병원", 37.50);
+        database.update("UPDATE places SET operating = FALSE WHERE id = ?", closed);
+        database.update("UPDATE places SET region_1 = '서울특별시', region_2 = '강남구' WHERE name LIKE '가람%'");
+
+        var all = operator.search(null, null, null, null, "all", false, "name", 0);
+        assertEquals(List.of("ABC Animal Clinic", "가람 동물병원", "까치 동물병원", "나비 동물병원", "하늘 동물병원"),
+                operatorNames(all));
+        assertEquals(5, all.total());
+        assertEquals(List.of("가람 동물병원", "까치 동물병원"),
+                operatorNames(operator.search(null, null, null, "ㄱ", "all", false, "name", 0)), "ㄲ은 ㄱ에 들어간다");
+        assertEquals(List.of("ABC Animal Clinic"),
+                operatorNames(operator.search(null, null, null, "etc", "all", false, "name", 0)));
+        assertEquals(List.of("다솜 동물병원"),
+                operatorNames(operator.search(null, null, null, "ㄷ", "all", true, "name", 0)), "폐업 포함");
+        assertTrue(operator.search(null, null, null, "ㄷ", "all", false, "name", 0).places().isEmpty());
+        var gangnam = operator.search(null, "서울특별시", "강남구", null, "all", false, "name", 0);
+        assertEquals(List.of("가람 동물병원"), operatorNames(gangnam));
+        assertEquals("서울특별시 강남구", gangnam.places().getFirst().region());
+        assertEquals(List.of(), operatorNames(operator.search(null, null, null, null, "all", false, "name", 1)),
+                "두 번째 페이지는 비어 있다");
+        assertThrows(ResponseStatusException.class,
+                () -> operator.search(null, null, null, "가", "all", false, "name", 0));
+    }
+
+    @Test
     void rejectsInvalidHoursWithAReason() {
         var id = place("검사용 동물병원", 37.53);
         var error = assertThrows(ResponseStatusException.class, () -> operator.save(id,
@@ -79,6 +110,10 @@ class OperatorPlaceControllerTest {
     private List<PlaceController.Place> search(PlaceController.InfoFilter filter) {
         return places.search("hospital", 37.4, 126.9, 37.6, 127.1, null, null, null, null, null, null, filter)
                 .places();
+    }
+
+    private static List<String> operatorNames(OperatorPlaceController.OperatorPlacePage page) {
+        return page.places().stream().map(OperatorPlaceController.OperatorPlace::name).toList();
     }
 
     private static List<String> names(List<PlaceController.Place> found) {

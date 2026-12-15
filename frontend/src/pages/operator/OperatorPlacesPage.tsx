@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import {
-  type OperatorPlace, type OperatorPlaceDetail, type PlaceInfoInput, OperatorRequestError,
-  deletePlaceInfo, getOperatorPlace, savePlaceInfo, searchOperatorPlaces,
+  type OperatorPlacePage, type OperatorPlaceDetail, type OperatorPlaceQuery, type PlaceInfoInput,
+  OperatorRequestError, deletePlaceInfo, getOperatorPlace, initials, savePlaceInfo, searchOperatorPlaces,
 } from '../../api/operatorPlaces'
-import { formatVerifiedOn } from '../../api/places'
+import { type Province, formatVerifiedOn, getRegions } from '../../api/places'
+import Select from '../../components/Select'
 import OperatorLayout from './OperatorLayout'
 import PlaceInfoForm from './PlaceInfoForm'
 import styles from './OperatorPage.module.scss'
@@ -13,13 +14,27 @@ import placeStyles from './OperatorPlaces.module.scss'
 
 /**
  * 업체 운영 정보 관리. 공공데이터에 없는 운영시간·24시간·야간·응급 진료를 운영자가 확인해 넣는다.
- * 검색어가 없으면 정보를 넣은 업체를 최근 확인순으로 보여 준다.
+ * 왼쪽 목록은 영업 중인 병원 전체를 가나다순으로 50곳씩 보여 주고, 지역·초성·입력 여부로 거를 수 있다.
  */
+const allValue = '__all__'
+const firstQuery: OperatorPlaceQuery = {
+  q: '', region1: '', region2: '', initial: '', info: 'all', includeClosed: false, sort: 'name', page: 0,
+}
+const infoOptions = [
+  { value: 'all', label: '운영 정보 전체' },
+  { value: 'with', label: '입력한 업체' },
+  { value: 'without', label: '아직 미입력' },
+]
+const sortOptions = [
+  { value: 'name', label: '가나다순' },
+  { value: 'verified', label: '최근 확인순' },
+]
 export function Component() {
   const navigate = useNavigate()
   const [keyword, setKeyword] = useState('')
-  const [query, setQuery] = useState('')
-  const [places, setPlaces] = useState<OperatorPlace[]>([])
+  const [query, setQuery] = useState<OperatorPlaceQuery>(firstQuery)
+  const [result, setResult] = useState<OperatorPlacePage | null>(null)
+  const [regions, setRegions] = useState<Province[]>([])
   const [listState, setListState] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading')
   const [selected, setSelected] = useState('')
   const [detail, setDetail] = useState<OperatorPlaceDetail | null>(null)
@@ -31,8 +46,8 @@ export function Component() {
 
   useEffect(() => {
     const controller = new AbortController()
-    searchOperatorPlaces(query ? { q: query } : { withInfo: true }, controller.signal).then((found) => {
-      setPlaces(found)
+    searchOperatorPlaces(query, controller.signal).then((found) => {
+      setResult(found)
       setListState('ready')
     }).catch((failure) => {
       if (controller.signal.aborted) return
@@ -46,6 +61,12 @@ export function Component() {
   }, [query, refresh, navigate])
 
   useEffect(() => {
+    const controller = new AbortController()
+    getRegions('hospital', controller.signal).then(setRegions).catch(() => setRegions([]))
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
     if (!selected) return
     const controller = new AbortController()
     getOperatorPlace(selected, controller.signal).then(setDetail).catch(() => {
@@ -54,10 +75,15 @@ export function Component() {
     return () => controller.abort()
   }, [selected])
 
+  /** 조건을 바꾸면 첫 페이지부터 다시 본다. */
+  function change(next: Partial<OperatorPlaceQuery>) {
+    setListState('loading')
+    setQuery((previous) => ({ ...previous, page: 0, ...next }))
+  }
+
   function submitSearch(event: FormEvent) {
     event.preventDefault()
-    setListState('loading')
-    setQuery(keyword.trim())
+    change({ q: keyword.trim() })
   }
 
   function choose(id: string) {
@@ -102,6 +128,8 @@ export function Component() {
     }
   }
 
+  const province = regions.find((item) => item.name === query.region1)
+
   return (
     <OperatorLayout title="업체 운영 정보">
       {notice && <p className={styles.notice} role="status">{notice}</p>}
@@ -110,37 +138,81 @@ export function Component() {
       {listState !== 'denied' && (
         <div className={styles.workspace}>
           <section className={styles.panel} aria-labelledby="places-title">
-            <h2 id="places-title">{query ? `'${query}' 검색 결과` : '정보를 넣은 업체'}</h2>
+            <h2 id="places-title" className={placeStyles.listTitle}>
+              업체 목록{result && <small>{result.total.toLocaleString()}곳</small>}
+            </h2>
             <form className={placeStyles.search} role="search" onSubmit={submitSearch}>
               <Search size={16} aria-hidden="true" />
               <input type="search" value={keyword} maxLength={50} aria-label="업체 이름이나 주소"
                 placeholder="업체 이름이나 주소" onChange={(event) => setKeyword(event.target.value)} />
               <button type="submit">검색</button>
             </form>
-            {listState === 'loading' ? <p className={styles.empty} role="status">불러오는 중이에요.</p>
-              : places.length ? (
-                <ul className={styles.applications}>
-                  {places.map((place) => (
+            <div className={placeStyles.listFilters}>
+              <Select label="시·도" placeholder="시·도 전체" value={query.region1 || allValue}
+                options={[{ value: allValue, label: '시·도 전체' },
+                  ...regions.map((item) => ({ value: item.name, label: item.name, hint: item.places.toLocaleString() }))]}
+                onChange={(value) => change({ region1: value === allValue ? '' : value, region2: '' })} />
+              <Select label="시·군·구" placeholder="시·군·구 전체" value={query.region2 || allValue}
+                disabled={!province || province.districts.length === 0}
+                options={[{ value: allValue, label: '시·군·구 전체' },
+                  ...(province?.districts ?? []).map((item) => ({
+                    value: item.name, label: item.name, hint: item.places.toLocaleString(),
+                  }))]}
+                onChange={(value) => change({ region2: value === allValue ? '' : value })} />
+              <Select label="운영 정보 입력 여부" value={query.info} options={infoOptions}
+                onChange={(value) => change({ info: value as OperatorPlaceQuery['info'] })} />
+              <Select label="정렬" value={query.sort} options={sortOptions}
+                onChange={(value) => change({ sort: value as OperatorPlaceQuery['sort'] })} />
+            </div>
+            <label className={placeStyles.closedToggle}>
+              <input type="checkbox" checked={query.includeClosed}
+                onChange={(event) => change({ includeClosed: event.target.checked })} />
+              폐업·휴업 업체도 보기
+            </label>
+            <div className={placeStyles.initials} role="group" aria-label="이름 첫 글자">
+              {['', ...initials, 'etc'].map((initial) => (
+                <button key={initial || 'all'} type="button" aria-pressed={query.initial === initial}
+                  onClick={() => change({ initial })}>
+                  {initial === '' ? '전체' : initial === 'etc' ? 'A·1' : initial}
+                </button>
+              ))}
+            </div>
+            {listState === 'loading' && !result ? <p className={styles.empty} role="status">불러오는 중이에요.</p>
+              : result?.places.length ? (
+                <ul className={styles.applications} aria-busy={listState === 'loading'}>
+                  {result.places.map((place) => (
                     <li key={place.id}>
                       <button type="button" aria-current={selected === place.id ? 'true' : undefined}
                         disabled={saving} onClick={() => choose(place.id)}>
-                        <span><strong>{place.name}</strong><small>{place.address ?? '주소 없음'}</small></span>
-                        <span className={styles.badge} data-status={place.verifiedOn ? 'approved'
-                          : place.operating ? undefined : 'canceled'}>
-                          {place.verifiedOn ? `${formatVerifiedOn(place.verifiedOn)} 확인`
-                            : place.operating ? '미입력' : '폐업'}
+                        <span><strong>{place.name}</strong><small>{place.address ?? place.region ?? '주소 없음'}</small></span>
+                        <span className={styles.badge} data-status={!place.operating ? 'canceled'
+                          : place.verifiedOn ? 'approved' : undefined}>
+                          {!place.operating ? '폐업' : place.verifiedOn ? `${formatVerifiedOn(place.verifiedOn)} 확인` : '미입력'}
                         </span>
                         <ChevronRight size={16} aria-hidden="true" />
                       </button>
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p className={styles.empty}>
-                  {query ? '찾는 업체가 없어요.' : '아직 운영 정보를 넣은 업체가 없어요. 업체를 검색해서 시작하세요.'}
-                </p>
-              )}
-            {places.length === 50 && <p className={styles.empty}>최대 50곳까지 보여요. 검색어를 더 자세히 넣어 주세요.</p>}
+              ) : <p className={styles.empty}>조건에 맞는 업체가 없어요.</p>}
+            {result && result.total > result.pageSize && (
+              <nav className={placeStyles.pager} aria-label="목록 페이지">
+                <button type="button" disabled={result.page === 0 || listState === 'loading'}
+                  onClick={() => setQuery((previous) => ({ ...previous, page: previous.page - 1 }))}>
+                  <ChevronLeft size={16} aria-hidden="true" /> 이전
+                </button>
+                <span>
+                  {(result.page * result.pageSize + 1).toLocaleString()}–
+                  {Math.min((result.page + 1) * result.pageSize, result.total).toLocaleString()}
+                  {' / '}{result.total.toLocaleString()}
+                </span>
+                <button type="button" disabled={(result.page + 1) * result.pageSize >= result.total
+                  || listState === 'loading'}
+                  onClick={() => setQuery((previous) => ({ ...previous, page: previous.page + 1 }))}>
+                  다음 <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </nav>
+            )}
           </section>
           <section className={styles.panel} aria-label="업체 운영 정보 입력">
             {detail?.id === selected ? (
