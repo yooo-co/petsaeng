@@ -58,10 +58,16 @@ class OperatorAccountsTest {
         var created = mvc.perform(post("/api/operator/accounts").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"loginId":"Kim.Staff","name":"김운영","permissions":["place_info"],
+                                 "profile":{"email":" Kim@PetSaeng.test ","phone":"010-1234-5678",
+                                            "department":"운영팀","jobGrade":"대리","jobTitle":" "},
                                  "temporaryPassword":"%s"}
                                 """.formatted(TEMPORARY)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.loginId").value("kim.staff"))
+                .andExpect(jsonPath("$.profile.email").value("kim@petsaeng.test"))
+                .andExpect(jsonPath("$.profile.phone").value("01012345678"))
+                .andExpect(jsonPath("$.profile.department").value("운영팀"))
+                .andExpect(jsonPath("$.profile.jobTitle").isEmpty())
                 .andExpect(jsonPath("$.mustChangePassword").value(true))
                 .andReturn().getResponse().getContentAsString();
         String staffId = JsonPath.read(created, "$.id");
@@ -78,6 +84,13 @@ class OperatorAccountsTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("비밀번호는 10자 이상 128자 이하로 넣어 주세요."));
+        mvc.perform(post("/api/operator/accounts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"loginId":"phone.check","name":"번호","permissions":[],
+                                 "profile":{"phone":"02-123-4567"},"temporaryPassword":"%s"}
+                                """.formatted(TEMPORARY)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("휴대폰 번호를 확인해 주세요."));
 
         var staff = login("kim.staff", TEMPORARY);
         mvc.perform(get("/api/operator/me").session(staff))
@@ -131,6 +144,14 @@ class OperatorAccountsTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"끄기\",\"permissions\":[],\"active\":false}"))
                 .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/operator/accounts/" + adminId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"대표 관리자\",\"profile\":{\"department\":\"경영지원\"},\"permissions\":[],\"active\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("대표 관리자"))
+                .andExpect(jsonPath("$.profile.department").value("경영지원"))
+                .andExpect(jsonPath("$.permissions.length()").value(0));
+        mvc.perform(get("/api/operator/me").session(admin)).andExpect(jsonPath("$.permissions.length()").value(2));
         mvc.perform(post("/api/operator/accounts/" + adminId + "/password-reset").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"temporaryPassword\":\"%s\"}".formatted(TEMPORARY)))
                 .andExpect(status().isBadRequest());

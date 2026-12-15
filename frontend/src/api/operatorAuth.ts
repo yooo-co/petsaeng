@@ -17,10 +17,33 @@ export type OperatorMe = {
   mustChangePassword: boolean
 }
 
+/** 회사에서 쓰는 운영자 정보. 모두 선택. 휴대폰은 숫자만 온다 */
+export type OperatorProfile = {
+  email: string | null
+  phone: string | null
+  department: string | null
+  /** 직급: 사원, 대리, 과장… */
+  jobGrade: string | null
+  /** 직책: 팀장, 파트장… */
+  jobTitle: string | null
+}
+
+export const emptyProfile: OperatorProfile = { email: null, phone: null, department: null, jobGrade: null, jobTitle: null }
+
+/** 01012345678 → 010-1234-5678. 입력 중인 값도 자릿수에 맞춰 나눈다 */
+export function formatPhone(value: string | null) {
+  const digits = (value ?? '').replace(/\D/g, '').slice(0, 11)
+  if (digits.length < 4) return digits
+  if (digits.length < 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+  const middle = digits.length === 11 ? 4 : 3
+  return `${digits.slice(0, 3)}-${digits.slice(3, 3 + middle)}-${digits.slice(3 + middle)}`
+}
+
 export type OperatorAccount = {
   id: string
   loginId: string
   name: string
+  profile: OperatorProfile
   superAdmin: boolean
   permissions: OperatorPermission[]
   active: boolean
@@ -89,13 +112,13 @@ export async function getOperatorAccounts(signal: AbortSignal): Promise<Operator
 }
 
 export function createOperatorAccount(account: {
-  loginId: string; name: string; permissions: OperatorPermission[]; temporaryPassword: string
+  loginId: string; name: string; profile: OperatorProfile; permissions: OperatorPermission[]; temporaryPassword: string
 }) {
   return send<OperatorAccount>('/api/operator/accounts', 'POST', account, '운영자를 만들지 못했어요.')
 }
 
 export function updateOperatorAccount(id: string, change: {
-  name: string; permissions: OperatorPermission[]; active: boolean
+  name: string; profile: OperatorProfile; permissions: OperatorPermission[]; active: boolean
 }) {
   return send<OperatorAccount>(`/api/operator/accounts/${id}`, 'PATCH', change, '저장하지 못했어요.')
 }

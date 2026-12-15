@@ -1,198 +1,46 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { KeyRound, Pencil, RefreshCw, UserPlus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Copy, KeyRound, Pencil, Search, UserPlus } from 'lucide-react'
 import {
-  type OperatorAccount, type OperatorPermission, createOperatorAccount, getOperatorAccounts, operatorPermissions,
+  type OperatorAccount, createOperatorAccount, formatPhone, getOperatorAccounts, operatorPermissions,
   resetOperatorPassword, temporaryPassword, updateOperatorAccount,
 } from '../../api/operatorAuth'
+import Modal from '../../components/Modal'
+import Select from '../../components/Select'
 import OperatorLayout from './OperatorLayout'
-import styles from './OperatorPage.module.scss'
-import accountStyles from './OperatorAccounts.module.scss'
+import OperatorAccountForm, { type AccountFormValue } from './OperatorAccountForm'
+import pageStyles from './OperatorPage.module.scss'
+import styles from './OperatorAccounts.module.scss'
 
 function formatDateTime(value: string | null) {
-  if (!value) return '아직 없음'
-  return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
+  if (!value) return '없음'
+  return new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Seoul' })
     .format(new Date(value))
 }
 
-function PermissionChecks({ value, onChange, disabled }: {
-  value: OperatorPermission[]
-  onChange: (next: OperatorPermission[]) => void
-  disabled?: boolean
-}) {
-  return (
-    <fieldset className={accountStyles.permissions} disabled={disabled}>
-      <legend>권한</legend>
-      {operatorPermissions.map((permission) => (
-        <label key={permission.code}>
-          <input type="checkbox" checked={value.includes(permission.code)} onChange={(event) => onChange(
-            event.target.checked ? [...value, permission.code] : value.filter((code) => code !== permission.code))} />
-          {permission.label}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
+const statusOptions = [
+  { value: 'all', label: '모든 상태' },
+  { value: 'active', label: '사용 중' },
+  { value: 'inactive', label: '꺼짐' },
+  { value: 'pending', label: '비밀번호 변경 대기' },
+]
 
-/** 임시 비밀번호는 만든 직후 한 번만 보여 준다. 서버에는 해시만 남는다. */
-type Issued = { loginId: string; password: string }
-
-function NewAccountForm({ onCreated }: { onCreated: (account: OperatorAccount, issued: Issued) => void }) {
-  const [loginId, setLoginId] = useState('')
-  const [name, setName] = useState('')
-  const [permissions, setPermissions] = useState<OperatorPermission[]>([])
-  const [password, setPassword] = useState(() => temporaryPassword())
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setSaving(true)
-    setError('')
-    try {
-      const created = await createOperatorAccount({ loginId: loginId.trim(), name: name.trim(), permissions,
-        temporaryPassword: password })
-      onCreated(created, { loginId: created.loginId, password })
-      setLoginId('')
-      setName('')
-      setPermissions([])
-      setPassword(temporaryPassword())
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '운영자를 만들지 못했어요.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <form className={accountStyles.newForm} onSubmit={submit}>
-      <h2><UserPlus size={18} aria-hidden="true" /> 운영자 추가</h2>
-      <div className={accountStyles.row}>
-        <label>아이디
-          <input value={loginId} onChange={(event) => setLoginId(event.target.value)} required maxLength={30}
-            pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,29}" autoCapitalize="none" spellCheck={false}
-            aria-describedby="login-id-rule" />
-          <small id="login-id-rule">영문·숫자·. _ - 3~30자</small>
-        </label>
-        <label>이름
-          <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={40} />
-        </label>
-      </div>
-      <PermissionChecks value={permissions} onChange={setPermissions} />
-      <label>임시 비밀번호
-        <span className={accountStyles.passwordRow}>
-          <input value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10}
-            maxLength={128} spellCheck={false} autoComplete="off" />
-          <button type="button" onClick={() => setPassword(temporaryPassword())}>
-            <RefreshCw size={14} aria-hidden="true" /> 새로 만들기
-          </button>
-        </span>
-        <small>운영자에게 전달하면, 처음 로그인할 때 자기 비밀번호로 바꾸게 돼요.</small>
-      </label>
-      {error && <p className={accountStyles.error} role="alert">{error}</p>}
-      <button type="submit" className={accountStyles.primary} disabled={saving}>{saving ? '만드는 중' : '운영자 만들기'}</button>
-    </form>
-  )
-}
-
-function AccountRow({ account, onChanged, onIssued }: {
-  account: OperatorAccount
-  onChanged: (account: OperatorAccount, message: string) => void
-  onIssued: (issued: Issued) => void
-}) {
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(account.name)
-  const [permissions, setPermissions] = useState(account.permissions)
-  const [active, setActive] = useState(account.active)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    setSaving(true)
-    setError('')
-    try {
-      const updated = await updateOperatorAccount(account.id, { name: name.trim(), permissions, active })
-      onChanged(updated, `${updated.name} 계정을 저장했어요. 로그인해 있어도 바로 반영돼요.`)
-      setEditing(false)
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '저장하지 못했어요.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  async function reset() {
-    const password = temporaryPassword()
-    setSaving(true)
-    setError('')
-    try {
-      const updated = await resetOperatorPassword(account.id, password)
-      onChanged(updated, '')
-      onIssued({ loginId: updated.loginId, password })
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '임시 비밀번호를 정하지 못했어요.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const labels = operatorPermissions.filter((item) => account.permissions.includes(item.code)).map((item) => item.label)
-
-  return (
-    <li className={accountStyles.account} data-inactive={!account.active || undefined}>
-      <div className={accountStyles.summary}>
-        <div>
-          <strong>{account.name}</strong> <span className={accountStyles.loginId}>{account.loginId}</span>
-          <p>
-            {account.superAdmin ? '모든 메뉴 + 운영자 계정 관리' : labels.length ? labels.join(' · ') : '권한 없음'}
-          </p>
-          <small>마지막 로그인 {formatDateTime(account.lastLoginAt)}</small>
-        </div>
-        <div className={accountStyles.badges}>
-          {account.superAdmin && <span className={styles.badge} data-status="approved">최고 관리자</span>}
-          {!account.active && <span className={styles.badge} data-status="canceled">꺼짐</span>}
-          {account.mustChangePassword && <span className={styles.badge}>비밀번호 변경 대기</span>}
-        </div>
-        {!account.superAdmin && !editing && (
-          <div className={accountStyles.rowActions}>
-            <button type="button" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" /> 수정</button>
-            <button type="button" onClick={() => void reset()} disabled={saving}>
-              <KeyRound size={14} aria-hidden="true" /> 임시 비밀번호 발급
-            </button>
-          </div>
-        )}
-      </div>
-      {editing && (
-        <form className={accountStyles.editForm} onSubmit={save}>
-          <label>이름
-            <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={40} />
-          </label>
-          <PermissionChecks value={permissions} onChange={setPermissions} />
-          <label className={accountStyles.inline}>
-            <input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} />
-            계정 사용 (끄면 바로 로그아웃되고 다시 로그인할 수 없어요)
-          </label>
-          <div className={accountStyles.rowActions}>
-            <button type="button" onClick={() => {
-              setEditing(false)
-              setName(account.name)
-              setPermissions(account.permissions)
-              setActive(account.active)
-            }} disabled={saving}>취소</button>
-            <button type="submit" className={accountStyles.primary} disabled={saving}>{saving ? '저장 중' : '저장'}</button>
-          </div>
-        </form>
-      )}
-      {error && <p className={accountStyles.error} role="alert">{error}</p>}
-    </li>
-  )
-}
+/** 지금 열려 있는 모달 */
+type Dialog =
+  | { kind: 'create' }
+  | { kind: 'edit'; account: OperatorAccount }
+  | { kind: 'reset'; account: OperatorAccount }
+  | { kind: 'issued'; loginId: string; password: string; created: boolean }
 
 function Accounts() {
   const [accounts, setAccounts] = useState<OperatorAccount[] | null>(null)
   const [loadError, setLoadError] = useState(false)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('all')
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [issued, setIssued] = useState<Issued | null>(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -202,51 +50,210 @@ function Accounts() {
     return () => controller.abort()
   }, [])
 
+  const shown = useMemo(() => {
+    const keyword = search.trim().toLowerCase()
+    return (accounts ?? []).filter((account) => {
+      if (status === 'active' && !account.active) return false
+      if (status === 'inactive' && account.active) return false
+      if (status === 'pending' && !account.mustChangePassword) return false
+      if (!keyword) return true
+      return [account.name, account.loginId, account.profile.department, account.profile.jobGrade,
+        account.profile.jobTitle, account.profile.email, account.profile.phone]
+        .some((value) => value?.toLowerCase().includes(keyword))
+    })
+  }, [accounts, search, status])
+
+  function open(next: Dialog) {
+    setError('')
+    setCopied(false)
+    setDialog(next)
+  }
+
   function replace(account: OperatorAccount) {
     setAccounts((previous) => previous && previous.map((item) => item.id === account.id ? account : item))
   }
 
+  async function submit(value: AccountFormValue) {
+    if (!dialog || (dialog.kind !== 'create' && dialog.kind !== 'edit')) return
+    setSaving(true)
+    setError('')
+    try {
+      if (dialog.kind === 'create') {
+        const created = await createOperatorAccount({ loginId: value.loginId, name: value.name, profile: value.profile,
+          permissions: value.permissions, temporaryPassword: value.temporaryPassword })
+        setAccounts((previous) => previous ? [...previous, created] : [created])
+        setNotice('')
+        open({ kind: 'issued', loginId: created.loginId, password: value.temporaryPassword, created: true })
+      } else {
+        const updated = await updateOperatorAccount(dialog.account.id, { name: value.name, profile: value.profile,
+          permissions: value.permissions, active: value.active })
+        replace(updated)
+        setNotice(`${updated.name} 계정을 저장했어요. 로그인해 있어도 바로 반영돼요.`)
+        setDialog(null)
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '저장하지 못했어요.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function reset(account: OperatorAccount) {
+    const password = temporaryPassword()
+    setSaving(true)
+    setError('')
+    try {
+      replace(await resetOperatorPassword(account.id, password))
+      setNotice('')
+      open({ kind: 'issued', loginId: account.loginId, password, created: false })
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '임시 비밀번호를 정하지 못했어요.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function copy(password: string) {
+    try {
+      await navigator.clipboard.writeText(password)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  const close = () => setDialog(null)
+
   return (
-    <div className={accountStyles.layout}>
-      <section className={styles.panel} aria-labelledby="accounts-title">
-        <h2 id="accounts-title">운영자 목록</h2>
-        {notice && <p className={styles.notice} role="status">{notice}</p>}
-        {issued && (
-          <div className={accountStyles.issued} role="status">
-            <strong>{issued.loginId}</strong> 임시 비밀번호: <code>{issued.password}</code>
-            <p>운영자에게 안전한 방법으로 전달해 주세요. 이 화면을 벗어나면 다시 볼 수 없어요.</p>
-            <button type="button" onClick={() => void navigator.clipboard?.writeText(issued.password)}>복사</button>
+    <>
+      <div className={styles.toolbar}>
+        <label className={styles.search}>
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+            placeholder="이름, 아이디, 부서, 연락처" aria-label="운영자 검색" />
+        </label>
+        <div className={styles.statusFilter}>
+          <Select label="상태" value={status} options={statusOptions} onChange={setStatus} />
+        </div>
+        <button type="button" className={styles.addButton} onClick={() => open({ kind: 'create' })}>
+          <UserPlus size={17} aria-hidden="true" /> 운영자 추가
+        </button>
+      </div>
+
+      {notice && <p className={pageStyles.notice} role="status">{notice}</p>}
+
+      <section className={pageStyles.panel} aria-labelledby="accounts-title">
+        <h2 id="accounts-title" className={styles.tableTitle}>
+          운영자 목록 {accounts && <small>{shown.length}/{accounts.length}명</small>}
+        </h2>
+        {loadError && <p role="alert" className={pageStyles.empty}>운영자 목록을 불러오지 못했어요.</p>}
+        {!accounts && !loadError && <p role="status" className={pageStyles.empty}>불러오는 중이에요.</p>}
+        {accounts && (shown.length ? (
+          <div className={styles.tableScroll}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th scope="col">이름</th>
+                  <th scope="col">부서</th>
+                  <th scope="col">직급·직책</th>
+                  <th scope="col">연락처</th>
+                  <th scope="col">권한</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">마지막 로그인</th>
+                  <th scope="col"><span className={styles.visuallyHidden}>관리</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((account) => (
+                  <tr key={account.id} data-inactive={!account.active || undefined}>
+                    <td>
+                      <strong>{account.name}</strong>
+                      <span className={styles.loginId}>{account.loginId}</span>
+                    </td>
+                    <td>{account.profile.department ?? '—'}</td>
+                    <td>{[account.profile.jobGrade, account.profile.jobTitle].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className={styles.contact}>
+                      {account.profile.phone && <span>{formatPhone(account.profile.phone)}</span>}
+                      {account.profile.email && <span>{account.profile.email}</span>}
+                      {!account.profile.phone && !account.profile.email && '—'}
+                    </td>
+                    <td className={styles.permissionCell}>
+                      {account.superAdmin ? <span className={pageStyles.badge} data-status="approved">최고 관리자</span>
+                        : account.permissions.length
+                          ? operatorPermissions.filter((item) => account.permissions.includes(item.code))
+                            .map((item) => <span key={item.code} className={styles.permissionTag}>{item.label}</span>)
+                          : <span className={styles.muted}>없음</span>}
+                    </td>
+                    <td>
+                      {!account.active ? <span className={pageStyles.badge} data-status="canceled">꺼짐</span>
+                        : account.mustChangePassword ? <span className={pageStyles.badge}>비밀번호 변경 대기</span>
+                          : <span className={styles.activeDot}>사용 중</span>}
+                    </td>
+                    <td className={styles.muted}>{formatDateTime(account.lastLoginAt)}</td>
+                    <td className={styles.rowActions}>
+                      <button type="button" onClick={() => open({ kind: 'edit', account })} aria-label={`${account.name} 수정`}>
+                        <Pencil size={14} aria-hidden="true" /> 수정
+                      </button>
+                      {!account.superAdmin && (
+                        <button type="button" onClick={() => open({ kind: 'reset', account })}
+                          aria-label={`${account.name} 임시 비밀번호 발급`}>
+                          <KeyRound size={14} aria-hidden="true" /> 비밀번호
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className={pageStyles.empty}>조건에 맞는 운영자가 없어요.</p>)}
+      </section>
+
+      <Modal open={dialog?.kind === 'create'} title="운영자 추가" onClose={close} dismissible={!saving} size="wide">
+        <OperatorAccountForm saving={saving} error={error} onSubmit={(value) => void submit(value)} onCancel={close} />
+      </Modal>
+      <Modal open={dialog?.kind === 'edit'} title="운영자 정보 수정" onClose={close} dismissible={!saving} size="wide">
+        {dialog?.kind === 'edit' && (
+          <OperatorAccountForm key={dialog.account.id} account={dialog.account} saving={saving} error={error}
+            onSubmit={(value) => void submit(value)} onCancel={close} />
+        )}
+      </Modal>
+      <Modal open={dialog?.kind === 'reset'} title="임시 비밀번호 발급" onClose={close} dismissible={!saving}>
+        {dialog?.kind === 'reset' && (
+          <div className={styles.confirm}>
+            <p>
+              <strong>{dialog.account.name}</strong>({dialog.account.loginId})의 임시 비밀번호를 새로 만들까요?
+              지금 쓰는 비밀번호는 더 이상 쓸 수 없고, 다음 로그인 때 비밀번호를 바꿔야 해요.
+            </p>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            <div className={styles.actions}>
+              <button type="button" onClick={close} disabled={saving}>취소</button>
+              <button type="button" className={styles.primary} onClick={() => void reset(dialog.account)} disabled={saving}>
+                {saving ? '만드는 중' : '발급하기'}
+              </button>
+            </div>
           </div>
         )}
-        {loadError && <p role="alert" className={styles.empty}>운영자 목록을 불러오지 못했어요.</p>}
-        {!accounts && !loadError && <p role="status" className={styles.empty}>불러오는 중이에요.</p>}
-        {accounts && (
-          <ul className={accountStyles.accounts}>
-            {accounts.map((account) => (
-              <AccountRow key={account.id} account={account}
-                onChanged={(updated, message) => {
-                  replace(updated)
-                  if (message) {
-                    setNotice(message)
-                    setIssued(null)
-                  }
-                }}
-                onIssued={(next) => {
-                  setIssued(next)
-                  setNotice('')
-                }} />
-            ))}
-          </ul>
+      </Modal>
+      <Modal open={dialog?.kind === 'issued'} title={dialog?.kind === 'issued' && dialog.created ? '운영자를 만들었어요' : '임시 비밀번호를 만들었어요'}
+        onClose={close}>
+        {dialog?.kind === 'issued' && (
+          <div className={styles.confirm}>
+            <p>아래 아이디와 임시 비밀번호를 운영자에게 안전한 방법으로 전달해 주세요. <strong>이 창을 닫으면 다시 볼 수 없어요.</strong></p>
+            <dl className={styles.credentials}>
+              <div><dt>아이디</dt><dd><code>{dialog.loginId}</code></dd></div>
+              <div><dt>임시 비밀번호</dt><dd><code>{dialog.password}</code></dd></div>
+            </dl>
+            <div className={styles.actions}>
+              <button type="button" onClick={() => void copy(dialog.password)}>
+                <Copy size={14} aria-hidden="true" /> {copied ? '복사했어요' : '비밀번호 복사'}
+              </button>
+              <button type="button" className={styles.primary} onClick={close}>확인</button>
+            </div>
+          </div>
         )}
-      </section>
-      <section className={styles.panel} aria-label="운영자 추가">
-        <NewAccountForm onCreated={(account, next) => {
-          setAccounts((previous) => previous ? [...previous, account] : [account])
-          setIssued(next)
-          setNotice('')
-        }} />
-      </section>
-    </div>
+      </Modal>
+    </>
   )
 }
 

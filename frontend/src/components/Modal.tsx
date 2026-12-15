@@ -10,6 +10,8 @@ type ModalProps = {
   children: ReactNode
   /** false면 Esc와 바깥 클릭으로 닫히지 않는다. 저장 중처럼 닫으면 안 되는 동안 쓴다. */
   dismissible?: boolean
+  /** wide: 입력 칸이 많은 폼용으로 넓게 연다 */
+  size?: 'default' | 'wide'
 }
 
 /**
@@ -18,15 +20,17 @@ type ModalProps = {
  * 닫기 버튼은 따로 두지 않는다. 안에 들어가는 폼이 "취소" 버튼을 제공한다.
  * 열고 닫을 때의 움직임은 Motion이 맡고, 기기의 "동작 줄이기" 설정을 따른다(main.tsx의 MotionConfig).
  */
-export default function Modal({ open, title, onClose, children, dismissible = true }: ModalProps) {
+export default function Modal({ open, title, onClose, children, dismissible = true, size = 'default' }: ModalProps) {
   return (
     <AnimatePresence>
-      {open && <ModalDialog title={title} onClose={onClose} dismissible={dismissible}>{children}</ModalDialog>}
+      {open && (
+        <ModalDialog title={title} onClose={onClose} dismissible={dismissible} size={size}>{children}</ModalDialog>
+      )}
     </AnimatePresence>
   )
 }
 
-function ModalDialog({ title, onClose, children, dismissible }: Omit<ModalProps, 'open'>) {
+function ModalDialog({ title, onClose, children, dismissible, size }: Omit<ModalProps, 'open'>) {
   const dialog = useRef<HTMLDialogElement>(null)
   // 모달을 연 버튼. 닫힌 뒤 포커스를 여기로 돌려준다. 첫 렌더 때의 값만 쓴다.
   const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null)
@@ -44,7 +48,7 @@ function ModalDialog({ title, onClose, children, dismissible }: Omit<ModalProps,
   return (
     <motion.dialog
       ref={dialog}
-      className={styles.dialog}
+      className={size === 'wide' ? `${styles.dialog} ${styles.wide}` : styles.dialog}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()

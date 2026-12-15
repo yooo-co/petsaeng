@@ -17,6 +17,10 @@
   }
 }
 
+.dialog.wide {
+  inline-size: min(100% - 2rem, 44rem);
+}
+
 .content {
   display: grid;
   gap: 1rem;
