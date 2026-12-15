@@ -1,8 +1,9 @@
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Building2, Check, ChevronRight, ClipboardList, LogOut } from 'lucide-react'
-import { applicationStatusLabels, businessCategories, logout } from '../../api/businessApplications'
+import { Check, ChevronRight } from 'lucide-react'
+import { applicationStatusLabels, businessCategories } from '../../api/businessApplications'
+import OperatorLayout from './OperatorLayout'
 import styles from './OperatorPage.module.scss'
 import { apiFetch } from '../../api/http'
 
@@ -102,7 +103,6 @@ export default function OperatorPage() {
   const [detailError, setDetailError] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [loggingOut, setLoggingOut] = useState(false)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
@@ -176,28 +176,8 @@ export default function OperatorPage() {
     }
   }
 
-  async function signOut() {
-    setLoggingOut(true)
-    try {
-      await logout()
-      navigate('/?next=operator', { replace: true })
-    } catch {
-      setNotice('로그아웃할 수 없어요. 다시 시도해 주세요.')
-      setLoggingOut(false)
-    }
-  }
-
   return (
-    <main className={styles.console}>
-      <aside className={styles.sidebar}>
-        <div className={styles.brand}><Building2 size={20} aria-hidden="true" /> 운영자 콘솔</div>
-        <nav aria-label="운영 메뉴">
-          <Link to="/operator" aria-current="page"><ClipboardList size={18} aria-hidden="true" /> 업체 등록 심사</Link>
-        </nav>
-        <button type="button" onClick={signOut} disabled={loggingOut}><LogOut size={17} aria-hidden="true" /> 로그아웃</button>
-      </aside>
-      <div className={styles.content}>
-        <h1>업체 등록 심사</h1>
+    <OperatorLayout title="업체 등록 심사">
         {notice && <p className={styles.notice} role="status">{notice}</p>}
         {listState === 'denied' && <p role="alert">이 계정에는 운영자 권한이 없어요.</p>}
         {listState === 'loading' && <p role="status">신청 목록을 불러오는 중이에요.</p>}
@@ -235,7 +215,6 @@ export default function OperatorPage() {
             </section>
           </div>
         )}
-      </div>
-    </main>
+    </OperatorLayout>
   )
 }

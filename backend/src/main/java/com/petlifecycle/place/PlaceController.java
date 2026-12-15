@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,12 +47,14 @@ class PlaceController {
             row.getString("category"), row.getString("name"), row.getString("road_address"),
             row.getString("lot_address"), row.getString("phone"), (Double) row.getObject("latitude"),
             (Double) row.getObject("longitude"), row.getString("region_1"), row.getString("region_2"),
-            row.getBoolean("partner"), null);
+            row.getBoolean("partner"), null, null);
 
     private final JdbcTemplate database;
+    private final PlaceInfoRepository infos;
 
-    PlaceController(JdbcTemplate database) {
+    PlaceController(JdbcTemplate database, PlaceInfoRepository infos) {
         this.database = database;
+        this.infos = infos;
     }
 
     @GetMapping("/api/places")
@@ -61,7 +64,7 @@ class PlaceController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String region1, @RequestParam(required = false) String region2,
             @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lng,
-            @RequestParam(required = false) Integer radius) {
+            @RequestParam(required = false) Integer radius, @ModelAttribute InfoFilter filter) {
         if (!CATEGORIES.contains(category)) throw badRequest();
         var keyword = blankToNull(q);
         if (keyword != null && keyword.length() > 50) throw badRequest();
@@ -74,8 +77,13 @@ class PlaceController {
                 || Math.abs(lat) > 90 || Math.abs(lng) > 180)) throw badRequest();
         if (!hasBounds && !near && keyword == null && province == null) throw badRequest();
 
-        var sql = new StringBuilder("SELECT " + COLUMNS + " FROM places p WHERE p.category = ? AND p.operating = TRUE");
+        var sql = new StringBuilder("SELECT " + COLUMNS + " FROM places p");
+        if (filter.any()) sql.append(" JOIN place_details d ON d.place_id = p.id");
+        sql.append(" WHERE p.category = ? AND p.operating = TRUE");
         var args = new ArrayList<Object>(List.of(category));
+        if (filter.isSet(filter.open24Hours())) sql.append(" AND d.open_24_hours = TRUE");
+        if (filter.isSet(filter.nightCare())) sql.append(" AND (d.night_care = TRUE OR d.open_24_hours = TRUE)");
+        if (filter.isSet(filter.emergency())) sql.append(" AND d.emergency = TRUE");
         if (keyword != null) {
             sql.append(" AND (LOWER(p.name) LIKE ? OR p.road_address LIKE ? OR p.lot_address LIKE ?)");
             var like = "%" + keyword.replace("\\", "").replace("%", "").replace("_", "") + "%";
@@ -108,7 +116,7 @@ class PlaceController {
                     .filter(place -> place.distanceMeters() <= radius)
                     .sorted(Comparator.comparingInt(Place::distanceMeters).thenComparing(Place::name))
                     .toList();
-            return limited(withDistance);
+            return limited(withInfo(withDistance, filter));
         }
 
         if (hasBounds) {
@@ -119,8 +127,9 @@ class PlaceController {
         } else {
             sql.append(" ORDER BY p.name");
         }
-        sql.append(" LIMIT ").append(MAX_RESULTS + 1);
-        return limited(database.query(sql.toString(), PLACE, args.toArray()));
+        // "지금 영업 중"은 자바에서 거르므로 그때는 DB에서 자르지 않는다. 운영 정보가 있는 업체만이라 많지 않다.
+        if (!filter.isSet(filter.openNow())) sql.append(" LIMIT ").append(MAX_RESULTS + 1);
+        return limited(withInfo(database.query(sql.toString(), PLACE, args.toArray()), filter));
     }
 
     /** 업체가 있는 시·도와 그 안의 시·군·구. 지역 선택 메뉴에 쓴다. */
@@ -151,9 +160,19 @@ class PlaceController {
 
     @GetMapping("/api/places/{id}")
     Place place(@PathVariable UUID id) {
-        return database.query("SELECT " + COLUMNS + " FROM places p WHERE p.id = ?", PLACE, id)
+        var place = database.query("SELECT " + COLUMNS + " FROM places p WHERE p.id = ?", PLACE, id)
                 .stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return place.withInfo(infos.find(id));
+    }
+
+    /** 운영 정보를 붙이고, "지금 영업 중" 필터가 있으면 거른다. */
+    private List<Place> withInfo(List<Place> found, InfoFilter filter) {
+        var byId = infos.findAll(found.stream().map(Place::id).toList());
+        return found.stream()
+                .map(place -> place.withInfo(byId.get(place.id())))
+                .filter(place -> !filter.isSet(filter.openNow()) || place.info() != null && place.info().openNow())
+                .toList();
     }
 
     /** 두 지점 사이의 거리(m). 하버사인 공식, 구면 지구. 몇 km 안에서는 오차가 0.5% 미만이다. */
@@ -183,14 +202,39 @@ class PlaceController {
     /**
      * @param partner 펫생에 가입 승인된 업체인지
      * @param distanceMeters 내 주변으로 찾았을 때만 채운다
+     * @param info 운영 정보. 아직 아무도 확인하지 않았으면 null
      */
     record Place(UUID id, String category, String name, String roadAddress, String lotAddress, String phone,
             Double latitude, Double longitude, String region1, String region2, boolean partner,
-            Integer distanceMeters) {
+            Integer distanceMeters, PlaceInfo info) {
 
         Place withDistance(int meters) {
             return new Place(id, category, name, roadAddress, lotAddress, phone, latitude, longitude, region1,
-                    region2, partner, meters);
+                    region2, partner, meters, info);
+        }
+
+        Place withInfo(PlaceInfo value) {
+            return new Place(id, category, name, roadAddress, lotAddress, phone, latitude, longitude, region1,
+                    region2, partner, distanceMeters, value);
+        }
+    }
+
+    /**
+     * 운영 정보 필터. 켜면 운영 정보가 있는 업체만 남는다.
+     *
+     * @param openNow 지금(한국 시간) 영업 중
+     * @param nightCare 야간 진료(24시간 포함)
+     */
+    record InfoFilter(Boolean openNow, Boolean open24Hours, Boolean nightCare, Boolean emergency) {
+
+        static final InfoFilter NONE = new InfoFilter(null, null, null, null);
+
+        boolean isSet(Boolean value) {
+            return Boolean.TRUE.equals(value);
+        }
+
+        boolean any() {
+            return isSet(openNow) || isSet(open24Hours) || isSet(nightCare) || isSet(emergency);
         }
     }
 

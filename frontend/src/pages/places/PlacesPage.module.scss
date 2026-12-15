@@ -240,6 +240,102 @@
   box-shadow: 0 0 0 6px rgb(47 111 237 / 25%);
 }
 
+.infoFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: -0.3rem 0.9rem;
+
+  button {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 999px;
+    background: colors.$color-surface;
+    color: colors.$color-text-primary;
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      border-color: colors.$color-accent;
+      background: colors.$color-accent-soft;
+      color: colors.$color-accent;
+      font-weight: 650;
+    }
+  }
+}
+
+.infoLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-block-start: 0.2rem;
+}
+
+.badge {
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem !important;
+  font-weight: 650;
+
+  &[data-tone="open"] { background: #e3f4ea; color: #1f6b45 !important; }
+  &[data-tone="closed"] { background: #efebf3; color: colors.$color-text-secondary !important; }
+  &[data-tone="accent"] { background: colors.$color-accent-soft; color: colors.$color-accent !important; }
+  &[data-tone="alert"] { background: #fbe7ec; color: colors.$color-error !important; }
+}
+
+.today {
+  font-size: 0.8rem !important;
+}
+
+.noInfo {
+  color: colors.$color-text-secondary;
+}
+
+.infoDetails, .infoMissing {
+  margin: 0 0.9rem 0.8rem;
+  padding-block-start: 0.6rem;
+  border-block-start: 1px dashed colors.$color-lavender-glow;
+  font-size: 0.83rem;
+}
+
+.infoMissing {
+  color: colors.$color-text-secondary;
+}
+
+.week {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 1.6rem 1fr;
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.35rem;
+  }
+
+  div[data-today] {
+    background: #fff;
+    font-weight: 650;
+  }
+
+  dt { color: colors.$color-text-secondary; }
+  dd { margin: 0; }
+}
+
+.infoNote {
+  margin: 0.5rem 0 0;
+  white-space: pre-line;
+}
+
+.verified {
+  margin: 0.5rem 0 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.75rem;
+}
+
 .viewToggle {
   display: none;
   margin-block-end: 0.75rem;

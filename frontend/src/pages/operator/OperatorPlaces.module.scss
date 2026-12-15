@@ -1,0 +1,241 @@
+// 운영자 콘솔(OperatorPage.module.scss)의 색 변수(--ink, --muted, --line, --teal)를 그대로 쓴다.
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 1rem 1rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+
+  svg {
+    flex: none;
+    color: var(--muted);
+  }
+
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0.4rem 0;
+    border: 0;
+    font: inherit;
+    outline: none;
+  }
+
+  button {
+    padding: 0.45rem 0.85rem;
+    border: 0;
+    border-radius: 0.35rem;
+    background: var(--teal);
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    border-color: var(--teal);
+  }
+}
+
+.error {
+  margin: 1rem 1.15rem 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.4rem;
+  background: #fbe8eb;
+  color: #9c263a;
+}
+
+.form {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.15rem;
+
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-block-end: 0.5rem;
+    font-weight: 700;
+  }
+
+  input[type="time"], input[type="date"], textarea {
+    padding: 0.45rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+  }
+
+  input[type="checkbox"] {
+    inline-size: 1rem;
+    block-size: 1rem;
+    accent-color: var(--teal);
+  }
+}
+
+.current {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+}
+
+.help {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.copyButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-end: 0.6rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 0.35rem;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+}
+
+.dayRows {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.dayRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  min-block-size: 3.1rem;
+  padding: 0.45rem 0.75rem;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+
+  &[data-weekend] {
+    background: #f7fafc;
+  }
+
+  &[data-closed] {
+    color: var(--muted);
+  }
+}
+
+.dayToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  inline-size: 3rem;
+  font-weight: 700;
+}
+
+.range {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.breakToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.closedText {
+  font-size: 0.85rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+
+  textarea {
+    resize: vertical;
+  }
+
+  input {
+    justify-self: start;
+  }
+
+  small {
+    color: var(--muted);
+    font-weight: 400;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-block-size: 2.5rem;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .save {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+
+  .danger {
+    border-color: #ce8690;
+    color: #9c263a;
+  }
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: #9c263a;
+  font-size: 0.9rem;
+}

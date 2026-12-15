@@ -125,3 +125,7 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 - 화면은 마지막으로 본 지도 위치를 브라우저에 기억한다. 위치 권한은 https나 localhost에서만 동작한다.
 - 지도: 카카오맵 JavaScript 키를 `frontend/.env.local`의 `VITE_KAKAO_JS_KEY`에 둔다. 없으면 목록 검색만 보인다.
 - 업체 가입이 승인되고 `businesses.place_id`가 연결되면 "펫생 인증"으로 표시한다.
+- 운영 정보: 공공데이터에 없는 운영시간·24시간·야간·응급 진료는 운영자가 `/operator/places`에서 확인해 넣는다
+  (`place_details`, 요일별 `place_hours`). 출처(운영자 확인/업체 직접 입력)와 확인일을 같이 저장해 화면에 보여 준다.
+  "지금 영업 중"은 한국 시간으로 계산하고, 자정을 넘기는 영업(18:00~02:00)과 휴게시간을 반영한다. 공휴일은 반영하지 않는다.
+  찾기 화면에서 `openNow`, `open24Hours`, `nightCare`, `emergency` 필터로 거를 수 있다.

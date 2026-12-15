@@ -3,8 +3,9 @@ import { Link } from 'react-router'
 import { Circle, CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
 import { BadgeCheck, List, LocateFixed, MapPinned, Navigation, PawPrint, Phone, RotateCw, Search, X } from 'lucide-react'
 import {
-  type Bounds, type Nearby, type Place, type PlaceCategory, type PlaceQuery, type Province,
-  formatDistance, getRegions, placeCategories, searchPlaces,
+  type Bounds, type InfoFilters, type Nearby, type Place, type PlaceCategory, type PlaceQuery, type Province,
+  dayNames, formatDistance, formatHours, formatVerifiedOn, getRegions, infoFilterLabels, infoSourceLabels,
+  koreanToday, noInfoFilters, placeCategories, searchPlaces, todayHours,
 } from '../../api/places'
 import { kakaoMapConfigured, useKakaoMap } from '../../lib/kakaoMap'
 import Select from '../../components/Select'
@@ -51,13 +52,60 @@ function boundsOf(target: kakao.maps.Map): Bounds {
   }
 }
 
-function queryOf(mode: Mode, map: kakao.maps.Map | null): PlaceQuery | null {
+function queryOf(mode: Mode, map: kakao.maps.Map | null, filters: InfoFilters): PlaceQuery | null {
   switch (mode.kind) {
-    case 'map': return map ? { bounds: boundsOf(map) } : null
-    case 'keyword': return { keyword: mode.keyword }
-    case 'region': return { region1: mode.region1, region2: mode.region2 || undefined }
-    case 'nearby': return { near: { lat: mode.lat, lng: mode.lng, radius: mode.radius } }
+    case 'map': return map ? { bounds: boundsOf(map), filters } : null
+    case 'keyword': return { keyword: mode.keyword, filters }
+    case 'region': return { region1: mode.region1, region2: mode.region2 || undefined, filters }
+    case 'nearby': return { near: { lat: mode.lat, lng: mode.lng, radius: mode.radius }, filters }
   }
+}
+
+/** 운영 정보 배지: 영업 중/종료, 24시간, 야간, 응급 */
+function InfoBadges({ place }: { place: Place }) {
+  const info = place.info
+  if (!info) return <small className={styles.noInfo}>운영 정보 미확인</small>
+  return (
+    <span className={styles.infoLine}>
+      <span className={styles.badge} data-tone={info.openNow ? 'open' : 'closed'}>
+        {info.openNow ? '영업 중' : '영업 종료'}
+      </span>
+      {info.open24Hours && <span className={styles.badge} data-tone="accent">24시간</span>}
+      {info.nightCare && !info.open24Hours && <span className={styles.badge} data-tone="accent">야간 진료</span>}
+      {info.emergency && <span className={styles.badge} data-tone="alert">응급 진료</span>}
+      <span className={styles.today}>{todayHours(info)}</span>
+    </span>
+  )
+}
+
+/** 고른 업체의 요일별 운영시간, 메모, 출처·확인일 */
+function InfoDetails({ place }: { place: Place }) {
+  const info = place.info
+  if (!info) {
+    return <p className={styles.infoMissing}>아직 운영시간을 확인하지 못했어요. 방문 전에 전화로 확인해 주세요.</p>
+  }
+  const today = koreanToday()
+  return (
+    <div className={styles.infoDetails}>
+      {!info.open24Hours && (
+        <dl className={styles.week}>
+          {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+            const hours = info.hours.find((item) => item.day === day)
+            return (
+              <div key={day} data-today={day === today || undefined}>
+                <dt>{dayNames[day]}</dt>
+                <dd>{hours ? formatHours(hours) : '휴무'}</dd>
+              </div>
+            )
+          })}
+        </dl>
+      )}
+      {info.note && <p className={styles.infoNote}>{info.note}</p>}
+      <p className={styles.verified}>
+        {infoSourceLabels[info.source]} · {formatVerifiedOn(info.verifiedOn)} 기준 · 공휴일 운영은 병원에 확인해 주세요
+      </p>
+    </div>
+  )
 }
 
 function headingOf(mode: Mode, mapAvailable: boolean) {
@@ -87,6 +135,7 @@ export function Component() {
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState('')
   const [mapMoved, setMapMoved] = useState(false)
+  const [filters, setFilters] = useState<InfoFilters>(noInfoFilters)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [view, setView] = useState<'list' | 'map'>('list')
   const [map, setMap] = useState<kakao.maps.Map | null>(null)
@@ -134,11 +183,12 @@ export function Component() {
   }, [])
 
   /** 찾는 방법을 바꾸고 결과를 불러온 뒤, 지도를 결과에 맞춘다. */
-  async function run(next: Mode, kind: PlaceCategory = category, target: kakao.maps.Map | null = map) {
+  async function run(next: Mode, kind: PlaceCategory = category, target: kakao.maps.Map | null = map,
+    nextFilters: InfoFilters = filters) {
     setMode(next)
     setMapMoved(false)
     setSelectedId(null)
-    const query = queryOf(next, target)
+    const query = queryOf(next, target, nextFilters)
     if (!query) {
       setResults([])
       return
@@ -174,8 +224,8 @@ export function Component() {
       return
     }
     window.clearTimeout(idleTimer.current)
-    idleTimer.current = window.setTimeout(() => void load({ bounds: boundsOf(target) }, category), 250)
-  }, [mode.kind, load, category])
+    idleTimer.current = window.setTimeout(() => void load({ bounds: boundsOf(target), filters }, category), 250)
+  }, [mode.kind, load, category, filters])
 
   function mapCreated(created: kakao.maps.Map) {
     if (map) return
@@ -198,6 +248,13 @@ export function Component() {
   function changeCategory(next: PlaceCategory) {
     setCategory(next)
     void run(mode, next)
+  }
+
+  function toggleFilter(key: keyof InfoFilters) {
+    const next = { ...filters, [key]: !filters[key] }
+    setFilters(next)
+    if (mode.kind === 'map' && !map) return
+    void run(mode, category, map, next)
   }
 
   function chooseProvince(region1: string) {
@@ -260,6 +317,7 @@ export function Component() {
   const located = results.filter((place) => place.latitude !== null && place.longitude !== null)
   const categoryLabel = placeCategories.find((item) => item.id === category)?.label ?? ''
   const province = mode.kind === 'region' ? regions.find((item) => item.name === mode.region1) : undefined
+  const filtering = Object.values(filters).some(Boolean)
   const empty = status === 'idle' && results.length === 0
   const emptyMessage = mode.kind === 'map'
     ? (mapAvailable ? '이 지역에는 등록된 업체가 없어요.' : '이름·주소로 검색하거나, 지역을 고르거나, 내 주변에서 찾아보세요.')
@@ -332,6 +390,12 @@ export function Component() {
       </div>
       {locationError && <p className={styles.locationError} role="alert">{locationError}</p>}
 
+      <div className={styles.infoFilters} role="group" aria-label="운영 정보로 거르기">
+        {infoFilterLabels.map(([key, text]) => (
+          <button key={key} type="button" aria-pressed={filters[key]} onClick={() => toggleFilter(key)}>{text}</button>
+        ))}
+      </div>
+
       {mapAvailable && (
         <div className={styles.viewToggle} role="group" aria-label="보기 방식">
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
@@ -356,7 +420,8 @@ export function Component() {
             {status === 'loading' && '불러오는 중이에요.'}
             {status === 'error' && '업체를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
             {status === 'idle' && truncated && truncatedMessage}
-            {empty && emptyMessage}
+            {empty && (filtering ? '조건에 맞는 업체가 없어요. 운영 정보가 확인된 업체만 걸러져요.' : emptyMessage)}
+            {!empty && status === 'idle' && filtering && ' 운영 정보가 확인된 업체만 보여요.'}
           </p>
           <ul className={styles.list}>
             {results.map((place) => (
@@ -368,8 +433,10 @@ export function Component() {
                     {place.distanceMeters !== null && <span className={styles.distance}>{formatDistance(place.distanceMeters)}</span>}
                   </strong>
                   <span>{place.roadAddress ?? place.lotAddress ?? '주소 정보 없음'}</span>
+                  <InfoBadges place={place} />
                   {place.latitude === null && <small>지도 위치 정보가 없어요</small>}
                 </button>
+                {place.id === selectedId && <InfoDetails place={place} />}
                 {place.phone && (
                   <a className={styles.phone} href={`tel:${place.phone}`} aria-label={`${place.name}에 전화하기`}>
                     <Phone size={15} aria-hidden="true" /> {place.phone}
@@ -407,6 +474,7 @@ export function Component() {
                       <strong>{selected.name}</strong>
                       <span>{selected.roadAddress ?? selected.lotAddress}</span>
                       {selected.distanceMeters !== null && <span>내 위치에서 {formatDistance(selected.distanceMeters)}</span>}
+                      {selected.info && <span>{selected.info.openNow ? '영업 중' : '영업 종료'} · {todayHours(selected.info)}</span>}
                       {selected.phone && <a href={`tel:${selected.phone}`}>{selected.phone}</a>}
                     </div>
                   </CustomOverlayMap>

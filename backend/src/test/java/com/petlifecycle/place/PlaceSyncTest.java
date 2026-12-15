@@ -51,16 +51,16 @@ class PlaceSyncTest {
         assertFalse(seoul.partner());
 
         // 좌표가 없는 병원은 지도 범위 검색에는 안 나오지만 이름으로는 찾을 수 있다
-        var noCoordinates = places.search("hospital", null, null, null, null, "현대", null, null, null, null, null).places();
+        var noCoordinates = places.search("hospital", null, null, null, null, "현대", null, null, null, null, null, PlaceController.InfoFilter.NONE).places();
         assertEquals(1, noCoordinates.size());
         assertNull(noCoordinates.getFirst().latitude());
 
         // 지역으로 찾기와 지역 메뉴
         var gangnamDistrict = places.search("hospital", null, null, null, null, null, "서울특별시", "강남구",
-                null, null, null).places();
+                null, null, null, PlaceController.InfoFilter.NONE).places();
         assertEquals(List.of("굿모닝 동물병원"), gangnamDistrict.stream().map(PlaceController.Place::name).toList());
         assertEquals(2, places.search("hospital", null, null, null, null, null, "서울특별시", null,
-                null, null, null).places().size());
+                null, null, null, PlaceController.InfoFilter.NONE).places().size());
         var regions = places.regions("hospital");
         assertEquals(List.of("서울특별시", "경기도"), regions.stream().map(PlaceController.Province::name).toList());
         assertEquals(List.of(new PlaceController.District("강남구", 1), new PlaceController.District("마포구", 1)),
@@ -69,11 +69,11 @@ class PlaceSyncTest {
         assertEquals(List.of(new PlaceController.District("파주시", 1)), regions.get(1).districts());
 
         // 내 주변: 학동로 413에서 약 330m 떨어진 곳 기준, 1km 안에는 있고 200m 안에는 없다
-        var nearby = places.search("hospital", null, null, null, null, null, null, null, 37.5182, 127.0414, 1000)
+        var nearby = places.search("hospital", null, null, null, null, null, null, null, 37.5182, 127.0414, 1000, PlaceController.InfoFilter.NONE)
                 .places();
         assertEquals(1, nearby.size());
         assertTrue(Math.abs(nearby.getFirst().distanceMeters() - 330) < 15, "거리 " + nearby.getFirst().distanceMeters());
-        assertTrue(places.search("hospital", null, null, null, null, null, null, null, 37.5182, 127.0414, 200)
+        assertTrue(places.search("hospital", null, null, null, null, null, null, null, 37.5182, 127.0414, 200, PlaceController.InfoFilter.NONE)
                 .places().isEmpty());
 
         // 같은 관리번호는 새로 넣지 않고 고친다. 폐업하면 검색에서 빠진다.
@@ -115,17 +115,17 @@ class PlaceSyncTest {
     @Test
     void rejectsUnknownCategoriesAndUnboundedSearches() {
         assertThrows(ResponseStatusException.class, () -> places.search("hospital", null, null, null, null, null,
-                null, null, 37.5, 127.0, 50_000));
+                null, null, 37.5, 127.0, 50_000, PlaceController.InfoFilter.NONE));
         assertThrows(ResponseStatusException.class, () -> places.search("hospital", null, null, null, null, null,
-                null, "강남구", null, null, null));
-        assertThrows(ResponseStatusException.class, () -> places.search("pharmacy", null, null, null, null, "a", null, null, null, null, null));
+                null, "강남구", null, null, null, PlaceController.InfoFilter.NONE));
+        assertThrows(ResponseStatusException.class, () -> places.search("pharmacy", null, null, null, null, "a", null, null, null, null, null, PlaceController.InfoFilter.NONE));
         var error = assertThrows(ResponseStatusException.class,
-                () -> places.search("hospital", null, null, null, null, " ", null, null, null, null, null));
+                () -> places.search("hospital", null, null, null, null, " ", null, null, null, null, null, PlaceController.InfoFilter.NONE));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
 
     private PlaceController.PlaceResults search(double[] bounds, String keyword) {
-        return places.search("hospital", bounds[0], bounds[1], bounds[2], bounds[3], keyword, null, null, null, null, null);
+        return places.search("hospital", bounds[0], bounds[1], bounds[2], bounds[3], keyword, null, null, null, null, null, PlaceController.InfoFilter.NONE);
     }
 
     private static String smallPage(int total, String... numbers) {

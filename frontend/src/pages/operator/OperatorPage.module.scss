@@ -45,6 +45,26 @@
   }
 }
 
+.sidebar nav {
+  display: grid;
+  gap: 0.35rem;
+
+  a {
+    background: transparent;
+    color: #c6d7e3;
+  }
+
+  a:hover {
+    background: #19384a;
+  }
+
+  a[aria-current="page"] {
+    background: #19384a;
+    color: #e8fbf8;
+    font-weight: 650;
+  }
+}
+
 .brand {
   display: flex;
   gap: 0.6rem;
