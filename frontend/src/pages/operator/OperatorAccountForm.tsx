@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Check, Copy, RefreshCw } from 'lucide-react'
 import {
   type OperatorAccount, type OperatorPermission, type OperatorProfile, emptyProfile, formatPhone,
   operatorPermissions, temporaryPassword,
@@ -51,6 +51,24 @@ export default function OperatorAccountForm({ account, saving, error, onSubmit, 
   const [permissions, setPermissions] = useState<OperatorPermission[]>(account?.permissions ?? [])
   const [active, setActive] = useState(account?.active ?? true)
   const [password, setPassword] = useState(() => temporaryPassword())
+  const [copied, setCopied] = useState<'done' | 'failed' | null>(null)
+  const passwordInput = useRef<HTMLInputElement>(null)
+  const copiedTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
+
+  /** 임시 비밀번호를 클립보드에 담는다. 못 담으면 칸을 전체 선택해서 ⌘C로 복사할 수 있게 한다. */
+  async function copyPassword() {
+    window.clearTimeout(copiedTimer.current)
+    try {
+      await navigator.clipboard.writeText(password)
+      setCopied('done')
+    } catch {
+      passwordInput.current?.select()
+      setCopied('failed')
+    }
+    copiedTimer.current = window.setTimeout(() => setCopied(null), 2000)
+  }
 
   function edit(change: Partial<OperatorProfile>) {
     setProfile((previous) => ({ ...previous, ...change }))
@@ -127,11 +145,23 @@ export default function OperatorAccountForm({ account, saving, error, onSubmit, 
       </fieldset>
 
       {creating && (
-        <Field label="임시 비밀번호" hint="운영자에게 전달하면 처음 로그인할 때 자기 비밀번호로 바꾸게 돼요.">
+        <Field label="임시 비밀번호" hint={copied === 'failed'
+          ? '자동으로 복사하지 못했어요. 선택된 글자를 ⌘C(Ctrl+C)로 복사해 주세요.'
+          : '운영자에게 전달하면 처음 로그인할 때 자기 비밀번호로 바꾸게 돼요.'}>
           <span className={styles.passwordRow}>
-            <input value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10}
-              maxLength={128} spellCheck={false} autoComplete="off" />
-            <button type="button" onClick={() => setPassword(temporaryPassword())}>
+            <input ref={passwordInput} value={password} onChange={(event) => {
+              setPassword(event.target.value)
+              setCopied(null)
+            }} required minLength={10} maxLength={128} spellCheck={false} autoComplete="off" />
+            <button type="button" onClick={() => void copyPassword()} aria-live="polite">
+              {copied === 'done'
+                ? <><Check size={14} aria-hidden="true" /> 복사했어요</>
+                : <><Copy size={14} aria-hidden="true" /> 복사</>}
+            </button>
+            <button type="button" onClick={() => {
+              setPassword(temporaryPassword())
+              setCopied(null)
+            }}>
               <RefreshCw size={14} aria-hidden="true" /> 새로 만들기
             </button>
           </span>
