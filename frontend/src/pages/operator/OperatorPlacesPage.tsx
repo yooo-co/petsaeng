@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import {
   type OperatorPlacePage, type OperatorPlaceDetail, type OperatorPlaceQuery, type PlaceInfoInput,
-  OperatorRequestError, deletePlaceInfo, getOperatorPlace, initials, savePlaceInfo, searchOperatorPlaces,
+  deletePlaceInfo, getOperatorPlace, initials, savePlaceInfo, searchOperatorPlaces,
 } from '../../api/operatorPlaces'
+import { ApiError } from '../../api/http'
 import { type Province, formatVerifiedOn, getRegions } from '../../api/places'
 import Select from '../../components/Select'
 import OperatorLayout from './OperatorLayout'
@@ -51,10 +52,10 @@ export function Component() {
       setListState('ready')
     }).catch((failure) => {
       if (controller.signal.aborted) return
-      if (failure instanceof OperatorRequestError && failure.status === 401) {
+      if (failure instanceof ApiError && failure.status === 401) {
         navigate('/operator/login', { replace: true })
       } else {
-        setListState(failure instanceof OperatorRequestError && failure.status === 403 ? 'denied' : 'error')
+        setListState(failure instanceof ApiError && failure.status === 403 ? 'denied' : 'error')
       }
     })
     return () => controller.abort()
@@ -240,5 +241,3 @@ export function Component() {
     </OperatorLayout>
   )
 }
-
-export default Component

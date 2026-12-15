@@ -1,7 +1,7 @@
 import { requestIdentityVerification } from '@portone/browser-sdk/v2'
 import { apiFetch } from './http'
 
-export type VerifiedProfile = {
+type VerifiedProfile = {
   name: string | null
   birthDate: string | null
   phoneNumber: string | null

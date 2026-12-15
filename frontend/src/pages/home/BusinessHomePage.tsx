@@ -4,7 +4,7 @@ import { Store } from 'lucide-react'
 import { getBusinessApplications, logout } from '../../api/businessApplications'
 import type { BusinessApplication } from '../../api/businessApplications'
 import { businessHome } from '../../api/session'
-import styles from './GuardianHomePage.module.scss'
+import styles from './BusinessHomePage.module.scss'
 
 export default function BusinessHomePage() {
   const navigate = useNavigate()

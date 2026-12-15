@@ -13,7 +13,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -156,14 +155,6 @@ class PlaceController {
                 .map(entry -> new Province(entry.getKey(), counts.get(entry.getKey()), entry.getValue().stream()
                         .sorted(Comparator.comparing(District::name, Regions.BY_NAME)).toList()))
                 .toList();
-    }
-
-    @GetMapping("/api/places/{id}")
-    Place place(@PathVariable UUID id) {
-        var place = database.query("SELECT " + COLUMNS + " FROM places p WHERE p.id = ?", PLACE, id)
-                .stream().findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return place.withInfo(infos.find(id));
     }
 
     /** 운영 정보를 붙이고, "지금 영업 중" 필터가 있으면 거른다. */

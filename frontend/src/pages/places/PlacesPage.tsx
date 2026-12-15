@@ -497,5 +497,3 @@ export function Component() {
     </main>
   )
 }
-
-export default Component

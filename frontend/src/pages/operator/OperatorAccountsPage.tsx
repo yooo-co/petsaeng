@@ -313,5 +313,3 @@ export function Component() {
     </OperatorLayout>
   )
 }
-
-export default Component

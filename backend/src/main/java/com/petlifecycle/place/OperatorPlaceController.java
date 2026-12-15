@@ -3,15 +3,12 @@ package com.petlifecycle.place;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,7 +27,7 @@ import com.petlifecycle.security.OperatorPrincipal;
  */
 @RestController
 @RequestMapping("/api/operator/places")
-class OperatorPlaceController {
+public class OperatorPlaceController {
 
     static final int PAGE_SIZE = 50;
 
@@ -145,14 +142,6 @@ class OperatorPlaceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id) {
         if (!infos.delete(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-    }
-
-    /** 입력값 오류는 이유를 화면에 보여 줄 수 있게 메시지와 함께 돌려준다. */
-    @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<Map<String, String>> error(ResponseStatusException exception) {
-        var reason = exception.getStatusCode() == HttpStatus.BAD_REQUEST && exception.getReason() != null
-                ? exception.getReason() : "";
-        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", reason));
     }
 
     private static String address(String road, String lot) {

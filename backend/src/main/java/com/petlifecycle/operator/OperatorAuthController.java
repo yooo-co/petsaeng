@@ -24,7 +24,6 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -72,7 +71,7 @@ class OperatorAuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }
         var operator = (OperatorPrincipal) result.getPrincipal();
-        signIn(result, request, response, true);
+        signIn(result, request, response);
         database.update("UPDATE operators SET last_login_at = ? WHERE id = ?", Timestamp.from(Instant.now()),
                 operator.id());
         return OperatorMe.of(operator);
@@ -102,17 +101,15 @@ class OperatorAuthController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         fresh.eraseCredentials();
         signIn(UsernamePasswordAuthenticationToken.authenticated(fresh, null, fresh.getAuthorities()), request,
-                response, true);
+                response);
         return OperatorMe.of(fresh);
     }
 
-    private void signIn(Authentication result, HttpServletRequest request, HttpServletResponse response,
-            boolean newSession) {
-        if (newSession) {
-            var previous = request.getSession(false);
-            if (previous != null) previous.invalidate();
-            request.getSession(true);
-        }
+    /** 기존 세션을 버리고 새 세션에 로그인 정보를 저장한다(세션 고정 공격 방지). */
+    private void signIn(Authentication result, HttpServletRequest request, HttpServletResponse response) {
+        var previous = request.getSession(false);
+        if (previous != null) previous.invalidate();
+        request.getSession(true);
         var context = holder.createEmptyContext();
         context.setAuthentication(result);
         holder.setContext(context);

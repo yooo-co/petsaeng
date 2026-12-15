@@ -8,8 +8,13 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 운영자 API의 입력 오류는 이유를 화면에 보여 줄 수 있게 {"message": "..."}로 돌려준다. */
-@RestControllerAdvice(basePackageClasses = OperatorErrors.class)
+import com.petlifecycle.place.OperatorPlaceController;
+
+/**
+ * 운영자 API의 입력·권한 오류는 이유를 화면에 보여 줄 수 있게 {"message": "..."}로 돌려준다.
+ * 운영자 계정(operator 패키지)과 업체 운영 정보(OperatorPlaceController)에 적용한다.
+ */
+@RestControllerAdvice(basePackageClasses = OperatorErrors.class, assignableTypes = OperatorPlaceController.class)
 class OperatorErrors {
 
     @ExceptionHandler(ResponseStatusException.class)

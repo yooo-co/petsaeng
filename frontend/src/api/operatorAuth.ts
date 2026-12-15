@@ -1,4 +1,4 @@
-import { apiFetch } from './http'
+import { ApiError, apiError, apiFetch } from './http'
 
 export type OperatorPermission = 'business_review' | 'place_info' | 'operator_admin'
 
@@ -67,32 +67,13 @@ export type OperatorAccount = {
   }
 }
 
-/** 서버가 {"message": "..."}로 알려 준 이유를 그대로 화면에 보여 준다. */
-export class OperatorApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-async function failure(response: Response, fallback: string) {
-  let message = fallback
-  try {
-    const body = await response.json()
-    if (typeof body?.message === 'string' && body.message) message = body.message
-  } catch { /* 본문이 없으면 기본 문구 */ }
-  return new OperatorApiError(response.status, message)
-}
-
 async function send<T>(path: string, method: string, body: unknown, fallback: string): Promise<T> {
   const response = await apiFetch(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  if (!response.ok) throw await failure(response, fallback)
+  if (!response.ok) throw await apiError(response, fallback)
   return response.json()
 }
 
@@ -102,8 +83,8 @@ export async function operatorLogin(loginId: string, password: string): Promise<
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ loginId, password }),
   })
-  if (response.status === 401) throw new OperatorApiError(401, '아이디나 비밀번호가 맞지 않아요.')
-  if (!response.ok) throw await failure(response, '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.')
+  if (response.status === 401) throw new ApiError(401, '아이디나 비밀번호가 맞지 않아요.')
+  if (!response.ok) throw await apiError(response, '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.')
   return response.json()
 }
 
@@ -111,7 +92,7 @@ export async function operatorLogin(loginId: string, password: string): Promise<
 export async function getOperatorMe(signal: AbortSignal): Promise<OperatorMe | null> {
   const response = await apiFetch('/api/operator/me', { signal, cache: 'no-store' })
   if (response.status === 401 || response.status === 403) return null
-  if (!response.ok) throw await failure(response, '운영자 정보를 불러오지 못했어요.')
+  if (!response.ok) throw await apiError(response, '운영자 정보를 불러오지 못했어요.')
   return response.json()
 }
 
@@ -122,7 +103,7 @@ export function changeOperatorPassword(currentPassword: string, newPassword: str
 
 export async function getOperatorAccounts(signal: AbortSignal): Promise<OperatorAccount[]> {
   const response = await apiFetch('/api/operator/accounts', { signal, cache: 'no-store' })
-  if (!response.ok) throw await failure(response, '운영자 목록을 불러오지 못했어요.')
+  if (!response.ok) throw await apiError(response, '운영자 목록을 불러오지 못했어요.')
   return response.json()
 }
 
@@ -140,7 +121,7 @@ export function updateOperatorAccount(id: string, change: {
 
 export async function deleteOperatorAccount(id: string) {
   const response = await apiFetch(`/api/operator/accounts/${id}`, { method: 'DELETE' })
-  if (!response.ok) throw await failure(response, '삭제하지 못했어요.')
+  if (!response.ok) throw await apiError(response, '삭제하지 못했어요.')
 }
 
 export function resetOperatorPassword(id: string, temporaryPassword: string) {

@@ -3,7 +3,7 @@ import * as RadixSelect from '@radix-ui/react-select'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import styles from './Select.module.scss'
 
-export type SelectOption = { value: string; label: string; hint?: string }
+type SelectOption = { value: string; label: string; hint?: string }
 
 type Props = {
   options: SelectOption[]

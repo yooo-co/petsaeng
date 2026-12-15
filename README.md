@@ -2,7 +2,7 @@
 
 반려동물 생애주기 통합 플랫폼. 국가동물등록번호를 기준으로 반려동물의 기록을 보호자가 바뀌어도 이어지게 관리한다.
 
-React·TypeScript 프런트엔드와 Java 21·Spring Boot 백엔드를 위한 개발환경이다.
+React·TypeScript 프런트엔드와 Java 21·Spring Boot 백엔드로 만든다.
 
 ## 로컬 실행
 
@@ -19,8 +19,23 @@ npm ci
 npm run dev
 ```
 
-브라우저에서 [http://localhost:5173](http://localhost:5173)을 열면 API 연결 상태가 표시된다.
-Vite는 개발 중 `/api` 요청을 포트 8080의 Spring Boot에 전달한다.
+브라우저에서 [http://localhost:5173](http://localhost:5173)을 열면 회원 로그인 화면이 뜬다. 운영자 콘솔은 `/operator/login`이다.
+Vite는 개발 중 `/api` 요청을 포트 8080의 Spring Boot에 전달한다. 서버 상태는 `GET /api/health`로 확인한다.
+
+## 환경 변수
+
+백엔드는 실행 환경 변수나 프로젝트 맨 위 `.env.nts.properties`(Git에 올리지 않음)에서 읽는다.
+프런트엔드 키는 `frontend/.env.local`(Git에 올리지 않음, 예시는 `frontend/.env.example`)에 둔다.
+
+| 변수 | 쓰는 곳 |
+| --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL 접속(로컬 기본값은 `compose.yaml`과 같다) |
+| `SUPER_ADMIN_LOGIN`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | 최고 관리자 계정을 처음 한 번 만든다 |
+| `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입 본인확인 |
+| `NTS_SERVICE_KEY` | 업체 가입 사업자등록 확인(국세청) |
+| `ANIMAL_REGISTRY_SERVICE_KEY` | 반려동물 등록번호 조회 |
+| `PUBLIC_DATA_SERVICE_KEY` | 동물병원 목록 동기화(없으면 위 키를 쓴다) |
+| `VITE_KAKAO_JS_KEY` | 업체 찾기 지도(프런트엔드) |
 
 ## 빌드 확인
 
@@ -39,43 +54,50 @@ Compose는 로컬 전용 PostgreSQL을 포트 5432에 띄운다. 접속 설정�
 
 ```
 backend/src/main/java/com/petlifecycle/
-├── security/   Spring Security 설정, 로그인 회원(MemberPrincipal), CSRF 토큰 발급
-├── member/     로그인, 회원가입, 포트원 본인확인, /api/me
+├── security/   Spring Security 설정, 회원·운영자 로그인 정보, 운영자 권한, CSRF 토큰 발급
+├── member/     회원 로그인, 회원가입, 포트원 본인확인, /api/me
+├── operator/   운영자 로그인·비밀번호 변경, 운영자 계정 관리, 최고 관리자 생성
 ├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사
+├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급)
 ├── pet/        반려동물 등록·수첩·가족 공유·프로필 사진
-└── common/     헬스 체크, 공용 유틸
-backend/src/main/resources/db/migration/   Flyway 마이그레이션(V1__initial_schema.sql …)
-frontend/src/api/http.ts                   CSRF 토큰을 붙이는 공용 apiFetch
+└── common/     헬스 체크, 정기 작업 설정, 공용 유틸
+backend/src/main/resources/db/migration/   Flyway 마이그레이션(DB 공통)
+backend/src/main/resources/db/vendor/      DB마다 문법이 다른 마이그레이션(postgresql, 테스트용 h2)
+
+frontend/src/
+├── api/          서버 호출. http.ts의 apiFetch가 CSRF 토큰을 붙이고, ApiError가 서버의 오류 문구를 전한다
+├── components/   공용 Modal(기본 dialog + Motion), Select(Radix UI)
+├── lib/          카카오맵 불러오기
+└── pages/        login(회원 로그인·가입), home(수첩·업체 홈), places(업체 찾기), operator(운영자 콘솔)
 ```
 
 ### 인증과 보안
 
 - Spring Security가 세션 기반으로 인증한다. 회원은 `POST /api/login`(이메일), 운영자는 `POST /api/operator/login`(아이디)으로 로그인하고, 성공하면 기존 세션을 버리고 새 세션을 만든다.
-- `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`, `/api/businesses/**` 외의 `/api/**`는 로그인이 필요하다(없으면 401).
+- 로그인 없이 쓰는 API: `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`,
+  `/api/businesses/**`, `/api/operator/login`, 업체 찾기 조회(`GET /api/places`, `GET /api/places/regions`). 나머지는 로그인이 필요하다(없으면 401).
 - `/api/operator/**`는 운영자만, 그 외 `/api/**`는 회원만 쓸 수 있다(아니면 403). 운영자 메뉴는 권한별로 다시 나뉜다(아래 업체 등록 심사 참고).
 - 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 토큰은 세션에 저장되고, 프런트엔드의 `apiFetch`가 `GET /api/csrf`에서 받아 `X-CSRF-TOKEN` 헤더로 보낸다. 로그인·로그아웃으로 세션이 바뀌어 토큰이 거절되면(응답 헤더 `X-CSRF-Rejected`) 새 토큰으로 한 번 다시 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
 
 ### 데이터베이스 마이그레이션
 
-스키마는 Flyway가 관리한다. 스키마를 바꿀 때는 기존 파일을 고치지 말고 `db/migration`에 `V2__설명.sql`처럼 새 파일을 추가한다.
+스키마는 Flyway가 관리한다. 스키마를 바꿀 때는 이미 적용된 파일을 고치거나 지우지 말고 다음 번호로 새 파일을 추가한다.
+DB마다 문법이 다른 변경은 `db/vendor/postgresql`과 `db/vendor/h2`에 같은 번호로 하나씩 둔다.
 Flyway 도입 전부터 쓰던 로컬 DB는 처음 실행할 때 자동으로 기준을 잡고 V1을 적용한다. V1은 `IF NOT EXISTS`로 작성되어 기존 데이터에 영향이 없다.
 
-## 개발 범위
+## 개발 범위(V1.0)
 
-첫 구현은 회원 인증, 반려견 등록·권한 검증, 디지털 신분증 순으로 진행한다.
-가상 기록 타임라인과 기록 기반 AI 질의응답은 포트폴리오 데모 범위다.
-실제 동물등록 API 및 AI 인증키는 연동 시 백엔드 환경 변수로 설정한다.
+회원 인증, 반려동물 등록·수첩·가족 공유, 업체 가입·심사, 업체 찾기(동물병원)와 운영 정보, 운영자 콘솔까지 만들었다.
+데모 모드, 디지털 신분증, 기록 타임라인, 기록 기반 AI 질의응답, 리뷰는 이어서 만든다.
 
 ## KG이니시스 본인확인 테스트
 
 포트원 관리자 콘솔에서 만든 KG이니시스 통합인증 테스트 채널을 사용한다.
-IntelliJ의 백엔드 `bootRun` 실행 구성에서 환경 변수 세 개를 설정한 뒤 백엔드를 다시 실행한다.
+`PORTONE_*` 환경 변수 세 개(위 표)를 설정한 뒤 백엔드를 다시 실행한다.
 
-| 환경 변수 | 값 |
-| --- | --- |
-| `PORTONE_STORE_ID` | 포트원 Store ID |
-| `PORTONE_CHANNEL_KEY` | KG이니시스 통합인증 테스트 채널의 전체 채널 키 |
-| `PORTONE_API_SECRET` | 포트원 V2 API Secret |
+- `PORTONE_STORE_ID`: 포트원 Store ID
+- `PORTONE_CHANNEL_KEY`: KG이니시스 통합인증 테스트 채널의 전체 채널 키
+- `PORTONE_API_SECRET`: 포트원 V2 API Secret
 
 채널 설정 화면의 KG이니시스 `apikey`는 Spring Boot에 입력하는 V2 API Secret과 별개다.
 API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나 Git에 저장하지 않는다.
@@ -91,7 +113,7 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 서버는 확인 결과를 같은 세션에 30분간 보관하고, 가입 요청 시 그 값이 그대로인지 검사한다.
 가입 시 본인확인한 회원과 업체 등록 신청을 함께 저장한다. 업체 등록 신청의 초기 상태는 확인 중이며, 신청자는 로그인 후 자신의 신청 상태를 볼 수 있다.
 
-### 운영자 업체 등록 심사
+### 운영자 콘솔
 
 운영자는 회원과 따로 `/operator/login`에서 아이디·비밀번호로 로그인한다(`operators` 테이블).
 
@@ -110,7 +132,7 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 - 운영자 비밀번호는 10자 이상이고 아이디를 넣을 수 없다. 로컬 개발용 최고 관리자(예: admin / 0000)만 예외로 경고만 남긴다.
   **배포 환경에는 긴 비밀번호를 설정하거나, 첫 로그인 뒤 비밀번호 변경 메뉴에서 바꾼다.**
 
-/operator에서 신청을 확인하고 승인 또는 반려한다.
+업체 등록 심사(`/operator`)에서 신청을 확인하고 승인 또는 반려한다.
 반려 사유는 신청자에게 표시되며, 승인·반려를 완료한 신청은 다시 처리할 수 없다.
 
 ### 반려동물 등록

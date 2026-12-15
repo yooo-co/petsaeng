@@ -23,6 +23,26 @@ function send(input: string, init: RequestInit, token: CsrfToken | null) {
  * 토큰은 세션에 묶여 있어서 로그인·로그아웃 뒤에는 바뀐다. 서버가 토큰 때문에 거절하면
  * 새 토큰을 받아 한 번만 다시 보낸다. 거절된 요청은 서버에서 처리되지 않았으므로 다시 보내도 안전하다.
  */
+/** 서버가 {"message": "..."}로 알려 준 이유를 그대로 화면에 보여 줄 때 쓰는 오류 */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** 실패한 응답을 ApiError로 바꾼다. 본문에 message가 없으면 fallback 문구를 쓴다. */
+export async function apiError(response: Response, fallback: string) {
+  let message = fallback
+  try {
+    const body = await response.json()
+    if (typeof body?.message === 'string' && body.message) message = body.message
+  } catch { /* 본문이 없으면 기본 문구 */ }
+  return new ApiError(response.status, message)
+}
+
 export async function apiFetch(input: string, init: RequestInit = {}) {
   const method = (init.method ?? 'GET').toUpperCase()
   if (safeMethods.has(method)) return fetch(input, init)

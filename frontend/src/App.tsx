@@ -6,7 +6,6 @@ import BusinessHomePage from './pages/home/BusinessHomePage'
 import BusinessApplicationsPage from './pages/login/BusinessApplicationsPage'
 import LoginPage from './pages/login/LoginPage'
 import SignupPage from './pages/login/SignupPage'
-import StatusPage from './pages/status/StatusPage'
 import OperatorPage from './pages/operator/OperatorPage'
 
 const router = createBrowserRouter([
@@ -25,7 +24,6 @@ const router = createBrowserRouter([
   { path: '/operator/accounts', lazy: () => import('./pages/operator/OperatorAccountsPage') },
   // 카카오맵을 쓰는 화면은 들어갈 때 따로 불러온다.
   { path: '/places', lazy: () => import('./pages/places/PlacesPage') },
-  { path: '/status', element: <StatusPage /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ])
 
