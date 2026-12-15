@@ -50,6 +50,7 @@ public class PlaceSync {
     @Async
     @EventListener(ApplicationReadyEvent.class)
     public void syncOnStartupIfStale() {
+        fillMissingRegions();
         if (!enabled || !hospitals.configured()) {
             log.info("동물병원 동기화 건너뜀 (enabled={}, key={})", enabled, hospitals.configured());
             return;
@@ -117,10 +118,12 @@ public class PlaceSync {
                     lng = point.longitude();
                 }
             }
+            var region = Regions.of(hospital.roadAddress(), hospital.lotAddress());
             var values = new Object[] {hospital.name(), hospital.roadAddress(), hospital.lotAddress(),
                     hospital.zipCode(), hospital.phone(), lat, lng, hospital.operating(), hospital.statusName(),
                     hospital.licensedOn(), hospital.sourceUpdatedAt() == null ? null
-                            : Timestamp.valueOf(hospital.sourceUpdatedAt()), now};
+                            : Timestamp.valueOf(hospital.sourceUpdatedAt()),
+                    region == null ? null : region.region1(), region == null ? null : region.region2(), now};
             var id = existing.get(hospital.managementNumber());
             if (id == null) {
                 var row = new Object[values.length + 3];
@@ -139,13 +142,14 @@ public class PlaceSync {
         database.batchUpdate("""
                 UPDATE places SET name = ?, road_address = ?, lot_address = ?, zip_code = ?, phone = ?,
                     latitude = ?, longitude = ?, operating = ?, status_name = ?, licensed_on = ?,
-                    source_updated_at = ?, synced_at = ?
+                    source_updated_at = ?, region_1 = ?, region_2 = ?, synced_at = ?
                 WHERE id = ?
                 """, updates);
         database.batchUpdate("""
                 INSERT INTO places (id, source, source_id, category, name, road_address, lot_address, zip_code,
-                    phone, latitude, longitude, operating, status_name, licensed_on, source_updated_at, synced_at)
-                VALUES (?, ?, ?, 'hospital', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    phone, latitude, longitude, operating, status_name, licensed_on, source_updated_at,
+                    region_1, region_2, synced_at)
+                VALUES (?, ?, ?, 'hospital', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, inserts);
 
         var changed = database.update("UPDATE place_sync_runs SET finished_at = ?, fetched = ? WHERE source = ?",
@@ -154,6 +158,22 @@ public class PlaceSync {
             database.update("INSERT INTO place_sync_runs (source, finished_at, fetched) VALUES (?, ?, ?)",
                     AnimalHospitalClient.SOURCE, now, fetched.size());
         }
+    }
+
+    /** 지역 칸이 생기기 전에 받아 둔 업체의 시·도, 시·군·구를 주소로 채운다. */
+    public int fillMissingRegions() {
+        var updates = new ArrayList<Object[]>();
+        database.query("SELECT id, road_address, lot_address FROM places WHERE region_1 IS NULL", row -> {
+            var region = Regions.of(row.getString("road_address"), row.getString("lot_address"));
+            if (region != null) {
+                updates.add(new Object[] {region.region1(), region.region2(), row.getObject("id", UUID.class)});
+            }
+        });
+        if (!updates.isEmpty()) {
+            database.batchUpdate("UPDATE places SET region_1 = ?, region_2 = ? WHERE id = ?", updates);
+            log.info("업체 지역 채움: {}건", updates.size());
+        }
+        return updates.size();
     }
 
     private static boolean insideKorea(KoreanTmCoordinates.LatLng point) {

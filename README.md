@@ -116,6 +116,12 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 - 동기화: 서버 시작 시 마지막 동기화가 20시간 넘었으면, 그리고 매일 04:10(KST)에 전국 약 1만 건을 페이지마다(서버가 한 페이지 100건까지 준다) 받아
   관리번호로 덮어쓴다(약 108회 호출, 하루 한도 500회. 다 못 받으면 저장하지 않는다). 영업 상태가 아니면 검색에서 뺀다.
 - 좌표: 원본은 EPSG:5174(중부원점, Bessel)라 `KoreanTmCoordinates`에서 WGS84 위경도로 바꾼다(PROJ와 10cm 이내).
-- API: `GET /api/places?category=hospital&swLat&swLng&neLat&neLng` 또는 `&q=검색어`. 최대 200건, 지도 가운데에서 가까운 순.
+- API: `GET /api/places?category=hospital` 에 아래 중 하나 이상을 붙인다. 최대 200건.
+  - 지도 범위 `swLat&swLng&neLat&neLng`: 지도 가운데에서 가까운 순
+  - 내 주변 `lat&lng&radius`(m, 100~20000): 반경을 감싸는 사각형으로 DB에서 줄이고, 하버사인 거리로 원 밖을 버린 뒤 거리순. 각 업체에 `distanceMeters`를 준다
+  - 지역 `region1&region2`: 주소에서 뽑아 저장한 시·도/시·군·구(옛 도 이름은 새 이름으로 맞춤, "수원시 장안구"처럼 구까지)
+  - 검색어 `q`: 이름·주소
+- 지역 메뉴: `GET /api/places/regions?category=hospital` — 업체가 있는 시·도와 시·군·구, 건수.
+- 화면은 마지막으로 본 지도 위치를 브라우저에 기억한다. 위치 권한은 https나 localhost에서만 동작한다.
 - 지도: 카카오맵 JavaScript 키를 `frontend/.env.local`의 `VITE_KAKAO_JS_KEY`에 둔다. 없으면 목록 검색만 보인다.
 - 업체 가입이 승인되고 `businesses.place_id`가 연결되면 "펫생 인증"으로 표시한다.

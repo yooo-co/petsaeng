@@ -19,16 +19,43 @@ export type Place = {
   phone: string | null
   latitude: number | null
   longitude: number | null
+  region1: string | null
+  region2: string | null
   partner: boolean
+  /** 내 주변으로 찾았을 때만 온다 */
+  distanceMeters: number | null
 }
 
 export type PlaceResults = { places: Place[]; truncated: boolean }
 
 export type Bounds = { swLat: number; swLng: number; neLat: number; neLng: number }
 
+export type Nearby = { lat: number; lng: number; radius: number }
+
+export type PlaceQuery = {
+  bounds?: Bounds
+  keyword?: string
+  region1?: string
+  region2?: string
+  near?: Nearby
+}
+
+export type Province = { name: string; places: number; districts: { name: string; places: number }[] }
+
+export async function getRegions(category: PlaceCategory, signal: AbortSignal): Promise<Province[]> {
+  const response = await apiFetch(`/api/places/regions?category=${category}`, { signal })
+  if (!response.ok) throw new Error('지역 목록을 불러올 수 없어요.')
+  return response.json()
+}
+
+export function formatDistance(meters: number) {
+  if (meters < 1000) return `${Math.round(meters / 10) * 10}m`
+  return `${Number((meters / 1000).toFixed(1))}km`
+}
+
 export async function searchPlaces(
   category: PlaceCategory,
-  query: { bounds?: Bounds; keyword?: string },
+  query: PlaceQuery,
   signal: AbortSignal,
 ): Promise<PlaceResults> {
   const params = new URLSearchParams({ category })
@@ -36,6 +63,13 @@ export async function searchPlaces(
     for (const [key, value] of Object.entries(query.bounds)) params.set(key, value.toFixed(6))
   }
   if (query.keyword) params.set('q', query.keyword)
+  if (query.region1) params.set('region1', query.region1)
+  if (query.region2) params.set('region2', query.region2)
+  if (query.near) {
+    params.set('lat', query.near.lat.toFixed(6))
+    params.set('lng', query.near.lng.toFixed(6))
+    params.set('radius', String(query.near.radius))
+  }
   const response = await apiFetch(`/api/places?${params}`, { signal })
   if (!response.ok) throw new Error('업체를 불러올 수 없어요.')
   return response.json()

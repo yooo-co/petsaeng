@@ -1,14 +1,44 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
-import { BadgeCheck, List, LocateFixed, MapPinned, PawPrint, Phone, Search, X } from 'lucide-react'
-import { type Bounds, type Place, type PlaceCategory, placeCategories, searchPlaces } from '../../api/places'
+import { Circle, CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
+import { BadgeCheck, List, LocateFixed, MapPinned, Navigation, PawPrint, Phone, RotateCw, Search, X } from 'lucide-react'
+import {
+  type Bounds, type Nearby, type Place, type PlaceCategory, type PlaceQuery, type Province,
+  formatDistance, getRegions, placeCategories, searchPlaces,
+} from '../../api/places'
 import { kakaoMapConfigured, useKakaoMap } from '../../lib/kakaoMap'
 import styles from './PlacesPage.module.scss'
 
-const seoulCityHall = { lat: 37.5665, lng: 126.978 }
-
 type Status = 'idle' | 'loading' | 'error'
+
+/** 지금 무엇으로 찾고 있는지. 지도를 움직였을 때 다시 불러올지 정한다. */
+type Mode =
+  | { kind: 'map' }
+  | { kind: 'keyword'; keyword: string }
+  | { kind: 'region'; region1: string; region2: string }
+  | ({ kind: 'nearby' } & Nearby)
+
+const radiusOptions = [1000, 3000, 5000]
+const lastViewKey = 'petsaeng.places.view'
+const seoulCityHall = { lat: 37.5665, lng: 126.978, level: 5 }
+
+/** 마지막으로 본 지도 위치. 브라우저 저장소를 못 쓰면 서울시청에서 시작한다. */
+function readLastView() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(lastViewKey) ?? 'null')
+    if (typeof saved?.lat === 'number' && typeof saved?.lng === 'number' && typeof saved?.level === 'number') {
+      return saved as typeof seoulCityHall
+    }
+  } catch { /* 저장소를 못 쓰는 환경 */ }
+  return seoulCityHall
+}
+
+function saveLastView(target: kakao.maps.Map) {
+  try {
+    const center = target.getCenter()
+    localStorage.setItem(lastViewKey, JSON.stringify({ lat: center.getLat(), lng: center.getLng(), level: target.getLevel() }))
+  } catch { /* 저장하지 못해도 화면은 그대로 쓴다 */ }
+}
 
 function boundsOf(target: kakao.maps.Map): Bounds {
   const area = target.getBounds()
@@ -18,22 +48,72 @@ function boundsOf(target: kakao.maps.Map): Bounds {
   }
 }
 
+function queryOf(mode: Mode, map: kakao.maps.Map | null): PlaceQuery | null {
+  switch (mode.kind) {
+    case 'map': return map ? { bounds: boundsOf(map) } : null
+    case 'keyword': return { keyword: mode.keyword }
+    case 'region': return { region1: mode.region1, region2: mode.region2 || undefined }
+    case 'nearby': return { near: { lat: mode.lat, lng: mode.lng, radius: mode.radius } }
+  }
+}
+
+function headingOf(mode: Mode, mapAvailable: boolean) {
+  switch (mode.kind) {
+    case 'map': return mapAvailable ? '지도 안의 업체' : '업체 찾기'
+    case 'keyword': return `'${mode.keyword}' 검색 결과`
+    case 'region': return `${mode.region1}${mode.region2 ? ` ${mode.region2}` : ''}`
+    case 'nearby': return `내 주변 ${formatDistance(mode.radius)}`
+  }
+}
+
+const locationErrors: Record<number, string> = {
+  1: '위치 권한이 꺼져 있어요. 브라우저 설정에서 허용하거나 지역을 골라 주세요.',
+  2: '현재 위치를 찾지 못했어요. 잠시 후 다시 시도하거나 지역을 골라 주세요.',
+  3: '위치를 찾는 데 시간이 너무 걸려요. 다시 시도하거나 지역을 골라 주세요.',
+}
+
 export function Component() {
   const [category, setCategory] = useState<PlaceCategory>('hospital')
+  const [mode, setMode] = useState<Mode>({ kind: 'map' })
   const [results, setResults] = useState<Place[]>([])
   const [truncated, setTruncated] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
   const [keyword, setKeyword] = useState('')
-  const [activeKeyword, setActiveKeyword] = useState('')
+  const [regions, setRegions] = useState<Province[]>([])
+  const [radius, setRadius] = useState(3000)
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState('')
+  const [mapMoved, setMapMoved] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [view, setView] = useState<'list' | 'map'>('list')
   const [map, setMap] = useState<kakao.maps.Map | null>(null)
+  const [initialView] = useState(readLastView)
   const { loading: mapLoading, error: mapError } = useKakaoMap()
   const mapAvailable = kakaoMapConfigured && !mapError
   const request = useRef<AbortController | null>(null)
   const idleTimer = useRef<number | undefined>(undefined)
+  // 결과에 맞춰 지도를 옮길 때 생기는 idle에서는 "다시 찾기" 버튼을 띄우지 않는다.
+  const movingByCode = useRef(false)
 
-  const load = useCallback(async (query: { bounds?: Bounds; keyword?: string }, kind: PlaceCategory = category) => {
+  useEffect(() => () => {
+    request.current?.abort()
+    window.clearTimeout(idleTimer.current)
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getRegions(category, controller.signal).then(setRegions).catch(() => {
+      if (!controller.signal.aborted) setRegions([])
+    })
+    return () => controller.abort()
+  }, [category])
+
+  // 모바일에서 숨겨 둔 지도를 다시 보이면 크기를 다시 잰다.
+  useEffect(() => {
+    if (view === 'map') map?.relayout()
+  }, [view, map])
+
+  const load = useCallback(async (query: PlaceQuery, kind: PlaceCategory) => {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
@@ -48,81 +128,144 @@ export function Component() {
       if (!controller.signal.aborted) setStatus('error')
       return null
     }
-  }, [category])
-
-  useEffect(() => () => {
-    request.current?.abort()
-    window.clearTimeout(idleTimer.current)
   }, [])
 
-  const loadVisible = useCallback((target: kakao.maps.Map) => load({ bounds: boundsOf(target) }), [load])
-
-  // 모바일에서 숨겨 둔 지도를 다시 보이면 크기를 다시 잰다.
-  useEffect(() => {
-    if (view === 'map') map?.relayout()
-  }, [view, map])
-
-  // 지도를 움직이고 멈추면 보이는 범위 안의 업체를 다시 불러온다. 검색어가 있으면 검색 결과를 유지한다.
-  const handleIdle = useCallback((target: kakao.maps.Map) => {
-    if (activeKeyword) return
-    window.clearTimeout(idleTimer.current)
-    idleTimer.current = window.setTimeout(() => void loadVisible(target), 250)
-  }, [activeKeyword, loadVisible])
-
-  async function submitSearch(event: FormEvent) {
-    event.preventDefault()
-    const value = keyword.trim()
-    if (!value) return clearSearch()
-    setActiveKeyword(value)
+  /** 찾는 방법을 바꾸고 결과를 불러온 뒤, 지도를 결과에 맞춘다. */
+  async function run(next: Mode, kind: PlaceCategory = category, target: kakao.maps.Map | null = map) {
+    setMode(next)
+    setMapMoved(false)
     setSelectedId(null)
-    const found = await load({ keyword: value })
-    const located = found?.filter((place) => place.latitude !== null && place.longitude !== null) ?? []
-    if (map && located.length > 0) {
-      const area = new kakao.maps.LatLngBounds()
-      for (const place of located) area.extend(new kakao.maps.LatLng(place.latitude!, place.longitude!))
-      map.setBounds(area)
+    const query = queryOf(next, target)
+    if (!query) {
+      setResults([])
+      return
     }
+    const found = await load(query, kind)
+    if (!target || !found || next.kind === 'map') return
+    const area = new kakao.maps.LatLngBounds()
+    if (next.kind === 'nearby') {
+      // 반경 원 전체가 보이게 맞춘다.
+      const latDelta = next.radius / 111_320
+      const lngDelta = latDelta / Math.cos(next.lat * Math.PI / 180)
+      area.extend(new kakao.maps.LatLng(next.lat - latDelta, next.lng - lngDelta))
+      area.extend(new kakao.maps.LatLng(next.lat + latDelta, next.lng + lngDelta))
+    } else {
+      const located = found.filter((place) => place.latitude !== null && place.longitude !== null)
+      if (located.length === 0) return
+      for (const place of located) area.extend(new kakao.maps.LatLng(place.latitude!, place.longitude!))
+    }
+    movingByCode.current = true
+    target.setBounds(area)
   }
 
-  function clearSearch() {
-    setKeyword('')
-    setActiveKeyword('')
-    setSelectedId(null)
-    if (map) void loadVisible(map)
-    else setResults([])
-  }
-
-  function changeCategory(next: PlaceCategory) {
-    setCategory(next)
-    setSelectedId(null)
-    if (activeKeyword) void load({ keyword: activeKeyword }, next)
-    else if (map) void load({ bounds: boundsOf(map) }, next)
-  }
+  // 지도를 멈추면 위치를 기억하고, 지도 범위로 찾는 중이면 다시 불러온다.
+  // 다른 방법으로 찾는 중에 사용자가 지도를 옮기면 "이 지역에서 다시 찾기"를 띄운다.
+  const handleIdle = useCallback((target: kakao.maps.Map) => {
+    saveLastView(target)
+    if (movingByCode.current) {
+      movingByCode.current = false
+      return
+    }
+    if (mode.kind !== 'map') {
+      setMapMoved(true)
+      return
+    }
+    window.clearTimeout(idleTimer.current)
+    idleTimer.current = window.setTimeout(() => void load({ bounds: boundsOf(target) }, category), 250)
+  }, [mode.kind, load, category])
 
   function mapCreated(created: kakao.maps.Map) {
     if (map) return
     setMap(created)
-    if (!activeKeyword) void loadVisible(created)
+    if (mode.kind === 'map') void run(mode, category, created)
+  }
+
+  function submitSearch(event: FormEvent) {
+    event.preventDefault()
+    const value = keyword.trim()
+    if (value) void run({ kind: 'keyword', keyword: value })
+    else backToMap()
+  }
+
+  function backToMap() {
+    setKeyword('')
+    void run({ kind: 'map' })
+  }
+
+  function changeCategory(next: PlaceCategory) {
+    setCategory(next)
+    void run(mode, next)
+  }
+
+  function chooseProvince(region1: string) {
+    if (region1) void run({ kind: 'region', region1, region2: '' })
+    else backToMap()
+  }
+
+  function chooseDistrict(region2: string) {
+    if (mode.kind === 'region') void run({ ...mode, region2 })
+  }
+
+  function findNearby(nextRadius = radius) {
+    setRadius(nextRadius)
+    setLocationError('')
+    if (mode.kind === 'nearby') {
+      void run({ ...mode, radius: nextRadius })
+      return
+    }
+    if (!navigator.geolocation) {
+      setLocationError('이 브라우저는 위치 찾기를 지원하지 않아요. 지역을 골라 주세요.')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition((position) => {
+      setLocating(false)
+      void run({ kind: 'nearby', lat: position.coords.latitude, lng: position.coords.longitude, radius: nextRadius })
+    }, (error) => {
+      setLocating(false)
+      setLocationError(locationErrors[error.code] ?? locationErrors[2])
+    }, { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 })
+  }
+
+  /** 지도 버튼: 위치를 새로 받아 지금 고른 반경으로 찾는다. */
+  function refreshLocation() {
+    setLocationError('')
+    if (!navigator.geolocation) {
+      setLocationError('이 브라우저는 위치 찾기를 지원하지 않아요. 지역을 골라 주세요.')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition((position) => {
+      setLocating(false)
+      void run({ kind: 'nearby', lat: position.coords.latitude, lng: position.coords.longitude, radius })
+    }, (error) => {
+      setLocating(false)
+      setLocationError(locationErrors[error.code] ?? locationErrors[2])
+    }, { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 })
   }
 
   function select(place: Place) {
     setSelectedId(place.id)
     if (map && place.latitude !== null && place.longitude !== null) {
+      movingByCode.current = true
       map.panTo(new kakao.maps.LatLng(place.latitude, place.longitude))
       setView('map')
     }
   }
 
-  function locate() {
-    navigator.geolocation?.getCurrentPosition((position) => {
-      map?.setLevel(5)
-      map?.panTo(new kakao.maps.LatLng(position.coords.latitude, position.coords.longitude))
-    })
-  }
-
   const selected = results.find((place) => place.id === selectedId)
   const located = results.filter((place) => place.latitude !== null && place.longitude !== null)
   const categoryLabel = placeCategories.find((item) => item.id === category)?.label ?? ''
+  const province = mode.kind === 'region' ? regions.find((item) => item.name === mode.region1) : undefined
+  const empty = status === 'idle' && results.length === 0
+  const emptyMessage = mode.kind === 'map'
+    ? (mapAvailable ? '이 지역에는 등록된 업체가 없어요.' : '이름·주소로 검색하거나, 지역을 고르거나, 내 주변에서 찾아보세요.')
+    : mode.kind === 'nearby' ? '반경 안에 업체가 없어요. 반경을 넓혀 보세요.'
+      : mode.kind === 'keyword' ? '검색 결과가 없어요.' : '이 지역에는 등록된 업체가 없어요.'
+  const truncatedMessage = mode.kind === 'map' ? '업체가 많아 가까운 곳부터 일부만 보여 드려요. 지도를 확대해 보세요.'
+    : mode.kind === 'nearby' ? '업체가 많아 가까운 곳부터 일부만 보여 드려요. 반경을 줄여 보세요.'
+      : mode.kind === 'region' ? '업체가 많아 일부만 보여 드려요. 시·군·구를 골라 보세요.'
+        : '결과가 많아 일부만 보여 드려요. 검색어를 더 자세히 입력해 보세요.'
 
   return (
     <main className={styles.page}>
@@ -144,13 +287,45 @@ export function Component() {
         <Search size={18} aria-hidden="true" />
         <input type="search" value={keyword} maxLength={50} onChange={(event) => setKeyword(event.target.value)}
           placeholder={`${categoryLabel} 이름이나 주소로 검색`} aria-label={`${categoryLabel} 검색`} />
-        {activeKeyword && (
-          <button type="button" className={styles.clear} onClick={clearSearch} aria-label="검색 지우기">
+        {mode.kind === 'keyword' && (
+          <button type="button" className={styles.clear} onClick={backToMap} aria-label="검색 지우기">
             <X size={16} aria-hidden="true" />
           </button>
         )}
         <button type="submit">검색</button>
       </form>
+
+      <div className={styles.filters}>
+        <div className={styles.regionPicker} role="group" aria-label="지역으로 찾기">
+          <select aria-label="시·도" value={mode.kind === 'region' ? mode.region1 : ''}
+            onChange={(event) => chooseProvince(event.target.value)}>
+            <option value="">시·도 선택</option>
+            {regions.map((item) => <option key={item.name} value={item.name}>{item.name} ({item.places})</option>)}
+          </select>
+          <select aria-label="시·군·구" value={mode.kind === 'region' ? mode.region2 : ''}
+            disabled={!province || province.districts.length === 0}
+            onChange={(event) => chooseDistrict(event.target.value)}>
+            <option value="">{province ? '전체' : '시·군·구'}</option>
+            {province?.districts.map((item) => (
+              <option key={item.name} value={item.name}>{item.name} ({item.places})</option>
+            ))}
+          </select>
+        </div>
+        <div className={styles.nearby} role="group" aria-label="내 주변에서 찾기">
+          <button type="button" className={styles.nearbyButton} aria-pressed={mode.kind === 'nearby'}
+            disabled={locating} onClick={() => findNearby()}>
+            <Navigation size={15} aria-hidden="true" /> {locating ? '위치 찾는 중' : '내 주변'}
+          </button>
+          {radiusOptions.map((option) => (
+            <button key={option} type="button" className={styles.radius} disabled={locating}
+              aria-pressed={mode.kind === 'nearby' && mode.radius === option}
+              aria-label={`반경 ${formatDistance(option)}`} onClick={() => findNearby(option)}>
+              {formatDistance(option)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {locationError && <p className={styles.locationError} role="alert">{locationError}</p>}
 
       {mapAvailable && (
         <div className={styles.viewToggle} role="group" aria-label="보기 방식">
@@ -166,19 +341,17 @@ export function Component() {
       <div className={styles.layout} data-view={view} data-map={mapAvailable}>
         <section className={styles.results} aria-labelledby="place-results">
           <h2 id="place-results" className={styles.resultsHeading}>
-            {activeKeyword ? `'${activeKeyword}' 검색 결과` : mapAvailable ? '지도 안의 업체' : '검색 결과'}
+            {headingOf(mode, mapAvailable)}
             <span>{results.length}{truncated && '+'}곳</span>
           </h2>
+          {mode.kind !== 'map' && mapAvailable && (
+            <button type="button" className={styles.reset} onClick={backToMap}>지도에서 직접 찾기로 돌아가기</button>
+          )}
           <p role="status" className={styles.note}>
             {status === 'loading' && '불러오는 중이에요.'}
             {status === 'error' && '업체를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
-            {status === 'idle' && truncated && (activeKeyword
-              ? '결과가 많아 일부만 보여 드려요. 검색어를 더 자세히 입력해 보세요.'
-              : '업체가 많아 가까운 곳부터 일부만 보여 드려요. 지도를 확대해 보세요.')}
-            {status === 'idle' && !mapAvailable && !activeKeyword && results.length === 0
-              && '이름이나 주소로 검색해 보세요.'}
-            {status === 'idle' && results.length === 0 && (activeKeyword || mapAvailable)
-              && (activeKeyword ? '검색 결과가 없어요.' : '이 지역에는 등록된 업체가 없어요.')}
+            {status === 'idle' && truncated && truncatedMessage}
+            {empty && emptyMessage}
           </p>
           <ul className={styles.list}>
             {results.map((place) => (
@@ -187,6 +360,7 @@ export function Component() {
                   <strong>
                     {place.name}
                     {place.partner && <span className={styles.partner}><BadgeCheck size={14} aria-hidden="true" /> 펫생 인증</span>}
+                    {place.distanceMeters !== null && <span className={styles.distance}>{formatDistance(place.distanceMeters)}</span>}
                   </strong>
                   <span>{place.roadAddress ?? place.lotAddress ?? '주소 정보 없음'}</span>
                   {place.latitude === null && <small>지도 위치 정보가 없어요</small>}
@@ -204,8 +378,17 @@ export function Component() {
         {mapAvailable && (
           <section className={styles.mapArea} aria-label="지도">
             {mapLoading ? <p className={styles.note}>지도를 불러오는 중이에요.</p> : (
-              <Map className={styles.map} center={seoulCityHall} level={5} onCreate={mapCreated} onIdle={handleIdle}
-                onClick={() => setSelectedId(null)}>
+              <Map className={styles.map} center={{ lat: initialView.lat, lng: initialView.lng }} level={initialView.level}
+                onCreate={mapCreated} onIdle={handleIdle} onClick={() => setSelectedId(null)}>
+                {mode.kind === 'nearby' && (
+                  <>
+                    <Circle center={{ lat: mode.lat, lng: mode.lng }} radius={mode.radius} strokeWeight={2}
+                      strokeColor="#634a8e" strokeOpacity={0.7} fillColor="#634a8e" fillOpacity={0.08} />
+                    <CustomOverlayMap position={{ lat: mode.lat, lng: mode.lng }} zIndex={2}>
+                      <span className={styles.myLocation} aria-label="내 위치" />
+                    </CustomOverlayMap>
+                  </>
+                )}
                 <MarkerClusterer averageCenter minLevel={7}>
                   {located.map((place) => (
                     <MapMarker key={place.id} position={{ lat: place.latitude!, lng: place.longitude! }}
@@ -218,13 +401,20 @@ export function Component() {
                     <div className={styles.overlay}>
                       <strong>{selected.name}</strong>
                       <span>{selected.roadAddress ?? selected.lotAddress}</span>
+                      {selected.distanceMeters !== null && <span>내 위치에서 {formatDistance(selected.distanceMeters)}</span>}
                       {selected.phone && <a href={`tel:${selected.phone}`}>{selected.phone}</a>}
                     </div>
                   </CustomOverlayMap>
                 )}
               </Map>
             )}
-            <button type="button" className={styles.locate} onClick={locate} aria-label="내 위치로 이동">
+            {mapMoved && (
+              <button type="button" className={styles.searchHere} onClick={() => void run({ kind: 'map' })}>
+                <RotateCw size={15} aria-hidden="true" /> 이 지역에서 다시 찾기
+              </button>
+            )}
+            <button type="button" className={styles.locate} onClick={refreshLocation} disabled={locating}
+              aria-label="내 위치에서 찾기">
               <LocateFixed size={18} aria-hidden="true" />
             </button>
           </section>
