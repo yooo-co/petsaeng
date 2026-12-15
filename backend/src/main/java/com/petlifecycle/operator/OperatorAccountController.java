@@ -243,8 +243,6 @@ class OperatorAccountController {
         }
     }
 
-    record PasswordReset(String temporaryPassword) {}
-
     /**
      * @param mustChangePassword 임시 비밀번호를 아직 안 바꿨는지
      * @param access 지금 보는 사람이 이 계정에 할 수 있는 일
