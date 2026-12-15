@@ -55,10 +55,14 @@ export default function LoginPage() {
       <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
         <div className={styles.field}>
           <label htmlFor="login-email">이메일</label>
+          {/* 개발용 운영자 아이디(예: admin)도 받으려고 email 대신 text로 두고 키보드만 이메일용으로 띄운다. */}
           <input
             id="login-email"
             name="email"
-            type="email"
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
             autoComplete="username"
             placeholder="name@example.com"
             required

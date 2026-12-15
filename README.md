@@ -96,6 +96,8 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 백엔드 실행 환경에 운영자 회원의 `members.id`를 `OPERATOR_MEMBER_IDS`로 설정한다.
 여러 운영자는 쉼표로 구분하며, 설정이 비어 있으면 운영자 접근을 허용하지 않는다.
 /operator에서 로그인 후 신청을 확인하고 승인 또는 반려한다.
+로컬 개발에서는 `.env.nts.properties`에 `DEV_OPERATOR_LOGIN`(예: admin)과 `DEV_OPERATOR_PASSWORD`를 넣으면
+서버가 뜰 때 그 아이디로 로그인하는 운영자 계정을 만든다(`DevOperatorAccount`). 본인확인 없는 계정이라 **배포 환경에는 설정하지 않는다.**
 반려 사유는 신청자에게 표시되며, 승인·반려를 완료한 신청은 다시 처리할 수 없다.
 
 ### 반려동물 등록

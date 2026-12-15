@@ -21,13 +21,16 @@ class MemberDetailsService implements UserDetailsService {
     private final JdbcTemplate database;
     private final Set<UUID> operators;
 
-    MemberDetailsService(JdbcTemplate database, @Value("${OPERATOR_MEMBER_IDS:}") String operatorIds) {
+    MemberDetailsService(JdbcTemplate database, @Value("${OPERATOR_MEMBER_IDS:}") String operatorIds,
+            @Value("${DEV_OPERATOR_LOGIN:}") String devOperatorLogin) {
         this.database = database;
-        this.operators = Arrays.stream(operatorIds.split(","))
+        var ids = Arrays.stream(operatorIds.split(","))
                 .map(String::strip)
                 .filter(id -> !id.isEmpty())
-                .map(UUID::fromString)
-                .collect(Collectors.toUnmodifiableSet());
+                .map(UUID::fromString);
+        // 로컬 개발용 운영자 계정(DevOperatorAccount)이 켜져 있으면 그 계정도 운영자다.
+        if (!devOperatorLogin.isBlank()) ids = java.util.stream.Stream.concat(ids, java.util.stream.Stream.of(DevOperatorAccount.ID));
+        this.operators = ids.collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
