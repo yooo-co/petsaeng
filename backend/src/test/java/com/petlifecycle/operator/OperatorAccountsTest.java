@@ -79,7 +79,7 @@ class OperatorAccountsTest {
                                 {"loginId":"kim.staff","name":"중복","permissions":[],"temporaryPassword":"%s"}
                                 """.formatted(TEMPORARY)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("이미 쓰고 있는 아이디예요."));
+                .andExpect(jsonPath("$.message").value("이미 쓰고 있거나 삭제된 계정의 아이디예요."));
         mvc.perform(post("/api/operator/accounts").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"loginId":"short","name":"짧은 비번","permissions":[],"temporaryPassword":"0000"}
