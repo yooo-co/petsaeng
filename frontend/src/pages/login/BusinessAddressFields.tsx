@@ -42,8 +42,12 @@ function loadPostcode() {
   return postcodeScript
 }
 
-export default function BusinessAddressFields() {
-  const [address, setAddress] = useState('')
+/** initialAddress·initialDetail: 고른 병원 주소로 미리 채울 때. 바뀌면 부모가 key를 바꿔 다시 그린다. */
+export default function BusinessAddressFields({ initialAddress = '', initialDetail = '' }: {
+  initialAddress?: string
+  initialDetail?: string
+}) {
+  const [address, setAddress] = useState(initialAddress)
   const [postcode, setPostcode] = useState('')
   const [searchMessage, setSearchMessage] = useState('')
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -98,7 +102,7 @@ export default function BusinessAddressFields() {
       {postcode && <span className={styles.verificationHint} role="status">우편번호 {postcode}</span>}
       <label htmlFor="business-address-detail">상세주소 <span className={styles.verificationHint}>(선택)</span></label>
       <input ref={detailRef} id="business-address-detail" name="businessAddressDetail"
-        autoComplete="address-line2" maxLength={84} placeholder="층, 호수 등" />
+        autoComplete="address-line2" maxLength={84} placeholder="층, 호수 등" defaultValue={initialDetail} />
 
       <dialog ref={dialogRef} className={styles.addressDialog} aria-labelledby="address-search-title"
         onClose={() => containerRef.current?.replaceChildren()}>

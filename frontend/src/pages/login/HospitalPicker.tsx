@@ -1,22 +1,28 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Search } from 'lucide-react'
+import { Check, Search } from 'lucide-react'
 import { type Place, searchPlaces } from '../../api/places'
 import styles from './LoginPage.module.scss'
 
 /** "목록에 없어요"를 골랐을 때 placeChoice 값 */
 export const notListed = 'not-listed'
 
+/** 고른 결과. 병원을 골랐으면 place, 목록에 없다고 했으면 'not-listed' */
+export type HospitalChoice = Place | typeof notListed | null
+
 /**
  * 업체 가입에서 동물병원이 공공데이터(행정안전부 인허가) 목록 중 자기 병원을 고른다.
- * 고른 값은 폼의 placeChoice(병원 id 또는 not-listed)로 제출되고, 운영자가 가입 심사에서 사업자 정보와 비교한다.
- * 검색창에서 Enter를 누르면 가입 폼이 제출되지 않고 검색만 한다.
+ * 하나를 누르면 목록이 접히고 고른 병원만 남는다. 고른 값은 폼의 placeChoice(병원 id 또는 not-listed)로 제출되고,
+ * 운영자가 가입 심사에서 사업자 정보와 비교한다. 검색창에서 Enter를 누르면 가입 폼이 제출되지 않고 검색만 한다.
  */
-export default function HospitalPicker() {
+export default function HospitalPicker({ choice, onChoose }: {
+  choice: HospitalChoice
+  onChoose: (choice: HospitalChoice) => void
+}) {
   const [keyword, setKeyword] = useState('')
   const [results, setResults] = useState<Place[] | null>(null)
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
-  const [chosen, setChosen] = useState('')
   const request = useRef<AbortController | null>(null)
+  const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => request.current?.abort(), [])
 
@@ -42,16 +48,49 @@ export default function HospitalPicker() {
     void search()
   }
 
+  function searchAgain() {
+    onChoose(null)
+    requestAnimationFrame(() => input.current?.focus())
+  }
+
+  const hidden = <input type="hidden" name="placeChoice"
+    value={choice === notListed ? notListed : choice ? choice.id : ''} />
+
+  if (choice) {
+    return (
+      <section className={styles.hospitalPicked} aria-label="고른 병원">
+        {hidden}
+        <div className={styles.hospitalChosen}>
+          <Check size={18} aria-hidden="true" />
+          {choice === notListed ? (
+            <span>
+              <strong>목록에 우리 병원이 없어요</strong>
+              <small>업체 정보를 직접 입력해 주세요. 승인되면 펫생 인증 표시 없이 가입돼요.</small>
+            </span>
+          ) : (
+            <span>
+              <strong>{choice.name}</strong>
+              <small>{choice.roadAddress ?? choice.lotAddress ?? '주소 정보 없음'}{choice.phone && ` · ${choice.phone}`}</small>
+              <small>아래 업체 정보에 이 병원의 이름·주소·전화번호를 채웠어요. 다르면 고쳐 주세요.</small>
+            </span>
+          )}
+          <button type="button" onClick={searchAgain}>다시 찾기</button>
+        </div>
+      </section>
+    )
+  }
+
   return (
     <fieldset className={styles.hospitalPicker}>
       <legend>내 병원 찾기</legend>
+      {hidden}
       <p className={styles.verificationHint}>
-        행정안전부 동물병원 인허가 목록에서 우리 병원을 골라 주세요. 가입 심사 때 운영자가 사업자 정보와 비교해 확인하고,
-        승인되면 업체 찾기에 &lsquo;펫생 인증&rsquo;으로 표시돼요.
+        행정안전부 동물병원 인허가 목록에서 우리 병원을 골라 주세요. 업체 정보가 자동으로 채워지고,
+        가입 심사 때 운영자가 사업자 정보와 비교해 확인해요. 승인되면 업체 찾기에 &lsquo;펫생 인증&rsquo;으로 표시돼요.
       </p>
       <div className={styles.hospitalSearch}>
-        <input type="search" value={keyword} maxLength={50} placeholder="병원 이름이나 주소" aria-label="병원 이름이나 주소"
-          onChange={(event) => setKeyword(event.target.value)} onKeyDown={searchOnEnter} />
+        <input ref={input} type="search" value={keyword} maxLength={50} placeholder="병원 이름이나 주소"
+          aria-label="병원 이름이나 주소" onChange={(event) => setKeyword(event.target.value)} onKeyDown={searchOnEnter} />
         <button type="button" onClick={() => void search()} disabled={status === 'loading'}>
           <Search size={16} aria-hidden="true" /> {status === 'loading' ? '찾는 중' : '찾기'}
         </button>
@@ -62,27 +101,21 @@ export default function HospitalPicker() {
         {status === 'idle' && results && results.length >= 200 && '결과가 많아요. 이름과 동네를 함께 넣어 보세요.'}
       </p>
       {results && results.length > 0 && (
-        <ul className={styles.hospitalResults}>
+        <ul className={styles.hospitalResults} aria-label="찾은 병원">
           {results.map((place) => (
             <li key={place.id}>
-              <label data-disabled={place.partner || undefined}>
-                <input type="radio" name="placeChoice" value={place.id} checked={chosen === place.id}
-                  disabled={place.partner} onChange={() => setChosen(place.id)} />
-                <span>
-                  <strong>{place.name}</strong>
-                  <small>{place.roadAddress ?? place.lotAddress ?? '주소 정보 없음'}{place.phone && ` · ${place.phone}`}</small>
-                  {place.partner && <small>이미 펫생에 등록된 병원이에요</small>}
-                </span>
-              </label>
+              <button type="button" disabled={place.partner} onClick={() => onChoose(place)}>
+                <strong>{place.name}</strong>
+                <small>{place.roadAddress ?? place.lotAddress ?? '주소 정보 없음'}{place.phone && ` · ${place.phone}`}</small>
+                {place.partner ? <small>이미 펫생에 등록된 병원이에요</small> : <span className={styles.chooseLabel}>선택</span>}
+              </button>
             </li>
           ))}
         </ul>
       )}
-      <label className={styles.notListed}>
-        <input type="radio" name="placeChoice" value={notListed} checked={chosen === notListed}
-          onChange={() => setChosen(notListed)} />
+      <button type="button" className={styles.notListed} onClick={() => onChoose(notListed)}>
         목록에 우리 병원이 없어요 (막 개업했거나 인허가 정보가 아직 안 올라온 경우)
-      </label>
+      </button>
     </fieldset>
   )
 }

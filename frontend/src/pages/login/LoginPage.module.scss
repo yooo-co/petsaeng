@@ -790,31 +790,72 @@
   list-style: none;
   scrollbar-width: thin;
 
-  label {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.55rem;
-    padding: 0.55rem 0.7rem;
+  button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.1rem 0.6rem;
+    inline-size: 100%;
+    padding: 0.55rem 0.75rem;
     border: 1px solid colors.$color-input-border;
     border-radius: 0.7rem;
     background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: start;
     cursor: pointer;
 
-    &:has(input:checked) {
+    &:hover:not(:disabled), &:focus-visible {
       border-color: colors.$color-accent;
       background: colors.$color-accent-soft;
     }
 
-    &[data-disabled] {
+    &:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
   }
 
-  input {
-    flex: none;
-    margin-block-start: 0.25rem;
-    accent-color: colors.$color-accent;
+  strong {
+    grid-column: 1;
+    font-size: 0.9rem;
+  }
+
+  small {
+    grid-column: 1;
+    color: colors.$color-text-secondary;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.chooseLabel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: colors.$color-accent;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.hospitalPicked {
+  grid-column: 1 / -1;
+}
+
+.hospitalChosen {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid colors.$color-accent;
+  border-radius: 0.8rem;
+  background: colors.$color-accent-soft;
+
+  > svg {
+    color: colors.$color-accent;
   }
 
   span {
@@ -823,28 +864,35 @@
     min-inline-size: 0;
   }
 
-  strong {
-    font-size: 0.9rem;
-  }
-
   small {
     color: colors.$color-text-secondary;
     font-size: 0.78rem;
     overflow-wrap: anywhere;
   }
+
+  button {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid colors.$color-accent;
+    border-radius: 0.6rem;
+    background: #fff;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+  }
 }
 
 .notListed {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
   color: colors.$color-text-secondary;
+  font: inherit;
   font-size: 0.82rem;
+  text-align: start;
+  text-decoration: underline;
   cursor: pointer;
-
-  input {
-    flex: none;
-    margin-block-start: 0.2rem;
-    accent-color: colors.$color-accent;
-  }
 }

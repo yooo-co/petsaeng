@@ -127,7 +127,8 @@ class SignupController {
 
         BusinessApplication validated() {
             if (openingDate == null || openingDate.isAfter(LocalDate.now())
-                    || categories == null || categories.isEmpty()
+                    // 업종은 하나만 고른다(동물병원이면 공공데이터 병원 연결과 짝이 맞아야 해서).
+                    || categories == null || categories.size() != 1
                     || categories.stream().anyMatch(category -> category == null || !CATEGORIES.contains(category))
                     || placeId != null && !categories.contains("hospital")) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

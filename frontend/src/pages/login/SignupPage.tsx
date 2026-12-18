@@ -129,7 +129,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     }
 
     if (business && business.categories.length === 0) {
-      setMessage('업체 유형을 하나 이상 선택해 주세요.')
+      setMessage('업종을 선택해 주세요.')
       return
     }
 

@@ -1,6 +1,6 @@
 import { businessCategories } from '../../api/businessApplications'
 import BusinessAddressFields from './BusinessAddressFields'
-import HospitalPicker from './HospitalPicker'
+import HospitalPicker, { type HospitalChoice, notListed } from './HospitalPicker'
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import styles from './LoginPage.module.scss'
@@ -14,6 +14,22 @@ const statusMessages: Record<string, string> = {
   not_found: '국세청에 등록된 사업자번호를 찾지 못했어요.',
 }
 
+/** 공공데이터 주소 "서울특별시 강남구 학동로 413, 104호 (청담동)"를 기본 주소와 상세주소로 나눈다. */
+function splitAddress(value: string | null) {
+  if (!value) return { address: '', detail: '' }
+  const withoutNote = value.replace(/\s*\([^)]*\)\s*$/, '').trim()
+  const comma = withoutNote.indexOf(',')
+  return comma < 0
+    ? { address: withoutNote, detail: '' }
+    : { address: withoutNote.slice(0, comma).trim(), detail: withoutNote.slice(comma + 1).trim() }
+}
+
+/** 지역번호가 빠진 번호(예: 20608673)처럼 그대로 쓰기 어려운 번호는 채우지 않는다. */
+function usablePhone(value: string | null) {
+  const digits = (value ?? '').replace(/\D/g, '')
+  return digits.startsWith('0') && digits.length >= 9 && digits.length <= 11 ? value ?? '' : ''
+}
+
 type BusinessFieldsProps = {
   verified: boolean
   onVerifiedChange: (verified: boolean) => void
@@ -22,7 +38,12 @@ type BusinessFieldsProps = {
 export default function BusinessFields({ verified, onVerifiedChange }: BusinessFieldsProps) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
-  const [hospital, setHospital] = useState(false)
+  const [category, setCategory] = useState('')
+  const [hospital, setHospital] = useState<HospitalChoice>(null)
+  const chosen = hospital && hospital !== notListed ? hospital : null
+  const prefill = chosen ? splitAddress(chosen.roadAddress ?? chosen.lotAddress) : null
+  // 병원을 고르거나 바꾸면 아래 업체 정보 칸을 그 병원 값으로 다시 채운다.
+  const prefillKey = chosen?.id ?? 'manual'
 
   function clearVerification(event: ChangeEvent<HTMLFieldSetElement>) {
     const field = event.target
@@ -74,6 +95,22 @@ export default function BusinessFields({ verified, onVerifiedChange }: BusinessF
   return (
     <fieldset className={styles.businessDetails} onChange={clearVerification}>
       <legend>업체 정보</legend>
+      <fieldset className={styles.businessCategories}>
+        <legend>업종</legend>
+        <div className={styles.businessCategoryOptions}>
+          {businessCategories.map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name="businessCategories" value={value} required checked={category === value}
+                onChange={() => {
+                  setCategory(value)
+                  setHospital(null)
+                }} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {category === 'hospital' && <HospitalPicker choice={hospital} onChoose={setHospital} />}
       <div className={`${styles.field} ${styles.businessFullWidth}`}>
         <label htmlFor="business-number">사업자등록번호</label>
         <input id="business-number" name="businessNumber" type="text" inputMode="numeric"
@@ -102,28 +139,17 @@ export default function BusinessFields({ verified, onVerifiedChange }: BusinessF
       </div>
       <div className={styles.field}>
         <label htmlFor="business-name">업체명</label>
-        <input id="business-name" name="businessName" autoComplete="organization" maxLength={120} required />
+        <input key={`name-${prefillKey}`} id="business-name" name="businessName" autoComplete="organization"
+          maxLength={120} required defaultValue={chosen?.name ?? ''} />
       </div>
       <div className={styles.field}>
         <label htmlFor="business-phone">업체 전화번호</label>
-        <input id="business-phone" name="contactPhone" type="tel" autoComplete="tel" maxLength={30} required />
+        <input key={`phone-${prefillKey}`} id="business-phone" name="contactPhone" type="tel" autoComplete="tel"
+          maxLength={30} required defaultValue={usablePhone(chosen?.phone ?? null)} />
       </div>
-      <BusinessAddressFields />
-      <fieldset className={styles.businessCategories} onChange={(event) => {
-        const field = event.target
-        if (field instanceof HTMLInputElement && field.value === 'hospital') setHospital(field.checked)
-      }}>
-        <legend>업체 유형 <span>(복수 선택)</span></legend>
-        <div className={styles.businessCategoryOptions}>
-          {businessCategories.map(([value, label]) => (
-            <label key={value}>
-              <input type="checkbox" name="businessCategories" value={value} />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      {hospital && <HospitalPicker />}
+      <BusinessAddressFields key={`address-${prefillKey}`} initialAddress={prefill?.address}
+        initialDetail={prefill?.detail} />
+
     </fieldset>
   )
 }
