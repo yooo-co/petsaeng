@@ -104,8 +104,7 @@ export default function BusinessFields({
   return (
     <fieldset className={styles.businessDetails}>
       <legend>2. 업체 정보</legend>
-      <fieldset className={styles.businessSection}>
-        <legend>우리 업체</legend>
+      <div className={styles.businessSection}>
         <fieldset className={styles.businessCategories}>
           <legend>업종</legend>
           <div className={styles.businessCategoryOptions}>
@@ -139,7 +138,7 @@ export default function BusinessFields({
         <BusinessAddressFields key={`address-${prefillKey}`}
           initialAddress={restored?.businessAddress ?? prefill?.address}
           initialDetail={restored?.businessAddressDetail ?? prefill?.detail} />
-      </fieldset>
+      </div>
 
       <fieldset className={styles.businessSection} onChange={clearVerification}>
         <legend>대표자 확인</legend>
