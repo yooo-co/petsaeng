@@ -300,7 +300,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
         { id: 'birth-date', label: '생년월일', value: profile.birthDate },
         { id: 'phone-number', label: '휴대폰 번호', value: profile.phoneNumber },
       ].map(({ id, label, value }) => (
-        <div className={styles.field} key={id}>
+        <div className={id === 'phone-number' ? `${styles.field} ${styles.verifiedWide}` : styles.field} key={id}>
           <label htmlFor={`verified-${id}`}>{label}</label>
           <input id={`verified-${id}`} value={value?.trim() || '제공되지 않음'} readOnly />
         </div>
