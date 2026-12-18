@@ -493,7 +493,11 @@
 
   > :not(.field:has(input[autocomplete="new-password"])) {
     grid-column: 1 / -1;
-    padding-right: 1.15rem;
+  }
+
+  // 업체 등록에서만: 안내 글자 끝을 아래 박스(fieldset) 안쪽 글자 끝선에 맞춘다
+  > .requiredNotice {
+    padding-inline-end: 1.15rem;
   }
 }
 
