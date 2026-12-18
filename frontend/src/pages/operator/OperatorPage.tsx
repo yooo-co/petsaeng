@@ -21,6 +21,19 @@ type ApplicationDetail = Application & {
   address: string
   applicantEmail: string
   rejectionReason: string | null
+  /** 동물병원이 가입할 때 고른 공공데이터 병원. 목록에 없다고 했거나 병원이 아니면 null */
+  place: {
+    id: string
+    name: string
+    roadAddress: string | null
+    lotAddress: string | null
+    phone: string | null
+    operating: boolean
+  } | null
+  /** 이름·주소·전화번호가 맞아 보이는지(참고용). phone은 공공데이터에 번호가 없으면 null */
+  placeMatch: { name: boolean; address: boolean; phone: boolean | null } | null
+  /** 그 병원이 이미 다른 업체와 연결돼 있으면 승인할 수 없다 */
+  placeTakenByOther: boolean
 }
 
 const endpoint = '/api/operator/business-applications'
@@ -32,6 +45,61 @@ function categoryNames(categories: string[]) {
 
 function StatusBadge({ status }: { status: string }) {
   return <span className={styles.badge} data-status={status}>{applicationStatusLabels[status] ?? status}</span>
+}
+
+function MatchMark({ value }: { value: boolean | null }) {
+  if (value === null) return <span className={styles.matchUnknown}>비교 불가</span>
+  return value
+    ? <span className={styles.matchYes}><Check size={14} aria-hidden="true" /> 일치</span>
+    : <span className={styles.matchNo}>다름</span>
+}
+
+/** 사업자 정보와 가입 때 고른 공공데이터 병원을 나란히 비교한다. */
+function PlaceComparison({ detail }: { detail: ApplicationDetail }) {
+  if (!detail.categories.includes('hospital')) return null
+  const place = detail.place
+  if (!place) {
+    return (
+      <section className={styles.placeCompare} aria-label="고른 병원">
+        <h3>공공데이터 병원</h3>
+        <p className={styles.placeNote}>
+          신청자가 &lsquo;목록에 우리 병원이 없어요&rsquo;를 골랐어요. 승인하면 펫생 인증 표시 없이 가입만 돼요.
+        </p>
+      </section>
+    )
+  }
+  const match = detail.placeMatch
+  return (
+    <section className={styles.placeCompare} aria-label="고른 병원과 비교">
+      <h3>가입 정보 ↔ 고른 공공데이터 병원</h3>
+      {detail.placeTakenByOther && (
+        <p className={styles.placeWarning} role="alert">이 병원은 이미 다른 업체와 연결돼 있어서 승인할 수 없어요. 반려해 주세요.</p>
+      )}
+      {!place.operating && <p className={styles.placeWarning}>공공데이터에서 이 병원은 지금 영업 중이 아니에요.</p>}
+      <table>
+        <thead>
+          <tr><th scope="col"></th><th scope="col">가입 정보</th><th scope="col">공공데이터</th><th scope="col">비교</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">이름</th><td>{detail.name}</td><td>{place.name}</td>
+            <td><MatchMark value={match?.name ?? null} /></td>
+          </tr>
+          <tr>
+            <th scope="row">주소</th><td>{detail.address}</td>
+            <td>{place.roadAddress ?? '—'}{place.lotAddress && <small>{place.lotAddress}</small>}</td>
+            <td><MatchMark value={match?.address ?? null} /></td>
+          </tr>
+          <tr>
+            <th scope="row">전화</th><td>{detail.contactPhone}</td><td>{place.phone ?? '—'}</td>
+            <td><MatchMark value={match?.phone ?? null} /></td>
+          </tr>
+        </tbody>
+      </table>
+      <p className={styles.placeNote}>비교 표시는 참고용이에요. 이름이 조금 달라도 주소와 전화번호가 맞으면 같은 병원일 수 있어요.
+        승인하면 이 병원이 업체 찾기에 &lsquo;펫생 인증&rsquo;으로 표시돼요.</p>
+    </section>
+  )
 }
 
 function ApplicationReview({ detail, onDecide, busy }: {
@@ -64,6 +132,7 @@ function ApplicationReview({ detail, onDecide, busy }: {
         <div><dt>사업장 주소</dt><dd>{detail.address}</dd></div>
         <div><dt>신청자 이메일</dt><dd>{detail.applicantEmail}</dd></div>
       </dl>
+      <PlaceComparison detail={detail} />
       {detail.rejectionReason && (
         <div className={styles.reason}><strong>반려 사유</strong><p>{detail.rejectionReason}</p></div>
       )}
@@ -83,7 +152,8 @@ function ApplicationReview({ detail, onDecide, busy }: {
           ) : (
             <div className={styles.buttons}>
               <button className={styles.reject} type="button" onClick={() => setShowRejection(true)} disabled={busy}>반려</button>
-              <button className={styles.approve} type="button" onClick={() => onDecide('approved')} disabled={busy}>
+              <button className={styles.approve} type="button" onClick={() => onDecide('approved')}
+                disabled={busy || detail.placeTakenByOther}>
                 <Check size={16} aria-hidden="true" /> 승인
               </button>
             </div>

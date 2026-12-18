@@ -2,6 +2,7 @@ package com.petlifecycle.business;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -47,14 +48,30 @@ class BusinessReviewController {
     ApplicationDetail detail(@PathVariable("businessNumber") String businessNumber) {
         return database.query("""
                 SELECT b.business_number, b.name, b.categories, b.registration_status, b.representative_name,
-                       b.opening_date, b.contact_phone, b.address, b.rejection_reason, m.email
+                       b.opening_date, b.contact_phone, b.address, b.rejection_reason, m.email,
+                       p.id AS place_id, p.name AS place_name, p.road_address, p.lot_address, p.phone AS place_phone,
+                       p.operating AS place_operating,
+                       EXISTS (SELECT 1 FROM businesses other WHERE other.place_id = b.place_id
+                               AND other.business_number <> b.business_number
+                               AND other.registration_status = 'approved') AS place_taken
                 FROM businesses b JOIN members m ON m.id = b.applicant_id
+                LEFT JOIN places p ON p.id = b.place_id
                 WHERE b.business_number = ?
-                """, (row, index) -> new ApplicationDetail(row.getString("business_number"),
-                        row.getString("name"), splitCategories(row.getString("categories")),
-                        row.getString("registration_status"), row.getString("representative_name"),
-                        row.getObject("opening_date", LocalDate.class), row.getString("contact_phone"),
-                        row.getString("address"), row.getString("email"), row.getString("rejection_reason")),
+                """, (row, index) -> {
+                    var placeId = row.getObject("place_id", UUID.class);
+                    var place = placeId == null ? null : new PlaceLinks.LinkedPlace(placeId, row.getString("place_name"),
+                            row.getString("road_address"), row.getString("lot_address"), row.getString("place_phone"),
+                            row.getBoolean("place_operating"));
+                    var name = row.getString("name");
+                    var phone = row.getString("contact_phone");
+                    var address = row.getString("address");
+                    return new ApplicationDetail(row.getString("business_number"), name,
+                            splitCategories(row.getString("categories")), row.getString("registration_status"),
+                            row.getString("representative_name"), row.getObject("opening_date", LocalDate.class),
+                            phone, address, row.getString("email"), row.getString("rejection_reason"), place,
+                            place == null ? null : PlaceLinks.match(name, address, phone, place),
+                            place != null && row.getBoolean("place_taken"));
+                },
                 businessNumber).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
@@ -68,6 +85,18 @@ class BusinessReviewController {
         if (!"approved".equals(status) && !"rejected".equals(status)
                 || "rejected".equals(status) && (reason.isEmpty() || reason.length() > 500)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+
+        // 승인하면 가입 때 고른 병원과 연결된다. 그사이 같은 병원을 다른 업체가 먼저 승인받았으면 막는다.
+        if ("approved".equals(status)) {
+            var taken = database.queryForObject("""
+                    SELECT COUNT(*) FROM businesses mine JOIN businesses other ON other.place_id = mine.place_id
+                    WHERE mine.business_number = ? AND other.business_number <> mine.business_number
+                      AND other.registration_status = 'approved'
+                    """, Integer.class, businessNumber);
+            if (taken != null && taken > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "place_already_linked");
+            }
         }
 
         if (database.update("""
@@ -85,7 +114,13 @@ class BusinessReviewController {
 
     record Decision(String status, String reason) {}
     record ApplicationSummary(String businessNumber, String name, List<String> categories, String status) {}
+    /**
+     * @param place 동물병원이 가입할 때 고른 공공데이터 병원. 목록에 없다고 했거나 병원이 아니면 null
+     * @param placeMatch 이름·주소·전화번호가 맞아 보이는지(참고용)
+     * @param placeTakenByOther 그 병원이 이미 다른 업체와 승인돼 연결돼 있는지. 그러면 승인할 수 없다
+     */
     record ApplicationDetail(String businessNumber, String name, List<String> categories, String status,
             String representativeName, LocalDate openingDate, String contactPhone, String address,
-            String applicantEmail, String rejectionReason) {}
+            String applicantEmail, String rejectionReason, PlaceLinks.LinkedPlace place, PlaceLinks.Match placeMatch,
+            boolean placeTakenByOther) {}
 }

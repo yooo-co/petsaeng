@@ -1,5 +1,6 @@
 import { businessCategories } from '../../api/businessApplications'
 import BusinessAddressFields from './BusinessAddressFields'
+import HospitalPicker from './HospitalPicker'
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import styles from './LoginPage.module.scss'
@@ -21,6 +22,7 @@ type BusinessFieldsProps = {
 export default function BusinessFields({ verified, onVerifiedChange }: BusinessFieldsProps) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
+  const [hospital, setHospital] = useState(false)
 
   function clearVerification(event: ChangeEvent<HTMLFieldSetElement>) {
     const field = event.target
@@ -107,7 +109,10 @@ export default function BusinessFields({ verified, onVerifiedChange }: BusinessF
         <input id="business-phone" name="contactPhone" type="tel" autoComplete="tel" maxLength={30} required />
       </div>
       <BusinessAddressFields />
-      <fieldset className={styles.businessCategories}>
+      <fieldset className={styles.businessCategories} onChange={(event) => {
+        const field = event.target
+        if (field instanceof HTMLInputElement && field.value === 'hospital') setHospital(field.checked)
+      }}>
         <legend>업체 유형 <span>(복수 선택)</span></legend>
         <div className={styles.businessCategoryOptions}>
           {businessCategories.map(([value, label]) => (
@@ -118,6 +123,7 @@ export default function BusinessFields({ verified, onVerifiedChange }: BusinessF
           ))}
         </div>
       </fieldset>
+      {hospital && <HospitalPicker />}
     </fieldset>
   )
 }

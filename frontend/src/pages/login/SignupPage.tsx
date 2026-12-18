@@ -12,6 +12,7 @@ import BusinessFields from './BusinessFields'
 import PasswordField from './PasswordField'
 import { socialProviders } from './socialProviders'
 import styles from './LoginPage.module.scss'
+import { notListed } from './HospitalPicker'
 
 const signupTitles = {
   guardian: '보호자 가입',
@@ -117,7 +118,10 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       address: ['businessAddress', 'businessAddressDetail']
         .map((field) => String(form.get(field) ?? '').trim()).filter(Boolean).join(' '),
       categories: form.getAll('businessCategories').map(String),
+      placeId: null as string | null,
     } : undefined
+    const placeChoice = String(form.get('placeChoice') ?? '')
+    if (business?.categories.includes('hospital') && placeChoice !== notListed) business.placeId = placeChoice || null
 
     if (business && !businessVerified) {
       setMessage('가입을 계속하려면 사업자 정보를 먼저 확인해 주세요.')
@@ -126,6 +130,11 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
 
     if (business && business.categories.length === 0) {
       setMessage('업체 유형을 하나 이상 선택해 주세요.')
+      return
+    }
+
+    if (business?.categories.includes('hospital') && !placeChoice) {
+      setMessage('내 병원 찾기에서 우리 병원을 고르거나 \'목록에 없어요\'를 선택해 주세요.')
       return
     }
 
@@ -160,7 +169,9 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           const conflict = await response.json().catch(() => null)
           setMessage(conflict?.code === 'business_already_registered'
             ? '이미 등록된 업체예요. 업체 관리자에게 초대를 요청해 주세요.'
-            : '이미 가입한 계정이 있어요. 로그인 화면에서 계정을 찾아보세요.')
+            : conflict?.code === 'place_already_linked'
+              ? '고른 병원은 이미 다른 업체가 가입 신청했거나 등록했어요. 우리 병원이 맞다면 고객센터로 알려 주세요.'
+              : '이미 가입한 계정이 있어요. 로그인 화면에서 계정을 찾아보세요.')
         } else if (response.status === 412) {
           setBusinessVerified(false)
           setMessage('사업자 정보 확인이 만료되었거나 변경됐어요. 다시 확인해 주세요.')

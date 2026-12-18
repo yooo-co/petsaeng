@@ -722,3 +722,129 @@
     cursor: pointer;
   }
 }
+
+// 업체 가입: 동물병원이 공공데이터 목록에서 자기 병원을 고른다.
+.hospitalPicker {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.55rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.9rem;
+
+  legend {
+    padding: 0 0.3rem;
+    font-size: 0.875rem;
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  p:empty {
+    display: none;
+  }
+}
+
+.hospitalSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+
+  input {
+    min-inline-size: 0;
+    min-block-size: 2.6rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.7rem;
+    background: #fff;
+    font: inherit;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0 0.9rem;
+    border: 1px solid colors.$color-accent;
+    border-radius: 0.7rem;
+    background: colors.$color-accent-soft;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+}
+
+.hospitalResults {
+  display: grid;
+  gap: 0.35rem;
+  max-block-size: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+
+  label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.7rem;
+    background: #fff;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: colors.$color-accent;
+      background: colors.$color-accent-soft;
+    }
+
+    &[data-disabled] {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  input {
+    flex: none;
+    margin-block-start: 0.25rem;
+    accent-color: colors.$color-accent;
+  }
+
+  span {
+    display: grid;
+    gap: 0.1rem;
+    min-inline-size: 0;
+  }
+
+  strong {
+    font-size: 0.9rem;
+  }
+
+  small {
+    color: colors.$color-text-secondary;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.notListed {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.82rem;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    margin-block-start: 0.2rem;
+    accent-color: colors.$color-accent;
+  }
+}

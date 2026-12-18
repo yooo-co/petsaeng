@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.business.BusinessLookupController;
+import com.petlifecycle.business.PlaceLinks;
 import com.petlifecycle.common.Sha256;
 
 @RestController
@@ -61,6 +62,7 @@ class SignupController {
                 var identity = new BusinessLookupController.BusinessIdentity(
                         business.businessNumber(), business.representativeName(), business.openingDate());
                 BusinessLookupController.requireVerified(identity, session);
+                if (business.placeId() != null) PlaceLinks.requireLinkable(database, business.placeId());
             }
             var customer = identityVerification.findSignupCustomer(session);
             var memberId = UUID.randomUUID();
@@ -74,11 +76,11 @@ class SignupController {
                     try {
                         database.update("""
                             INSERT INTO businesses (business_number, applicant_id, name, representative_name,
-                                                    opening_date, contact_phone, address, categories)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                                    opening_date, contact_phone, address, categories, place_id)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                             """, business.businessNumber(), memberId, business.name(),
                             business.representativeName(), business.openingDate(), business.contactPhone(),
-                            business.address(), String.join(",", business.categories()));
+                            business.address(), String.join(",", business.categories()), business.placeId());
                     } catch (DuplicateKeyException exception) {
                         throw new BusinessAlreadyRegistered();
                     }
@@ -98,6 +100,12 @@ class SignupController {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new SignupError("business_already_registered"));
     }
 
+    /** 가입할 때 고른 병원을 이미 다른 업체가 골랐다(심사 중이거나 승인됨). */
+    @ExceptionHandler(PlaceLinks.PlaceAlreadyLinked.class)
+    ResponseEntity<SignupError> placeAlreadyLinked() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new SignupError("place_already_linked"));
+    }
+
     private static class BusinessAlreadyRegistered extends RuntimeException {}
 
     record SignupError(String code) {}
@@ -108,8 +116,11 @@ class SignupController {
         }
     }
 
+    /**
+     * @param placeId 동물병원이 공공데이터 목록에서 고른 자기 병원. 목록에 없으면(막 개업한 곳 등) 비워 둔다.
+     */
     record BusinessApplication(String businessNumber, String name, String representativeName,
-            LocalDate openingDate, String contactPhone, String address, List<String> categories) {
+            LocalDate openingDate, String contactPhone, String address, List<String> categories, UUID placeId) {
 
         private static final Set<String> CATEGORIES = Set.of(
                 "hospital", "grooming", "daycare", "hotel", "shop", "other");
@@ -117,7 +128,8 @@ class SignupController {
         BusinessApplication validated() {
             if (openingDate == null || openingDate.isAfter(LocalDate.now())
                     || categories == null || categories.isEmpty()
-                    || categories.stream().anyMatch(category -> category == null || !CATEGORIES.contains(category))) {
+                    || categories.stream().anyMatch(category -> category == null || !CATEGORIES.contains(category))
+                    || placeId != null && !categories.contains("hospital")) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             }
             var phone = required(contactPhone, 30);
@@ -126,7 +138,7 @@ class SignupController {
             }
             return new BusinessApplication(BusinessLookupController.normalizeNumber(businessNumber),
                     required(name, 120), required(representativeName, 30), openingDate, phone,
-                    required(address, 250), categories.stream().distinct().toList());
+                    required(address, 250), categories.stream().distinct().toList(), placeId);
         }
 
         private static String required(String value, int limit) {

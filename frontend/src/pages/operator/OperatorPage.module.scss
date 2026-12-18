@@ -327,3 +327,76 @@
     font-size: 0.875rem;
   }
 }
+
+// 업체 등록 심사: 가입 정보와 가입 때 고른 공공데이터 병원 비교
+.placeCompare {
+  margin: 0 1.15rem 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+
+  h3 {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  th, td {
+    padding: 0.5rem 0.4rem;
+    border-block-end: 1px solid var(--line);
+    text-align: start;
+    vertical-align: top;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  thead th {
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  tbody th {
+    color: var(--muted);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  td small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+}
+
+.matchYes, .matchNo, .matchUnknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.matchYes { color: #1f7a4d; }
+.matchNo { color: #b3261e; }
+.matchUnknown { color: var(--muted); font-weight: 400; }
+
+.placeNote {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.placeWarning {
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.4rem;
+  background: #fbe8eb;
+  color: #9c263a;
+  font-size: 0.85rem;
+}
