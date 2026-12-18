@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { BadgeCheck, Phone } from 'lucide-react'
 import {
   type Place, dayNames, formatDistance, formatHours, koreanToday, todayHours,
@@ -53,10 +54,12 @@ export function InfoDetails({ place }: { place: Place }) {
  * 업체 찾기 목록의 업체 카드. 업체 홈의 미리보기에서도 같은 모양으로 쓴다.
  * 고르면(selected) 요일별 운영시간이 펼쳐진다. onSelect가 없으면 누를 수 없는 미리보기다.
  */
-export default function PlaceCard({ place, selected, onSelect }: {
+export default function PlaceCard({ place, selected, onSelect, actions }: {
   place: Place
   selected: boolean
   onSelect?: () => void
+  /** 고른 카드 아래에 붙는 버튼(예: 예약 요청) */
+  actions?: ReactNode
 }) {
   const content = (
     <>
@@ -78,6 +81,7 @@ export default function PlaceCard({ place, selected, onSelect }: {
         </button>
       ) : <div className={styles.summary}>{content}</div>}
       {selected && <InfoDetails place={place} />}
+      {selected && actions && <div className={styles.actions}>{actions}</div>}
       {place.phone && (
         <a className={styles.phone} href={`tel:${place.phone}`} aria-label={`${place.name}에 전화하기`}>
           <Phone size={15} aria-hidden="true" /> {place.phone}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Circle, CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
-import { List, LocateFixed, MapPinned, Navigation, PawPrint, RotateCw, Search, X } from 'lucide-react'
+import { CalendarPlus, List, LocateFixed, MapPinned, Navigation, PawPrint, RotateCw, Search, X } from 'lucide-react'
 import {
   type Bounds, type InfoFilters, type Nearby, type Place, type PlaceCategory, type PlaceQuery, type Province,
   formatDistance, getRegions, infoFilterLabels, noInfoFilters, placeCategories, searchPlaces, todayHours,
@@ -9,6 +9,8 @@ import {
 import { kakaoMapConfigured, useKakaoMap } from '../../lib/kakaoMap'
 import Select from '../../components/Select'
 import PlaceCard from '../../components/PlaceCard'
+import Modal from '../../components/Modal'
+import ReservationRequestForm from '../../components/ReservationRequestForm'
 import styles from './PlacesPage.module.scss'
 
 type Status = 'idle' | 'loading' | 'error'
@@ -90,6 +92,15 @@ export function Component() {
   const [mapMoved, setMapMoved] = useState(false)
   const [filters, setFilters] = useState<InfoFilters>(noInfoFilters)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [reserving, setReserving] = useState<Place | null>(null)
+  const [reserveNotice, setReserveNotice] = useState('')
+
+  // 예약 요청 안내는 잠시 보여 주고 사라진다.
+  useEffect(() => {
+    if (!reserveNotice) return
+    const timer = window.setTimeout(() => setReserveNotice(''), 6000)
+    return () => window.clearTimeout(timer)
+  }, [reserveNotice])
   const [view, setView] = useState<'list' | 'map'>('list')
   const [map, setMap] = useState<kakao.maps.Map | null>(null)
   const [initialView] = useState(readLastView)
@@ -378,7 +389,15 @@ export function Component() {
           </p>
           <ul className={styles.list}>
             {results.map((place) => (
-              <PlaceCard key={place.id} place={place} selected={place.id === selectedId} onSelect={() => select(place)} />
+              <PlaceCard key={place.id} place={place} selected={place.id === selectedId} onSelect={() => select(place)}
+                actions={place.partner ? (
+                  <button type="button" className={styles.reserve} onClick={() => {
+                    setReserveNotice('')
+                    setReserving(place)
+                  }}>
+                    <CalendarPlus size={16} aria-hidden="true" /> 예약 요청
+                  </button>
+                ) : undefined} />
             ))}
           </ul>
         </section>
@@ -429,6 +448,15 @@ export function Component() {
           </section>
         )}
       </div>
+      <Modal open={!!reserving} title="예약 요청" onClose={() => setReserving(null)}>
+        {reserving && (
+          <ReservationRequestForm place={reserving} onClose={() => setReserving(null)} onRequested={(reservation) => {
+            setReserving(null)
+            setReserveNotice(`${reservation.businessName}에 예약을 요청했어요. 병원이 확정하면 내 수첩의 '내 예약'에서 볼 수 있어요.`)
+          }} />
+        )}
+      </Modal>
+      {reserveNotice && <p className={styles.reserveNotice} role="status">{reserveNotice}</p>}
       <p className={styles.source}>병원 정보: 행정안전부 동물병원 조회서비스(공공데이터포털). 실제 운영 여부는 방문 전에 확인해 주세요.</p>
     </main>
   )

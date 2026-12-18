@@ -1,0 +1,110 @@
+package com.petlifecycle.reservation;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+import org.springframework.web.server.ResponseStatusException;
+
+/** reservations를 읽고 쓴다. 상태 변경은 "지금 상태가 이것일 때만" 바꿔서 두 사람이 동시에 눌러도 한 번만 반영된다. */
+@Repository
+class ReservationRepository {
+
+    static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
+
+    static final String SELECT = """
+            SELECT r.id, r.business_number, b.name AS business_name, b.place_id, r.category, r.source, r.status,
+                   r.starts_at, r.ends_at, r.service_name, r.customer_name, r.customer_phone, r.pet_id, r.pet_name,
+                   r.request_note, r.business_note, r.canceled_by, r.created_at
+            FROM reservations r JOIN businesses b ON b.business_number = r.business_number
+            """;
+
+    static final RowMapper<Reservation> ROW = (row, n) -> new Reservation(row.getObject("id", UUID.class),
+            row.getString("business_number"), row.getString("business_name"), row.getObject("place_id", UUID.class),
+            row.getString("category"), row.getString("source"), row.getString("status"),
+            row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class),
+            row.getString("service_name"), row.getString("customer_name"), row.getString("customer_phone"),
+            row.getObject("pet_id", UUID.class), row.getString("pet_name"), row.getString("request_note"),
+            row.getString("business_note"), row.getString("canceled_by"),
+            row.getObject("created_at", OffsetDateTime.class));
+
+    private final JdbcTemplate database;
+
+    ReservationRepository(JdbcTemplate database) {
+        this.database = database;
+    }
+
+    static LocalDateTime now() {
+        return LocalDateTime.now(KOREA);
+    }
+
+    record NewReservation(String businessNumber, String category, String source, String status, LocalDateTime startsAt,
+            LocalDateTime endsAt, String serviceName, UUID guardianId, UUID petId, String customerName,
+            String customerPhone, String petName, String requestNote) {}
+
+    Reservation insert(NewReservation reservation) {
+        var id = UUID.randomUUID();
+        var now = Timestamp.from(Instant.now());
+        database.update("""
+                INSERT INTO reservations (id, business_number, category, source, status, starts_at, ends_at, service_name,
+                    guardian_id, pet_id, customer_name, customer_phone, pet_name, request_note, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, reservation.businessNumber(), reservation.category(), reservation.source(), reservation.status(),
+                reservation.startsAt(), reservation.endsAt(), reservation.serviceName(), reservation.guardianId(),
+                reservation.petId(), reservation.customerName(), reservation.customerPhone(), reservation.petName(),
+                reservation.requestNote(), now, now);
+        return find(id);
+    }
+
+    Reservation find(UUID id) {
+        return database.query(SELECT + " WHERE r.id = ?", ROW, id).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    List<Reservation> query(String where, Object... args) {
+        return database.query(SELECT + " WHERE " + where, ROW, args);
+    }
+
+    /**
+     * from 상태일 때만 to로 바꾼다. 이미 다른 상태가 됐으면(다른 사람이 먼저 처리) 409.
+     *
+     * @param businessNote 업체가 남기는 말. null이면 그대로 둔다
+     * @param reschedule 확정하면서 시각을 바꿀 때 새 시작·끝 시각. 바꾸지 않으면 null
+     */
+    void transition(UUID id, String businessNumber, List<String> from, String to, String businessNote,
+            String canceledBy, LocalDateTime[] reschedule) {
+        var set = new StringBuilder("status = ?, business_note = COALESCE(?, business_note), canceled_by = ?, updated_at = ?");
+        var args = new ArrayList<Object>(List.of(to));
+        args.add(businessNote);
+        args.add(canceledBy);
+        args.add(Timestamp.from(Instant.now()));
+        if (reschedule != null) {
+            set.append(", starts_at = ?, ends_at = ?");
+            args.add(reschedule[0]);
+            args.add(reschedule[1]);
+        }
+        args.add(id);
+        args.add(businessNumber);
+        args.addAll(from);
+        var placeholders = String.join(", ", from.stream().map(status -> "?").toList());
+        var changed = database.update("UPDATE reservations SET " + set
+                + " WHERE id = ? AND business_number = ? AND status IN (" + placeholders + ")", args.toArray());
+        if (changed == 0) {
+            var exists = database.queryForObject(
+                    "SELECT COUNT(*) FROM reservations WHERE id = ? AND business_number = ?", Integer.class,
+                    id, businessNumber);
+            throw exists != null && exists > 0
+                    ? new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리된 예약이에요. 새로고침해 주세요.")
+                    : new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+}

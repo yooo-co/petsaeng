@@ -422,3 +422,38 @@
     block-size: 70dvh;
   }
 }
+
+// 펫생 등록 업체 카드의 예약 요청 버튼
+.reserve {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: colors.$color-accent;
+  color: colors.$color-white;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$color-accent-hover;
+  }
+}
+
+// 예약을 요청한 뒤 아래에 잠시 띄우는 안내
+.reserveNotice {
+  position: fixed;
+  inset-inline: 1rem;
+  inset-block-end: 1rem;
+  z-index: 20;
+  max-inline-size: 34rem;
+  margin: 0 auto;
+  padding: 0.8rem 1rem;
+  border-radius: 0.9rem;
+  background: colors.$color-text-primary;
+  color: colors.$color-white;
+  box-shadow: 0 8px 24px color.change(colors.$color-text-primary, $alpha: 0.25);
+}

@@ -1,0 +1,602 @@
+@use "../../styles/colors";
+
+// 업체 화면(왼쪽 메뉴 + 본문). 운영자 콘솔과 같은 구조에 펫생 보라색을 쓴다.
+.console {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-block-size: 100dvh;
+}
+
+.sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  block-size: 100dvh;
+  padding: 1.25rem 1rem;
+  border-inline-end: 1px solid colors.$color-lavender-line;
+  background: colors.$color-surface;
+
+  nav {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.75rem;
+    color: colors.$color-text-primary;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      background: colors.$color-lavender-tint;
+    }
+
+    &[aria-current="page"] {
+      background: colors.$color-accent-soft;
+      color: colors.$color-accent;
+    }
+
+    svg {
+      flex: none;
+      color: colors.$color-accent;
+    }
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding-inline: 0.4rem;
+  color: colors.$color-accent;
+  font-weight: 800;
+}
+
+.who {
+  margin: 0;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.75rem;
+  background: colors.$color-lavender-tint;
+  overflow-wrap: anywhere;
+}
+
+.switcher {
+  min-inline-size: 0;
+}
+
+.navBadge {
+  margin-inline-start: auto;
+  min-inline-size: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: colors.$color-attention;
+  color: colors.$color-white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: auto;
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: colors.$color-text-secondary;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$color-lavender-tint;
+  }
+}
+
+.main {
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  inline-size: min(100%, 72rem);
+  padding: clamp(1rem, 3vw, 2.25rem);
+}
+
+.pageHeader {
+  display: grid;
+  gap: 0.35rem;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+
+  > p {
+    margin: 0;
+    color: colors.$color-text-secondary;
+  }
+}
+
+.pageTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: colors.$color-accent;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 1.1rem;
+  background: colors.$color-surface;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  // 운영 정보 폼은 안쪽 여백을 이미 갖고 있어서 겹치지 않게 뺀다.
+  > form {
+    margin-inline: -1.15rem;
+    margin-block-end: -1.15rem;
+  }
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.sticky {
+  position: sticky;
+  inset-block-start: 1rem;
+}
+
+.muted {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.75rem;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-title;
+}
+
+.error {
+  margin: 0;
+  color: colors.$color-error;
+}
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+  line-height: 1.5;
+
+  svg {
+    flex: none;
+    margin-block-start: 0.15rem;
+    color: colors.$color-accent;
+  }
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.3rem;
+  color: colors.$color-accent;
+  font-weight: 650;
+}
+
+.preview {
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+
+.facts {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  dt {
+    color: colors.$color-text-secondary;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// 홈: 요약 카드
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 1rem;
+  background: colors.$color-surface;
+  color: colors.$color-text-primary;
+  text-decoration: none;
+
+  > svg:first-child {
+    flex: none;
+    color: colors.$color-accent;
+  }
+
+  > svg:last-child {
+    margin-inline-start: auto;
+    color: colors.$color-text-secondary;
+  }
+
+  span {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  small {
+    color: colors.$color-text-secondary;
+  }
+
+  strong {
+    font-size: 1.35rem;
+  }
+
+  &:hover {
+    border-color: colors.$color-lavender-glow;
+  }
+
+  &[data-attention] {
+    border-color: colors.$color-attention;
+
+    > svg:first-child, strong {
+      color: colors.$color-attention;
+    }
+  }
+}
+
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid colors.$color-unlisted-border;
+  border-radius: 1rem;
+  background: colors.$color-unlisted-background;
+  color: colors.$color-unlisted-title;
+  text-decoration: none;
+
+  svg {
+    flex: none;
+    color: colors.$color-unlisted-accent;
+  }
+
+  span {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  small {
+    color: colors.$color-unlisted-text;
+  }
+
+  > svg:last-child {
+    margin-inline-start: auto;
+  }
+}
+
+// 예약 관리
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: colors.$color-accent;
+  color: colors.$color-white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: colors.$color-accent-hover;
+  }
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 0.9rem;
+  background: colors.$color-accent-soft;
+  justify-self: start;
+
+  button {
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: none;
+    color: colors.$color-text-secondary;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+      background: colors.$color-white;
+      color: colors.$color-accent;
+    }
+  }
+}
+
+.dateFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: colors.$color-text-secondary;
+    font-size: 0.9rem;
+  }
+
+  input {
+    padding: 0.4rem 0.6rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.6rem;
+    background: colors.$color-white;
+    font: inherit;
+  }
+
+  button {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.6rem;
+    background: colors.$color-white;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+}
+
+.reservations {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reservation {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.9rem;
+  background: colors.$color-white;
+
+  &[data-status="requested"] {
+    border-color: colors.$color-unlisted-border;
+    background: colors.$color-unlisted-background;
+  }
+
+  &[data-status="declined"], &[data-status="canceled"] {
+    opacity: 0.75;
+  }
+}
+
+.reservationTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+
+  time {
+    margin-inline-end: 0.3rem;
+    font-weight: 700;
+  }
+}
+
+.status, .source {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.status {
+  &[data-status="requested"] { background: colors.$color-white; color: colors.$color-unlisted-accent; }
+  &[data-status="confirmed"] { background: colors.$color-picked-background; color: colors.$color-picked-accent; }
+  &[data-status="declined"], &[data-status="canceled"] {
+    background: colors.$color-status-neutral-background;
+    color: colors.$color-status-neutral-text;
+  }
+}
+
+.source {
+  box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
+  color: colors.$color-text-secondary;
+
+  &[data-source="petsaeng"] {
+    box-shadow: none;
+    background: colors.$color-accent-soft;
+    color: colors.$color-accent;
+  }
+}
+
+.reservation .who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0;
+  background: none;
+  color: colors.$color-text-secondary;
+  font-size: 0.92rem;
+
+  strong {
+    color: colors.$color-text-primary;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: colors.$color-accent;
+    text-decoration: none;
+  }
+}
+
+.requestNote {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.6rem;
+  background: colors.$color-lavender-tint;
+  font-size: 0.9rem;
+  white-space: pre-line;
+}
+
+.businessNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.88rem;
+
+  svg {
+    flex: none;
+    margin-block-start: 0.2rem;
+  }
+}
+
+.reservationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-start: 0.2rem;
+
+  button {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.6rem;
+    background: colors.$color-white;
+    color: colors.$color-text-primary;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .primarySmall {
+    border-color: colors.$color-accent;
+    background: colors.$color-accent;
+    color: colors.$color-white;
+  }
+
+  .dangerSmall {
+    border-color: colors.$color-danger-border;
+    color: colors.$color-danger;
+  }
+}
+
+.console :is(button, a, input):focus-visible {
+  outline: 2px solid colors.$color-accent;
+  outline-offset: 2px;
+}
+
+@media (max-width: 60rem) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+}
+
+@media (max-width: 48rem) {
+  .console {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    block-size: auto;
+    border-inline-end: 0;
+    border-block-end: 1px solid colors.$color-lavender-line;
+
+    nav {
+      display: flex;
+      overflow-x: auto;
+    }
+
+    nav a {
+      flex: none;
+    }
+  }
+
+  .logout {
+    margin-block-start: 0;
+  }
+
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

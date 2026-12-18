@@ -1,0 +1,21 @@
+import { useOutletContext } from 'react-router'
+import type { MyBusiness } from '../../api/businessHome'
+import { reservationKinds } from '../../api/reservations'
+
+export type BusinessContext = {
+  business: MyBusiness
+  /** 확인을 기다리는 예약 요청 수(메뉴 배지) */
+  pendingRequests: number
+  /** 예약을 처리한 뒤 메뉴 배지를 다시 센다 */
+  refreshSummary: () => void
+}
+
+/** 업체 화면(BusinessLayout 안)에서 지금 고른 업체 */
+export function useBusiness() {
+  return useOutletContext<BusinessContext>()
+}
+
+/** 예약을 받는 업종이면 그 업종. 용품점·기타는 null */
+export function reservationCategory(business: MyBusiness) {
+  return business.categories.find((category) => category in reservationKinds) ?? null
+}

@@ -1,0 +1,178 @@
+package com.petlifecycle.reservation;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.petlifecycle.security.MemberPrincipal;
+
+/**
+ * 업체의 예약 관리: 펫생 예약 요청을 확정·거절하고, 전화·네이버 등으로 받은 예약을 직접 추가해 한곳에서 본다.
+ * 승인된 업체의 신청 계정만 쓸 수 있다.
+ */
+@RestController
+@RequestMapping("/api/me/businesses/{businessNumber}/reservations")
+class BusinessReservationController {
+
+    private final JdbcTemplate database;
+    private final ReservationRepository reservations;
+
+    BusinessReservationController(JdbcTemplate database, ReservationRepository reservations) {
+        this.database = database;
+        this.reservations = reservations;
+    }
+
+    /**
+     * @param view requested(확인할 요청), upcoming(다가오는 확정 예약), past(지난 예약과 거절·취소)
+     * @param date 이 날짜(한국)의 예약만. 없으면 전체
+     */
+    @GetMapping
+    List<Reservation> list(@PathVariable String businessNumber, @RequestParam(defaultValue = "upcoming") String view,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        var now = ReservationRepository.now();
+        var dateFilter = date == null ? "" : " AND r.starts_at >= ? AND r.starts_at < ?";
+        var args = new java.util.ArrayList<Object>(List.of(businessNumber));
+        String where = switch (view) {
+            case "requested" -> "r.business_number = ? AND r.status = 'requested'";
+            case "upcoming" -> {
+                args.add(now.toLocalDate().atStartOfDay());
+                yield "r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ?";
+            }
+            case "past" -> {
+                args.add(now);
+                yield "r.business_number = ? AND (r.status IN ('declined', 'canceled') OR r.starts_at < ?)";
+            }
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        };
+        if (date != null) {
+            args.add(date.atStartOfDay());
+            args.add(date.plusDays(1).atStartOfDay());
+        }
+        var order = view.equals("past") ? " ORDER BY r.starts_at DESC LIMIT 100" : " ORDER BY r.starts_at";
+        return reservations.query(where + dateFilter + order, args.toArray());
+    }
+
+    /**
+     * 업체 홈에 보여 줄 요약
+     *
+     * @param requested 확인을 기다리는 요청 수
+     * @param today 오늘(한국) 확정 예약
+     */
+    record Summary(int requested, List<Reservation> today, int upcoming) {}
+
+    @GetMapping("/summary")
+    Summary summary(@PathVariable String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        var today = ReservationRepository.now().toLocalDate();
+        var requested = database.queryForObject(
+                "SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'requested'",
+                Integer.class, businessNumber);
+        var upcoming = database.queryForObject("""
+                SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'confirmed' AND starts_at >= ?
+                """, Integer.class, businessNumber, today.plusDays(1).atStartOfDay());
+        var todays = reservations.query("""
+                r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at < ?
+                ORDER BY r.starts_at
+                """, businessNumber, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        return new Summary(requested == null ? 0 : requested, todays, upcoming == null ? 0 : upcoming);
+    }
+
+    /** 전화·네이버·방문 등으로 받은 예약. 업체가 받은 것이라 바로 확정 상태다. */
+    record ManualReservation(String source, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
+            String customerName, String customerPhone, String petName, String note) {}
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    Reservation add(@PathVariable String businessNumber, @RequestBody ManualReservation input,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        var kind = owned(businessNumber, member);
+        if (input == null || input.source() == null || "petsaeng".equals(input.source())
+                || !ReservationKind.SOURCES.contains(input.source())) {
+            throw ReservationKind.invalid("예약 경로를 골라 주세요.");
+        }
+        kind.checkTimes(input.startsAt(), input.endsAt());
+        var now = ReservationRepository.now();
+        if (input.startsAt().isBefore(now.minusDays(30)) || input.startsAt().isAfter(now.plusDays(365))) {
+            throw ReservationKind.invalid("예약 시각을 확인해 주세요.");
+        }
+        var name = GuardianReservationController.clean(input.customerName(), 50);
+        if (name == null) throw ReservationKind.invalid("보호자 이름을 넣어 주세요.");
+        return reservations.insert(new ReservationRepository.NewReservation(businessNumber, kind.category(),
+                input.source(), "confirmed", input.startsAt(), input.endsAt(),
+                GuardianReservationController.clean(input.serviceName(), 50), null, null, name,
+                GuardianReservationController.clean(input.customerPhone(), 30),
+                GuardianReservationController.clean(input.petName(), 60),
+                GuardianReservationController.clean(input.note(), 500)));
+    }
+
+    /**
+     * @param startsAt 다른 시각으로 확정할 때만(보호자와 통화해 바꾼 경우). 아니면 null
+     * @param note 보호자에게 남기는 말. 거절할 때는 꼭 쓴다
+     */
+    record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
+
+    @PostMapping("/{id}/confirm")
+    Reservation confirm(@PathVariable String businessNumber, @PathVariable UUID id,
+            @RequestBody(required = false) Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
+        var kind = owned(businessNumber, member);
+        LocalDateTime[] reschedule = null;
+        if (decision != null && decision.startsAt() != null) {
+            kind.checkTimes(decision.startsAt(), decision.endsAt());
+            reschedule = new LocalDateTime[] {decision.startsAt(), decision.endsAt()};
+        }
+        reservations.transition(id, businessNumber, List.of("requested"), "confirmed",
+                note(decision, false), null, reschedule);
+        return reservations.find(id);
+    }
+
+    @PostMapping("/{id}/decline")
+    Reservation decline(@PathVariable String businessNumber, @PathVariable UUID id, @RequestBody Decision decision,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        reservations.transition(id, businessNumber, List.of("requested"), "declined", note(decision, true), null, null);
+        return reservations.find(id);
+    }
+
+    /** 확정된 예약을 업체 사정으로 취소한다. */
+    @PostMapping("/{id}/cancel")
+    Reservation cancel(@PathVariable String businessNumber, @PathVariable UUID id,
+            @RequestBody(required = false) Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        reservations.transition(id, businessNumber, List.of("confirmed"), "canceled", note(decision, false),
+                "business", null);
+        return reservations.find(id);
+    }
+
+    private static String note(Decision decision, boolean required) {
+        var note = decision == null ? null : GuardianReservationController.clean(decision.note(), 500);
+        if (required && note == null) throw ReservationKind.invalid("보호자에게 보낼 사유를 써 주세요.");
+        return note;
+    }
+
+    /** 내가 신청해 승인받은 업체의 예약 규칙. 아니면 404 */
+    private ReservationKind owned(String businessNumber, MemberPrincipal member) {
+        var categories = database.query("""
+                SELECT categories FROM businesses
+                WHERE business_number = ? AND applicant_id = ? AND registration_status = 'approved'
+                """, (row, n) -> row.getString("categories"), businessNumber, member.id()).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ReservationKind.of(List.of(categories.split(",")));
+    }
+}

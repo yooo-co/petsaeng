@@ -2,7 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import AccountPage from './pages/login/AccountPage'
 import GuardianHomePage from './pages/home/GuardianHomePage'
 import FamilyInvitePage from './pages/home/FamilyInvitePage'
-import BusinessHomePage from './pages/home/BusinessHomePage'
+import BusinessLayout from './pages/business/BusinessLayout'
 import BusinessApplicationsPage from './pages/login/BusinessApplicationsPage'
 import LoginPage from './pages/login/LoginPage'
 import SignupPage from './pages/login/SignupPage'
@@ -15,7 +15,16 @@ const router = createBrowserRouter([
   { path: '/reset-password', element: <AccountPage action="reset-password" /> },
   { path: '/home', element: <GuardianHomePage /> },
   { path: '/family-invite', element: <FamilyInvitePage /> },
-  { path: '/business', element: <BusinessHomePage /> },
+  {
+    path: '/business',
+    element: <BusinessLayout />,
+    children: [
+      { index: true, lazy: () => import('./pages/business/BusinessDashboardPage') },
+      { path: 'reservations', lazy: () => import('./pages/business/BusinessReservationsPage') },
+      { path: 'place', lazy: () => import('./pages/business/BusinessPlacePage') },
+      { path: 'info', lazy: () => import('./pages/business/BusinessInfoPage') },
+    ],
+  },
   { path: '/account/business-applications', element: <BusinessApplicationsPage /> },
   { path: '/operator', element: <OperatorPage /> },
   { path: '/operator/places', lazy: () => import('./pages/operator/OperatorPlacesPage') },

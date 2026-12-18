@@ -1,0 +1,194 @@
+import { apiError, apiFetch } from './http'
+
+export type ReservationStatus = 'requested' | 'confirmed' | 'declined' | 'canceled'
+export type ReservationSource = 'petsaeng' | 'phone' | 'naver' | 'kakao' | 'walk_in' | 'other'
+
+/** 예약 한 건. 시각은 한국 시간 "2026-12-20T10:30:00" */
+export type Reservation = {
+  id: string
+  businessNumber: string
+  businessName: string
+  /** 업체 찾기의 업체(병원). 없으면 null */
+  placeId: string | null
+  category: string
+  source: ReservationSource
+  status: ReservationStatus
+  startsAt: string
+  endsAt: string | null
+  serviceName: string | null
+  customerName: string
+  customerPhone: string | null
+  petId: string | null
+  petName: string | null
+  requestNote: string | null
+  businessNote: string | null
+  canceledBy: 'guardian' | 'business' | null
+  createdAt: string
+}
+
+export const statusLabels: Record<ReservationStatus, string> = {
+  requested: '확인 중',
+  confirmed: '확정',
+  declined: '거절',
+  canceled: '취소',
+}
+
+export const sourceLabels: Record<ReservationSource, string> = {
+  petsaeng: '펫생',
+  phone: '전화',
+  naver: '네이버',
+  kakao: '카카오',
+  walk_in: '방문',
+  other: '기타',
+}
+
+/** 업체가 직접 추가할 때 고르는 경로(펫생 예약은 보호자가 요청한다) */
+export const manualSources: ReservationSource[] = ['phone', 'naver', 'kakao', 'walk_in', 'other']
+
+/**
+ * 업종별 예약 입력 규칙. 백엔드 ReservationKind와 같다. 업종을 늘릴 때는 여기와 백엔드에 한 줄씩 더한다.
+ * end: none(끝 시각 없음), optional, required(호텔 체크아웃)
+ */
+export const reservationKinds: Record<string, {
+  startLabel: string
+  end: 'none' | 'optional' | 'required'
+  endLabel: string
+  service: boolean
+  servicePlaceholder: string
+  notePlaceholder: string
+}> = {
+  hospital: { startLabel: '방문 시각', end: 'none', endLabel: '', service: false, servicePlaceholder: '',
+    notePlaceholder: '예: 며칠째 밥을 잘 안 먹어요' },
+  grooming: { startLabel: '방문 시각', end: 'optional', endLabel: '끝나는 시각', service: true,
+    servicePlaceholder: '예: 목욕, 전체 미용', notePlaceholder: '예: 피부가 예민해요' },
+  daycare: { startLabel: '등원 시각', end: 'optional', endLabel: '하원 시각', service: true,
+    servicePlaceholder: '예: 종일반', notePlaceholder: '예: 다른 강아지와 처음 지내요' },
+  hotel: { startLabel: '체크인', end: 'required', endLabel: '체크아웃', service: true,
+    servicePlaceholder: '예: 2박, 스탠다드룸', notePlaceholder: '예: 사료는 챙겨 갈게요' },
+}
+
+export type ReservationTimes = { startDate: string; startTime: string; endDate: string; endTime: string }
+
+/** 날짜·시각 칸 값을 서버에 보낼 "2026-12-20T10:30"으로 바꾼다. 끝 칸이 비어 있으면 null */
+export function toDateTimes(times: ReservationTimes) {
+  return {
+    startsAt: `${times.startDate}T${times.startTime}`,
+    endsAt: times.endDate && times.endTime ? `${times.endDate}T${times.endTime}` : null,
+  }
+}
+
+const weekdays = ['일', '월', '화', '수', '목', '금', '토']
+
+/** "12월 20일 (토) 오전 10:30" */
+export function formatDateTime(value: string) {
+  const [date, time = '00:00'] = value.split('T')
+  const [year, month, day] = date.split('-').map(Number)
+  const weekday = weekdays[new Date(year, month - 1, day).getDay()]
+  const [hour, minute] = time.split(':').map(Number)
+  const half = hour < 12 ? '오전' : '오후'
+  const shown = hour % 12 === 0 ? 12 : hour % 12
+  return `${month}월 ${day}일 (${weekday}) ${half} ${shown}:${String(minute).padStart(2, '0')}`
+}
+
+/** 시작~끝. 끝이 같은 날이면 시각만 붙인다. */
+export function formatPeriod(reservation: Pick<Reservation, 'startsAt' | 'endsAt'>) {
+  if (!reservation.endsAt) return formatDateTime(reservation.startsAt)
+  const sameDay = reservation.startsAt.slice(0, 10) === reservation.endsAt.slice(0, 10)
+  const end = formatDateTime(reservation.endsAt)
+  return `${formatDateTime(reservation.startsAt)} ~ ${sameDay ? end.slice(end.indexOf(')') + 2) : end}`
+}
+
+/** 한국 시간 지금 "2026-12-18T14:05" (예약 시각과 견줄 때) */
+export function koreanNow() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`
+}
+
+/** 한국 시간 오늘 "2026-12-18" */
+export function koreanDate(offsetDays = 0) {
+  const date = new Date(Date.now() + offsetDays * 86_400_000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(date)
+}
+
+async function send<T>(path: string, method: string, body: unknown, fallback: string): Promise<T> {
+  const response = await apiFetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+  })
+  if (!response.ok) throw await apiError(response, fallback)
+  return response.json()
+}
+
+async function get<T>(path: string, signal: AbortSignal, fallback: string): Promise<T> {
+  const response = await apiFetch(path, { signal, cache: 'no-store' })
+  if (!response.ok) throw await apiError(response, fallback)
+  return response.json()
+}
+
+// 보호자
+
+export type ReservationRequest = {
+  petId: string | null
+  petName: string | null
+  startsAt: string
+  endsAt: string | null
+  serviceName: string | null
+  note: string | null
+}
+
+export function requestReservation(placeId: string, request: ReservationRequest) {
+  return send<Reservation>(`/api/places/${placeId}/reservations`, 'POST', request, '예약을 요청하지 못했어요.')
+}
+
+export function getMyReservations(signal: AbortSignal) {
+  return get<Reservation[]>('/api/me/reservations', signal, '예약을 불러오지 못했어요.')
+}
+
+export function cancelMyReservation(id: string) {
+  return send<Reservation>(`/api/me/reservations/${id}/cancel`, 'POST', {}, '취소하지 못했어요.')
+}
+
+// 업체
+
+export type ReservationView = 'requested' | 'upcoming' | 'past'
+
+export type ReservationSummary = { requested: number; today: Reservation[]; upcoming: number }
+
+const businessPath = (businessNumber: string) => `/api/me/businesses/${businessNumber}/reservations`
+
+export function listReservations(businessNumber: string, view: ReservationView, date: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ view })
+  if (date) params.set('date', date)
+  return get<Reservation[]>(`${businessPath(businessNumber)}?${params}`, signal, '예약을 불러오지 못했어요.')
+}
+
+export function getReservationSummary(businessNumber: string, signal: AbortSignal) {
+  return get<ReservationSummary>(`${businessPath(businessNumber)}/summary`, signal, '예약을 불러오지 못했어요.')
+}
+
+export type ManualReservation = {
+  source: ReservationSource
+  startsAt: string
+  endsAt: string | null
+  serviceName: string | null
+  customerName: string
+  customerPhone: string | null
+  petName: string | null
+  note: string | null
+}
+
+export function addReservation(businessNumber: string, input: ManualReservation) {
+  return send<Reservation>(businessPath(businessNumber), 'POST', input, '예약을 추가하지 못했어요.')
+}
+
+export type ReservationDecision = { startsAt?: string | null; endsAt?: string | null; note?: string | null }
+
+export function decideReservation(businessNumber: string, id: string, action: 'confirm' | 'decline' | 'cancel',
+  decision: ReservationDecision = {}) {
+  return send<Reservation>(`${businessPath(businessNumber)}/${id}/${action}`, 'POST', decision, '처리하지 못했어요.')
+}

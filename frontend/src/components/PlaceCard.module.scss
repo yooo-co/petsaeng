@@ -151,3 +151,10 @@
   font-size: 0.85rem;
   text-decoration: none;
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0.9rem 0.6rem;
+}

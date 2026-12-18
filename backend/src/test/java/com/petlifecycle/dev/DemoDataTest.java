@@ -56,5 +56,7 @@ class DemoDataTest {
         assertTrue(passwords.matches(DemoData.DEMO_PASSWORD, (String) business.get("password_hash")));
         assertEquals(1, database.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Integer.class,
                 DemoData.DEMO_EMAIL));
+        assertEquals(3, database.queryForObject("SELECT COUNT(*) FROM reservations WHERE business_number = ?",
+                Integer.class, DemoData.DEMO_BUSINESS_NUMBER), "예약은 처음 한 번만 넣는다");
     }
 }

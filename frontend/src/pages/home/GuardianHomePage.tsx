@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import PetProfileEditor from './PetProfileEditor'
 import PetCareNote from './PetCareNote'
 import PetFamilySharing from './PetFamilySharing'
+import MyReservations from './MyReservations'
 import styles from './PetNotebook.module.scss'
 import { apiFetch } from '../../api/http'
 import Select from '../../components/Select'
@@ -155,6 +156,7 @@ export default function GuardianHomePage() {
           </button>
         </section>
       )}
+      {notebook && notebook.pets.length === 0 && <MyReservations />}
       {!!notebook?.pets.length && (
         <div className={styles.dashboard}>
           <section className={`${styles.panel} ${styles.petsPanel}`} aria-labelledby="notebook-pets">
@@ -213,6 +215,7 @@ export default function GuardianHomePage() {
                   onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
               </section>
             )}
+            <MyReservations />
             {pet && <PetCareNote key={pet.id} pet={pet} onSaved={saveCareNote} />}
             <section className={styles.panel} aria-labelledby="notebook-upcoming">
               <div className={styles.sectionHeading}>

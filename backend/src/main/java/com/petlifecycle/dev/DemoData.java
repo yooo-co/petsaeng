@@ -4,6 +4,7 @@ import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -26,6 +27,7 @@ import com.petlifecycle.place.PetsaengPlaces;
  *
  * <ul>
  *   <li>가상 동물병원 업체 하나를 승인된 상태로 만든다. 공공데이터 목록에 없던 병원이라 펫생이 직접 등록한 병원으로 올린다.</li>
+ *   <li>그 병원에 예약 몇 건을 넣는다(확인할 요청 하나, 오늘·내일 확정 예약).</li>
  *   <li>예전 개발용 테스트 업체 계정(business-approved@example.test)과 그 데이터를 지운다.</li>
  * </ul>
  * 여러 번 돌아도 결과가 같다.
@@ -56,6 +58,7 @@ class DemoData implements ApplicationRunner {
         transaction.executeWithoutResult(status -> {
             removeMember(OLD_TEST_EMAIL);
             createDemoHospital();
+            createDemoReservations();
         });
     }
 
@@ -105,11 +108,38 @@ class DemoData implements ApplicationRunner {
         log.info("가상 동물병원 업체를 만들었어요: {} ({})", name, DEMO_EMAIL);
     }
 
+    /** 가상 병원에 예약 몇 건(확인할 요청 하나, 오늘·내일 확정 예약). 예약이 하나도 없을 때만 넣는다. */
+    private void createDemoReservations() {
+        var count = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE business_number = ?",
+                Integer.class, DEMO_BUSINESS_NUMBER);
+        if (count == null || count > 0) return;
+        var today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        reservation("petsaeng", "requested", today.plusDays(2).atTime(10, 30), "이보호", "01012345678", "콩이",
+                "며칠째 밥을 잘 안 먹어요. 진료 받고 싶어요.");
+        reservation("phone", "confirmed", today.atTime(17, 0), "박하루", "01098765432", "보리", "예방접종");
+        reservation("naver", "confirmed", today.plusDays(1).atTime(11, 0), "최다온", "01055556666", "나비",
+                "중성화 상담");
+    }
+
+    private void reservation(String source, String status, LocalDateTime startsAt, String customer, String phone,
+            String pet, String note) {
+        var now = Timestamp.from(Instant.now());
+        database.update("""
+                INSERT INTO reservations (id, business_number, category, source, status, starts_at, customer_name,
+                    customer_phone, pet_name, request_note, created_at, updated_at)
+                VALUES (?, ?, 'hospital', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), DEMO_BUSINESS_NUMBER, source, status, startsAt, customer, phone, pet, note,
+                now, now);
+    }
+
     /** 회원과 그 회원이 만든 업체·반려동물 데이터를 지운다. */
     private void removeMember(String email) {
         var ids = database.query("SELECT id FROM members WHERE email = ?",
                 (row, n) -> row.getObject("id", UUID.class), email);
         for (var id : ids) {
+            database.update("DELETE FROM reservations WHERE guardian_id = ?", id);
+            database.update("DELETE FROM reservations WHERE business_number IN "
+                    + "(SELECT business_number FROM businesses WHERE applicant_id = ?)", id);
             database.update("""
                     DELETE FROM business_documents WHERE business_number IN
                         (SELECT business_number FROM businesses WHERE applicant_id = ?)

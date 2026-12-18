@@ -1,0 +1,127 @@
+import { Link } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { type Notebook, notebookEndpoint } from '../api/petNotebook'
+import { apiFetch } from '../api/http'
+import type { Place } from '../api/places'
+import {
+  type Reservation, type ReservationTimes, koreanDate, requestReservation, reservationKinds, toDateTimes,
+} from '../api/reservations'
+import ReservationTimeFields from './ReservationTimeFields'
+import styles from './ReservationForm.module.scss'
+
+const otherPet = '__other__'
+
+/**
+ * 업체 찾기에서 보내는 예약 요청(보호자). 업체가 확정해야 예약이 된다.
+ * 로그인하지 않았으면 로그인 안내를 보여 준다.
+ */
+export default function ReservationRequestForm({ place, onClose, onRequested }: {
+  place: Place
+  onClose: () => void
+  onRequested: (reservation: Reservation) => void
+}) {
+  const kind = reservationKinds[place.category] ?? reservationKinds.hospital
+  const [state, setState] = useState<'loading' | 'ready' | 'signedOut' | 'error'>('loading')
+  const [pets, setPets] = useState<Notebook['pets']>([])
+  const [petChoice, setPetChoice] = useState('')
+  const [times, setTimes] = useState<ReservationTimes>({ startDate: koreanDate(1), startTime: '10:00', endDate: '', endTime: '' })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    apiFetch(notebookEndpoint, { cache: 'no-store', signal: controller.signal }).then(async (response) => {
+      if (response.status === 401) {
+        setState('signedOut')
+        return
+      }
+      if (!response.ok) throw new Error()
+      const notebook: Notebook = await response.json()
+      setPets(notebook.pets)
+      setPetChoice(notebook.pets[0]?.id ?? otherPet)
+      setState('ready')
+    }).catch(() => {
+      if (!controller.signal.aborted) setState('error')
+    })
+    return () => controller.abort()
+  }, [])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const text = (name: string) => String(form.get(name) ?? '').trim() || null
+    setSaving(true)
+    setError('')
+    try {
+      onRequested(await requestReservation(place.id, {
+        petId: petChoice === otherPet ? null : petChoice,
+        petName: petChoice === otherPet ? text('petName') : null,
+        ...toDateTimes(times),
+        serviceName: text('serviceName'),
+        note: text('note'),
+      }))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '예약을 요청하지 못했어요.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (state === 'signedOut') {
+    return (
+      <div className={styles.form}>
+        <p className={styles.hint}>예약은 펫생에 로그인한 보호자만 요청할 수 있어요.</p>
+        <div className={styles.actions}>
+          <button type="button" onClick={onClose}>닫기</button>
+          <Link to="/" className={styles.linkButton}>로그인하러 가기</Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (state !== 'ready') {
+    return <p role={state === 'error' ? 'alert' : 'status'} className={styles.hint}>
+      {state === 'error' ? '불러오지 못했어요. 잠시 후 다시 시도해 주세요.' : '불러오는 중이에요.'}
+    </p>
+  }
+
+  return (
+    <form className={styles.form} onSubmit={(event) => void submit(event)}>
+      <p className={styles.hint}>
+        <strong>{place.name}</strong>에 예약을 요청해요. 병원이 확인하고 확정하면 내 수첩의 &lsquo;내 예약&rsquo;에서 볼 수 있어요.
+      </p>
+      <fieldset className={styles.choices}>
+        <legend>반려동물</legend>
+        {pets.map((pet) => (
+          <label key={pet.id}>
+            <input type="radio" name="pet" checked={petChoice === pet.id} onChange={() => setPetChoice(pet.id)} />
+            {pet.name}
+          </label>
+        ))}
+        <label>
+          <input type="radio" name="pet" checked={petChoice === otherPet} onChange={() => setPetChoice(otherPet)} />
+          {pets.length ? '다른 반려동물' : '이름 직접 쓰기'}
+        </label>
+      </fieldset>
+      {petChoice === otherPet && (
+        <label className={styles.field}>반려동물 이름
+          <input name="petName" required maxLength={60} autoComplete="off" />
+        </label>
+      )}
+      <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()} />
+      {kind.service && (
+        <label className={styles.field}><span>원하는 서비스 <small>(선택)</small></span>
+          <input name="serviceName" maxLength={50} placeholder={kind.servicePlaceholder} />
+        </label>
+      )}
+      <label className={styles.field}><span>병원에 남길 말 <small>(선택)</small></span>
+        <textarea name="note" maxLength={500} placeholder={kind.notePlaceholder} />
+      </label>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <div className={styles.actions}>
+        <button type="button" onClick={onClose} disabled={saving}>취소</button>
+        <button type="submit" disabled={saving}>{saving ? '요청 중' : '예약 요청'}</button>
+      </div>
+    </form>
+  )
+}

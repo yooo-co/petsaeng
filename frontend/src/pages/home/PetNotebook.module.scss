@@ -500,3 +500,115 @@
   border: 0;
   background: none;
 }
+
+// 내 예약
+.sectionLink {
+  color: colors.$color-accent;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.reservations {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid colors.$color-lavender-line;
+    border-radius: 0.85rem;
+    background: colors.$color-white;
+  }
+
+  li[data-past], li[data-status="declined"], li[data-status="canceled"] {
+    opacity: 0.7;
+  }
+
+  time {
+    font-weight: 650;
+  }
+
+  small {
+    color: colors.$color-text-secondary;
+  }
+}
+
+.reservationTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reservationStatus {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  &[data-status="requested"] { background: colors.$color-unlisted-background; color: colors.$color-unlisted-accent; }
+  &[data-status="confirmed"] { background: colors.$color-picked-background; color: colors.$color-picked-accent; }
+  &[data-status="declined"], &[data-status="canceled"] {
+    background: colors.$color-status-neutral-background;
+    color: colors.$color-status-neutral-text;
+  }
+}
+
+.reservationNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.55rem;
+  background: colors.$color-lavender-tint;
+  font-size: 0.88rem;
+
+  svg {
+    flex: none;
+    margin-block-start: 0.2rem;
+    color: colors.$color-accent;
+  }
+}
+
+// 수첩 패널의 공통 버튼 모양(.panel button)보다 앞서도록 목록 안에서만 쓴다.
+.reservations .textButton {
+  justify-self: start;
+  min-block-size: 0;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: colors.$color-danger;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reservationConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+
+  button {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.55rem;
+    background: colors.$color-white;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .dangerButton {
+    border-color: colors.$color-danger-border;
+    color: colors.$color-danger;
+  }
+}

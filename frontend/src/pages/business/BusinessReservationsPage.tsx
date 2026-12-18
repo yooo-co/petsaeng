@@ -1,0 +1,326 @@
+import { useSearchParams } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Plus } from 'lucide-react'
+import {
+  type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
+  addReservation, decideReservation, koreanDate, koreanNow, listReservations, manualSources, reservationKinds, sourceLabels,
+  toDateTimes,
+} from '../../api/reservations'
+import Modal from '../../components/Modal'
+import ReservationTimeFields from '../../components/ReservationTimeFields'
+import formStyles from '../../components/ReservationForm.module.scss'
+import ReservationItem from './ReservationItem'
+import { reservationCategory, useBusiness } from './businessContext'
+import styles from './BusinessConsole.module.scss'
+
+const views: { id: ReservationView; label: string }[] = [
+  { id: 'requested', label: '확인할 요청' },
+  { id: 'upcoming', label: '다가오는 예약' },
+  { id: 'past', label: '지난·취소' },
+]
+
+const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: '', endTime: '' }
+
+type Dialog =
+  | { kind: 'add' }
+  | { kind: 'reschedule' | 'decline' | 'cancel'; reservation: Reservation }
+
+/**
+ * 예약 관리. 펫생 예약 요청을 확정·거절하고, 전화·네이버 등으로 받은 예약을 직접 추가해 한곳에서 본다.
+ * 업종(병원·미용·호텔·유치원)에 따라 시각 칸이 달라진다.
+ */
+export function Component() {
+  const { business, refreshSummary } = useBusiness()
+  const category = reservationCategory(business) ?? 'hospital'
+  const [params, setParams] = useSearchParams()
+  const view = (views.some(({ id }) => id === params.get('view')) ? params.get('view') : 'requested') as ReservationView
+  const [date, setDate] = useState('')
+  const [items, setItems] = useState<Reservation[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [busy, setBusy] = useState('')
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    listReservations(business.businessNumber, view, view === 'past' ? '' : date, controller.signal).then((found) => {
+      setItems(found)
+      setLoadError(false)
+    })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadError(true)
+      })
+    return () => controller.abort()
+  }, [business, view, date, version])
+
+  function changeView(next: ReservationView) {
+    setItems(null)
+    setNotice('')
+    setError('')
+    setParams({ view: next }, { replace: true })
+  }
+
+  function reload(message: string) {
+    setNotice(message)
+    setVersion((previous) => previous + 1)
+    refreshSummary()
+  }
+
+  async function confirm(reservation: Reservation) {
+    setBusy(reservation.id)
+    setError('')
+    try {
+      await decideReservation(business.businessNumber, reservation.id, 'confirm')
+      reload(`${reservation.customerName}님 예약을 확정했어요.`)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '확정하지 못했어요.')
+      setVersion((previous) => previous + 1)
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const nowText = koreanNow()
+
+  return (
+    <>
+      <header className={styles.pageHeader}>
+        <div className={styles.pageTitleRow}>
+          <h1>예약 관리</h1>
+          <button type="button" className={styles.primary} onClick={() => setDialog({ kind: 'add' })}>
+            <Plus size={18} aria-hidden="true" /> 예약 추가
+          </button>
+        </div>
+        <p>펫생으로 들어온 요청을 확정하고, 전화·네이버로 받은 예약도 추가해 한곳에서 관리하세요.</p>
+      </header>
+
+      <div className={styles.tabs} role="tablist" aria-label="예약 보기">
+        {views.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => changeView(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view !== 'past' && (
+        <div className={styles.dateFilter}>
+          <label>
+            날짜
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          </label>
+          {date ? <button type="button" onClick={() => setDate('')}>전체 보기</button>
+            : <button type="button" onClick={() => setDate(koreanDate())}>오늘만</button>}
+        </div>
+      )}
+
+      {notice && <p className={styles.notice} role="status">{notice}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+
+      <section className={styles.panel} aria-label={views.find(({ id }) => id === view)?.label}>
+        {loadError ? <p role="alert" className={styles.error}>예약을 불러오지 못했어요. 새로고침해 주세요.</p>
+          : !items ? <p role="status" className={styles.muted}>불러오는 중이에요.</p>
+            : items.length === 0 ? (
+              <p className={styles.muted}>
+                {view === 'requested' ? '확인할 예약 요청이 없어요.'
+                  : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
+                    : '지난 예약이 없어요.'}
+              </p>
+            ) : (
+              <ul className={styles.reservations}>
+                {items.map((item) => (
+                  <ReservationItem key={item.id} reservation={item} actions={
+                    item.status === 'requested' ? (
+                      <>
+                        <button type="button" className={styles.primarySmall} disabled={!!busy}
+                          onClick={() => void confirm(item)}>{busy === item.id ? '확정 중' : '확정'}</button>
+                        <button type="button" disabled={!!busy}
+                          onClick={() => setDialog({ kind: 'reschedule', reservation: item })}>다른 시각으로 확정</button>
+                        <button type="button" className={styles.dangerSmall} disabled={!!busy}
+                          onClick={() => setDialog({ kind: 'decline', reservation: item })}>거절</button>
+                      </>
+                    ) : item.status === 'confirmed' && item.startsAt > nowText ? (
+                      <button type="button" className={styles.dangerSmall} disabled={!!busy}
+                        onClick={() => setDialog({ kind: 'cancel', reservation: item })}>예약 취소</button>
+                    ) : undefined
+                  } />
+                ))}
+              </ul>
+            )}
+      </section>
+
+      <Modal open={dialog?.kind === 'add'} title="예약 추가" size="wide" dismissible={!busy}
+        onClose={() => setDialog(null)}>
+        <AddReservationForm category={category} businessNumber={business.businessNumber}
+          onBusy={(value) => setBusy(value ? 'add' : '')} onClose={() => setDialog(null)}
+          onAdded={(added) => {
+            setDialog(null)
+            reload(`${added.customerName}님 예약을 추가했어요.`)
+          }} />
+      </Modal>
+      <Modal open={!!dialog && dialog.kind !== 'add'} dismissible={!busy} onClose={() => setDialog(null)}
+        title={dialog?.kind === 'reschedule' ? '다른 시각으로 확정' : dialog?.kind === 'decline' ? '예약 거절' : '예약 취소'}>
+        {dialog && dialog.kind !== 'add' && (
+          <DecisionForm kind={dialog.kind} category={category} reservation={dialog.reservation}
+            businessNumber={business.businessNumber} onBusy={(value) => setBusy(value ? dialog.reservation.id : '')}
+            onClose={() => setDialog(null)} onDone={(message) => {
+              setDialog(null)
+              reload(message)
+            }} />
+        )}
+      </Modal>
+    </>
+  )
+}
+
+/** 전화·네이버·방문 등으로 받은 예약 추가. 업체가 받은 예약이라 바로 확정된다. */
+function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded }: {
+  category: string
+  businessNumber: string
+  onBusy: (busy: boolean) => void
+  onClose: () => void
+  onAdded: (added: Reservation) => void
+}) {
+  const kind = reservationKinds[category] ?? reservationKinds.hospital
+  const [source, setSource] = useState<ReservationSource>('phone')
+  const [times, setTimes] = useState<ReservationTimes>({ ...emptyTimes, startDate: koreanDate() })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const text = (name: string) => String(form.get(name) ?? '').trim() || null
+    const input: ManualReservation = {
+      source, ...toDateTimes(times),
+      serviceName: text('serviceName'),
+      customerName: text('customerName') ?? '',
+      customerPhone: text('customerPhone'),
+      petName: text('petName'),
+      note: text('note'),
+    }
+    setSaving(true)
+    onBusy(true)
+    setError('')
+    try {
+      onAdded(await addReservation(businessNumber, input))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '추가하지 못했어요.')
+    } finally {
+      setSaving(false)
+      onBusy(false)
+    }
+  }
+
+  return (
+    <form className={formStyles.form} onSubmit={(event) => void submit(event)}>
+      <fieldset className={formStyles.choices}>
+        <legend>어디로 받은 예약인가요?</legend>
+        {manualSources.map((item) => (
+          <label key={item}>
+            <input type="radio" name="source" value={item} checked={source === item} onChange={() => setSource(item)} />
+            {sourceLabels[item]}
+          </label>
+        ))}
+      </fieldset>
+      <ReservationTimeFields category={category} times={times} onChange={setTimes} />
+      <div className={formStyles.twoColumns}>
+        <label className={formStyles.field}>보호자 이름
+          <input name="customerName" required maxLength={50} autoComplete="off" />
+        </label>
+        <label className={formStyles.field}><span>연락처 <small>(선택)</small></span>
+          <input name="customerPhone" type="tel" maxLength={30} autoComplete="off" placeholder="010-0000-0000" />
+        </label>
+        <label className={formStyles.field}><span>반려동물 이름 <small>(선택)</small></span>
+          <input name="petName" maxLength={60} autoComplete="off" />
+        </label>
+        {kind.service && (
+          <label className={formStyles.field}><span>서비스 <small>(선택)</small></span>
+            <input name="serviceName" maxLength={50} placeholder={kind.servicePlaceholder} />
+          </label>
+        )}
+      </div>
+      <label className={formStyles.field}><span>메모 <small>(선택)</small></span>
+        <textarea name="note" maxLength={500} placeholder={kind.notePlaceholder} />
+      </label>
+      {error && <p className={formStyles.error} role="alert">{error}</p>}
+      <div className={formStyles.actions}>
+        <button type="button" onClick={onClose} disabled={saving}>취소</button>
+        <button type="submit" disabled={saving}>{saving ? '추가 중' : '예약 추가'}</button>
+      </div>
+    </form>
+  )
+}
+
+/** 다른 시각으로 확정, 거절(사유 필수), 확정 예약 취소 */
+function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onClose, onDone }: {
+  kind: 'reschedule' | 'decline' | 'cancel'
+  category: string
+  reservation: Reservation
+  businessNumber: string
+  onBusy: (busy: boolean) => void
+  onClose: () => void
+  onDone: (message: string) => void
+}) {
+  const [times, setTimes] = useState<ReservationTimes>({
+    startDate: reservation.startsAt.slice(0, 10), startTime: reservation.startsAt.slice(11, 16),
+    endDate: reservation.endsAt?.slice(0, 10) ?? '', endTime: reservation.endsAt?.slice(11, 16) ?? '',
+  })
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    onBusy(true)
+    setError('')
+    try {
+      if (kind === 'reschedule') {
+        await decideReservation(businessNumber, reservation.id, 'confirm', { ...toDateTimes(times), note: note || null })
+        onDone(`${reservation.customerName}님 예약을 바꾼 시각으로 확정했어요.`)
+      } else {
+        await decideReservation(businessNumber, reservation.id, kind === 'decline' ? 'decline' : 'cancel',
+          { note: note || null })
+        onDone(`${reservation.customerName}님 예약을 ${kind === 'decline' ? '거절' : '취소'}했어요.`)
+      }
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '처리하지 못했어요.')
+    } finally {
+      setSaving(false)
+      onBusy(false)
+    }
+  }
+
+  return (
+    <form className={formStyles.form} onSubmit={(event) => void submit(event)}>
+      <p className={formStyles.hint}>
+        {reservation.customerName}{reservation.petName && ` · ${reservation.petName}`}
+      </p>
+      {kind === 'reschedule' && (
+        <>
+          <p className={formStyles.hint}>보호자와 통화해 정한 시각으로 바꿔 확정해요.</p>
+          <ReservationTimeFields category={category} times={times} onChange={setTimes} />
+        </>
+      )}
+      <label className={formStyles.field}>
+        <span>
+          {kind === 'decline' ? '거절 사유' : '보호자에게 남길 말'}
+          {kind !== 'decline' && <small> (선택)</small>}
+        </span>
+        <textarea value={note} maxLength={500} required={kind === 'decline'}
+          placeholder={kind === 'decline' ? '예: 그날은 휴진이에요. 다른 날로 다시 요청해 주세요.'
+            : kind === 'cancel' ? '예: 원장님 일정으로 취소돼요. 죄송해요.' : '예: 2시에 와 주세요.'}
+          onChange={(event) => setNote(event.target.value)} />
+      </label>
+      {error && <p className={formStyles.error} role="alert">{error}</p>}
+      <div className={formStyles.actions}>
+        <button type="button" onClick={onClose} disabled={saving}>닫기</button>
+        <button type="submit" disabled={saving}>
+          {saving ? '처리 중' : kind === 'reschedule' ? '이 시각으로 확정' : kind === 'decline' ? '거절하기' : '예약 취소'}
+        </button>
+      </div>
+    </form>
+  )
+}
