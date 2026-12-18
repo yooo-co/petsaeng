@@ -71,9 +71,13 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   const [restored, setRestored] = useState(draft?.fields ?? null)
   const [category, setCategory] = useState(draft?.category ?? '')
   const [hospital, setHospital] = useState<HospitalChoice>(draft?.hospital ?? null)
-  const [message, setMessage] = useState(() =>
-    businessSignup && draft?.hospital === notListed ? '사업자등록증 파일은 다시 골라 주세요.' : '',
-  )
+  const [message, setMessage] = useState(() => {
+    if (!draft) return ''
+    // 비밀번호와 사업자등록증 파일은 저장해 두지 않는다.
+    return businessSignup && draft.hospital === notListed
+      ? '비밀번호와 사업자등록증 파일은 다시 입력해 주세요.'
+      : '비밀번호는 다시 입력해 주세요.'
+  })
   const [verifyMessage, setVerifyMessage] = useState(() =>
     new URLSearchParams(window.location.search).has('code')
       ? '본인확인을 완료하지 못했어요. 다시 시도해 주세요.'
@@ -114,7 +118,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   async function verifyIdentity() {
     if (verifying) return
     if (businessSignup && !businessVerified) {
-      setVerifyMessage('위에서 사업자 정보 확인을 먼저 해 주세요. 확인한 대표자 명의로 본인확인해요.')
+      setVerifyMessage('사업자 정보 확인을 먼저 해 주세요. 확인한 대표자 명의로 본인확인해요.')
       return
     }
     if (formRef.current) saveSignupDraft(formRef.current, { category, hospital, businessVerified })
@@ -210,7 +214,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     }
 
     if (business && !outcome?.verified) {
-      setMessage('2. 대표자 확인에서 휴대폰 본인확인을 마쳐 주세요.')
+      setMessage('대표자 확인에서 휴대폰 본인확인을 마쳐 주세요.')
       return
     }
 
@@ -341,22 +345,26 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   const identityDone = Boolean(outcome?.verified) && !representativeMismatch
   const identityNote = outcome?.warning ?? verifyMessage
 
-  // 업체 등록: 2. 대표자 확인 맨 아래의 대표자 휴대폰 본인확인
-  const representativeVerification = (
-    <div className={`${styles.field} ${styles.businessFullWidth}`}>
-      <p className={styles.verificationHint}>
-        대표자 본인 명의의 휴대폰으로 본인확인해야 해요.
-      </p>
+  // 업체 등록 맨 아래 버튼: 사업자 정보 확인 → 대표자 휴대폰 본인확인 → 업체 등록 신청 순서로 바뀐다.
+  const businessActions = (
+    <div className={styles.businessActions}>
       {profileFields}
-      {!identityDone && (
-        <button className={styles.submit} type="button" disabled={verifying} onClick={() => void verifyIdentity()}>
+      <p className={identityNote ? styles.attentionHint : styles.verificationHint} role="status">
+        {identityNote || (!businessVerified
+          ? '사업자 정보 확인을 마치면 대표자 본인확인을 할 수 있어요.'
+          : identityDone
+            ? '대표자 본인확인이 완료됐어요. 업체 등록을 신청해 주세요.'
+            : '대표자 본인 명의의 휴대폰으로 본인확인해야 해요.')}
+      </p>
+      {identityDone ? (
+        <button className={styles.submit} type="submit" disabled={registering || !businessVerified}>
+          {registering ? '신청 중' : '업체 등록 신청'}
+        </button>
+      ) : (
+        <button className={styles.submit} type="button" disabled={!businessVerified || verifying}
+          onClick={() => void verifyIdentity()}>
           {verifying ? '본인확인 진행 중' : profile ? '다시 본인확인' : '대표자 휴대폰으로 본인확인'}
         </button>
-      )}
-      {(identityNote || identityDone) && (
-        <span className={identityNote ? styles.attentionHint : styles.verificationHint} role="status">
-          {identityNote || '본인확인이 완료됐어요.'}
-        </span>
       )}
     </div>
   )
@@ -383,6 +391,10 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       >
         {businessSignup ? (
           <>
+            <fieldset className={styles.businessDetails}>
+              <legend>1. 로그인 계정</legend>
+              {accountFields}
+            </fieldset>
             <BusinessFields
               category={category}
               onCategoryChange={setCategory}
@@ -395,15 +407,8 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
                 setBusinessVerified(verified)
                 if (verified && !outcome) setVerifyMessage('')
               }}
-              representativeVerification={representativeVerification}
             />
-            <fieldset className={styles.businessDetails}>
-              <legend>3. 로그인 계정</legend>
-              {accountFields}
-            </fieldset>
-            <button className={styles.submit} type="submit" disabled={registering || verifying}>
-              {registering ? '신청 중' : '업체 등록 신청'}
-            </button>
+            {businessActions}
           </>
         ) : (
           <>

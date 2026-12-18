@@ -2,7 +2,7 @@ import { businessCategories } from '../../api/businessApplications'
 import BusinessAddressFields from './BusinessAddressFields'
 import HospitalPicker, { type HospitalChoice, notListed } from './HospitalPicker'
 import { useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ChangeEvent } from 'react'
 import styles from './LoginPage.module.scss'
 import { apiFetch } from '../../api/http'
 
@@ -40,14 +40,12 @@ type BusinessFieldsProps = {
   onRestoredDiscard: () => void
   verified: boolean
   onVerifiedChange: (verified: boolean) => void
-  /** 2. 대표자 확인 맨 아래에 놓을 휴대폰 본인확인 */
-  representativeVerification: ReactNode
 }
 
-/** 업체 등록 신청의 1. 우리 업체, 2. 대표자 확인 묶음 */
+/** 업체 등록 신청의 2. 업체 정보 (우리 업체 + 대표자 확인) */
 export default function BusinessFields({
   category, onCategoryChange, hospital, onHospitalChange, restored, onRestoredDiscard,
-  verified, onVerifiedChange, representativeVerification,
+  verified, onVerifiedChange,
 }: BusinessFieldsProps) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
@@ -104,9 +102,10 @@ export default function BusinessFields({
   }
 
   return (
-    <>
-      <fieldset className={styles.businessDetails}>
-        <legend>1. 우리 업체</legend>
+    <fieldset className={styles.businessDetails}>
+      <legend>2. 업체 정보</legend>
+      <fieldset className={styles.businessSection}>
+        <legend>우리 업체</legend>
         <fieldset className={styles.businessCategories}>
           <legend>업종</legend>
           <div className={styles.businessCategoryOptions}>
@@ -142,8 +141,8 @@ export default function BusinessFields({
           initialDetail={restored?.businessAddressDetail ?? prefill?.detail} />
       </fieldset>
 
-      <fieldset className={styles.businessDetails} onChange={clearVerification}>
-        <legend>2. 대표자 확인</legend>
+      <fieldset className={styles.businessSection} onChange={clearVerification}>
+        <legend>대표자 확인</legend>
         <div className={`${styles.field} ${styles.businessFullWidth}`}>
           <label htmlFor="business-number">사업자등록번호</label>
           <input id="business-number" name="businessNumber" type="text" inputMode="numeric"
@@ -172,8 +171,7 @@ export default function BusinessFields({
             <span className={styles.verificationHint} role="status">{message}</span>
           )}
         </div>
-        {representativeVerification}
       </fieldset>
-    </>
+    </fieldset>
   )
 }

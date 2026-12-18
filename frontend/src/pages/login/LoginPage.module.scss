@@ -169,8 +169,15 @@
   font-weight: 700;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: colors.$color-accent-hover;
+  }
+
+  // 아직 누를 수 없는 단계(예: 사업자 정보 확인 전 본인확인)
+  &:disabled {
+    background: colors.$color-accent-soft;
+    color: colors.$color-text-secondary;
+    cursor: not-allowed;
   }
 }
 
@@ -952,4 +959,41 @@
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.5;
+}
+
+// 업체 정보 안의 소묶음(우리 업체, 대표자 확인)
+.businessSection {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  align-items: start;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  > legend {
+    margin-block-end: 0.75rem;
+    padding: 0;
+    color: colors.$color-text-primary;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  & + & {
+    margin-block-start: 1rem;
+  }
+}
+
+@media (max-width: 38rem) {
+  .businessSection {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// 업체 등록 맨 아래: 본인확인 정보, 안내, 본인확인/신청 버튼
+.businessActions {
+  display: grid;
+  gap: 0.75rem;
 }
