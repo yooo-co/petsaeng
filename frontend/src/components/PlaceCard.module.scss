@@ -19,7 +19,7 @@
   }
 
   // 고른 카드는 배경이 연보라라 배지 배경이 묻힌다. 배지를 모두 흰 바탕에 테두리로 바꾼다(글자색은 그대로).
-  &[data-selected] :is(.badge, .partner) {
+  &[data-selected] .badge {
     box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
     background: colors.$color-white;
   }
@@ -136,10 +136,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  // 펫생 인증(승인된 등록 업체): 보라색 화면에서 눈에 띄는 푸른 계열
-  background: colors.$color-verified-background;
+  // 펫생 인증(승인된 등록 업체): 배경 없이 푸른 글자와 아이콘만
   color: colors.$color-verified-text !important;
   font-size: 0.72rem !important;
   font-weight: 650;
