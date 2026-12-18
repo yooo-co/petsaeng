@@ -17,6 +17,12 @@
     border-color: colors.$color-accent;
     background: colors.$color-accent-soft;
   }
+
+  // 고른 카드는 배경이 연보라라 배지 배경이 묻힌다. 배지를 모두 흰 바탕에 테두리로 바꾼다(글자색은 그대로).
+  &[data-selected] :is(.badge, .partner) {
+    box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
+    background: colors.$color-white;
+  }
 }
 
 .summary {
@@ -76,12 +82,7 @@
 
   &[data-tone="open"] { background: #e3f4ea; color: #1f6b45 !important; }
   &[data-tone="closed"] { background: #efebf3; color: colors.$color-text-secondary !important; }
-  // 24시간·야간 진료: 고른 카드 배경(연보라)과 겹치지 않게 흰 바탕에 테두리로 구분한다.
-  &[data-tone="accent"] {
-    box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
-    background: colors.$color-white;
-    color: colors.$color-accent !important;
-  }
+  &[data-tone="accent"] { background: colors.$color-accent-soft; color: colors.$color-accent !important; }
   &[data-tone="alert"] { background: #fbe7ec; color: colors.$color-error !important; }
 }
 
