@@ -867,7 +867,7 @@
   // 자동 입력을 확인하라는 안내: 초록 카드 위에서도 눈에 띄되 쨍하지 않은 벽돌색
   small.prefillNote {
     margin-block-start: 0.2rem;
-    color: colors.$color-prefill-note;
+    color: colors.$color-attention;
     font-weight: 600;
   }
 
@@ -911,7 +911,7 @@
   }
 
   small {
-    color: colors.$color-prefill-note;
+    color: colors.$color-attention;
     font-size: 0.78rem;
   }
 }
