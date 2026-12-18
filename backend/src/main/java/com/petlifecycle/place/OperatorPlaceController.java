@@ -62,12 +62,12 @@ public class OperatorPlaceController {
      * @param petsaengOnly 펫생이 직접 등록한 병원(공공데이터 목록에 없던 병원)만
      */
     @GetMapping
-    OperatorPlacePage search(@RequestParam(required = false) String q,
-            @RequestParam(required = false) String region1, @RequestParam(required = false) String region2,
-            @RequestParam(required = false) String initial,
-            @RequestParam(defaultValue = "all") String info,
+    OperatorPlacePage search(@RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "region1", required = false) String region1, @RequestParam(name = "region2", required = false) String region2,
+            @RequestParam(name = "initial", required = false) String initial,
+            @RequestParam(name = "info", defaultValue = "all") String info,
             @RequestParam(defaultValue = "false") boolean includeClosed,
-            @RequestParam(defaultValue = "name") String sort,
+            @RequestParam(name = "sort", defaultValue = "name") String sort,
             @RequestParam(defaultValue = "false") boolean petsaengOnly,
             @RequestParam(defaultValue = "0") int page) {
         var keyword = q == null ? "" : q.strip();
@@ -129,7 +129,7 @@ public class OperatorPlaceController {
     }
 
     @GetMapping("/{id}")
-    OperatorPlaceDetail detail(@PathVariable UUID id) {
+    OperatorPlaceDetail detail(@PathVariable("id") UUID id) {
         var place = database.query("""
                 SELECT p.id, p.name, p.road_address, p.lot_address, p.phone, p.operating, p.source,
                        (SELECT b.name FROM businesses b WHERE b.place_id = p.id AND b.registration_status = 'approved'
@@ -144,7 +144,7 @@ public class OperatorPlaceController {
     }
 
     @PutMapping("/{id}/info")
-    OperatorPlaceDetail save(@PathVariable UUID id, @RequestBody PlaceInfoInput input,
+    OperatorPlaceDetail save(@PathVariable("id") UUID id, @RequestBody PlaceInfoInput input,
             @AuthenticationPrincipal OperatorPrincipal operator) {
         var exists = database.queryForObject("SELECT COUNT(*) FROM places WHERE id = ?", Integer.class, id);
         if (exists == null || exists == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -155,7 +155,7 @@ public class OperatorPlaceController {
     /** 펫생이 직접 등록한 병원을 공공데이터에 새로 올라온 같은 병원으로 합친다. 업체 연결과 운영 정보가 옮겨 간다. */
     @PostMapping("/{id}/merge")
     @Transactional
-    OperatorPlaceDetail merge(@PathVariable UUID id, @RequestBody MergeRequest request) {
+    OperatorPlaceDetail merge(@PathVariable("id") UUID id, @RequestBody MergeRequest request) {
         if (request == null || request.into() == null || request.into().equals(id)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
@@ -165,7 +165,7 @@ public class OperatorPlaceController {
 
     @DeleteMapping("/{id}/info")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id) {
+    void delete(@PathVariable("id") UUID id) {
         if (!infos.delete(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 

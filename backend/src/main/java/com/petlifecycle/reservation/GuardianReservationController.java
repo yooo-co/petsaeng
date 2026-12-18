@@ -46,7 +46,7 @@ class GuardianReservationController {
     @PostMapping("/api/places/{placeId}/reservations")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    Reservation request(@PathVariable UUID placeId, @RequestBody ReservationRequest request,
+    Reservation request(@PathVariable("placeId") UUID placeId, @RequestBody ReservationRequest request,
             @AuthenticationPrincipal MemberPrincipal member) {
         if (request == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var business = database.query("""
@@ -93,7 +93,7 @@ class GuardianReservationController {
 
     /** 아직 오지 않은 요청·확정 예약만 취소할 수 있다. */
     @PostMapping("/api/me/reservations/{id}/cancel")
-    Reservation cancel(@PathVariable UUID id, @AuthenticationPrincipal MemberPrincipal member) {
+    Reservation cancel(@PathVariable("id") UUID id, @AuthenticationPrincipal MemberPrincipal member) {
         var changed = database.update("""
                 UPDATE reservations SET status = 'canceled', canceled_by = 'guardian', updated_at = ?
                 WHERE id = ? AND guardian_id = ? AND status IN ('requested', 'confirmed') AND starts_at > ?

@@ -60,13 +60,13 @@ class PlaceController {
     }
 
     @GetMapping("/api/places")
-    PlaceResults search(@RequestParam(defaultValue = "hospital") String category,
-            @RequestParam(required = false) Double swLat, @RequestParam(required = false) Double swLng,
-            @RequestParam(required = false) Double neLat, @RequestParam(required = false) Double neLng,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String region1, @RequestParam(required = false) String region2,
-            @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lng,
-            @RequestParam(required = false) Integer radius, @ModelAttribute InfoFilter filter) {
+    PlaceResults search(@RequestParam(name = "category", defaultValue = "hospital") String category,
+            @RequestParam(name = "swLat", required = false) Double swLat, @RequestParam(name = "swLng", required = false) Double swLng,
+            @RequestParam(name = "neLat", required = false) Double neLat, @RequestParam(name = "neLng", required = false) Double neLng,
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "region1", required = false) String region1, @RequestParam(name = "region2", required = false) String region2,
+            @RequestParam(name = "lat", required = false) Double lat, @RequestParam(name = "lng", required = false) Double lng,
+            @RequestParam(name = "radius", required = false) Integer radius, @ModelAttribute InfoFilter filter) {
         if (!CATEGORIES.contains(category)) throw badRequest();
         var keyword = blankToNull(q);
         if (keyword != null && keyword.length() > 50) throw badRequest();
@@ -136,7 +136,7 @@ class PlaceController {
 
     /** 업체가 있는 시·도와 그 안의 시·군·구. 지역 선택 메뉴에 쓴다. */
     @GetMapping("/api/places/regions")
-    List<Province> regions(@RequestParam(defaultValue = "hospital") String category) {
+    List<Province> regions(@RequestParam(name = "category", defaultValue = "hospital") String category) {
         if (!CATEGORIES.contains(category)) throw badRequest();
         var provinces = new LinkedHashMap<String, List<District>>();
         var counts = new LinkedHashMap<String, Integer>();

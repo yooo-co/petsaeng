@@ -33,7 +33,7 @@ class BusinessPlaceController {
 
     /** 업체 찾기에 나오는 모습 그대로(운영 정보 포함) */
     @GetMapping
-    PlaceController.Place place(@PathVariable String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
+    PlaceController.Place place(@PathVariable("businessNumber") String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
         var placeId = ownPlace(businessNumber, member);
         var place = database.query("SELECT " + PlaceController.COLUMNS + " FROM places p WHERE p.id = ?",
                 PlaceController.PLACE, placeId).stream().findFirst()
@@ -43,7 +43,7 @@ class BusinessPlaceController {
 
     /** 업체가 직접 고친 정보라 확인일은 오늘로 둔다. */
     @PutMapping("/info")
-    PlaceController.Place saveInfo(@PathVariable String businessNumber, @RequestBody PlaceInfoInput input,
+    PlaceController.Place saveInfo(@PathVariable("businessNumber") String businessNumber, @RequestBody PlaceInfoInput input,
             @AuthenticationPrincipal MemberPrincipal member) {
         if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var placeId = ownPlace(businessNumber, member);

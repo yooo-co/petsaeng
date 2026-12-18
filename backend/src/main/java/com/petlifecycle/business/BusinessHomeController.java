@@ -45,7 +45,7 @@ class BusinessHomeController {
 
     @PutMapping("/api/me/businesses/{businessNumber}/contact")
     @Transactional
-    BusinessHome changeContact(@PathVariable String businessNumber, @RequestBody ContactChange change,
+    BusinessHome changeContact(@PathVariable("businessNumber") String businessNumber, @RequestBody ContactChange change,
             @AuthenticationPrincipal MemberPrincipal member) {
         var current = find(member, businessNumber).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

@@ -121,7 +121,7 @@ class OperatorAccountController {
      * 바꿀 수 없는 사람이 다른 값을 보내면 403이다.
      */
     @PatchMapping("/{id}")
-    OperatorAccount update(@PathVariable UUID id, @RequestBody AccountChange change,
+    OperatorAccount update(@PathVariable("id") UUID id, @RequestBody AccountChange change,
             @AuthenticationPrincipal OperatorPrincipal actor) {
         var account = find(id);
         var access = OperatorAccountPolicy.access(actor, account.target());
@@ -152,7 +152,7 @@ class OperatorAccountController {
 
     /** 임시 비밀번호를 새로 정한다. 그 운영자는 다음 로그인 때 비밀번호를 바꿔야 한다. */
     @PostMapping("/{id}/password-reset")
-    OperatorAccount resetPassword(@PathVariable UUID id, @RequestBody PasswordReset reset,
+    OperatorAccount resetPassword(@PathVariable("id") UUID id, @RequestBody PasswordReset reset,
             @AuthenticationPrincipal OperatorPrincipal actor) {
         var account = find(id);
         if (!OperatorAccountPolicy.access(actor, account.target()).resetPassword()) {
@@ -169,7 +169,7 @@ class OperatorAccountController {
     /** 삭제 표시를 하고 끈다. 로그인해 있던 세션도 다음 요청에서 끝난다. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id, @AuthenticationPrincipal OperatorPrincipal actor) {
+    void delete(@PathVariable("id") UUID id, @AuthenticationPrincipal OperatorPrincipal actor) {
         var account = find(id);
         if (!OperatorAccountPolicy.access(actor, account.target()).delete()) {
             throw OperatorAccountPolicy.forbidden(account.superAdmin() ? "최고 관리자 계정은 지울 수 없어요."

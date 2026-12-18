@@ -42,8 +42,8 @@ class BusinessReservationController {
      * @param date 이 날짜(한국)의 예약만. 없으면 전체
      */
     @GetMapping
-    List<Reservation> list(@PathVariable String businessNumber, @RequestParam(defaultValue = "upcoming") String view,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+    List<Reservation> list(@PathVariable("businessNumber") String businessNumber, @RequestParam(name = "view", defaultValue = "upcoming") String view,
+            @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         var now = ReservationRepository.now();
@@ -78,7 +78,7 @@ class BusinessReservationController {
     record Summary(int requested, List<Reservation> today, int upcoming) {}
 
     @GetMapping("/summary")
-    Summary summary(@PathVariable String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
+    Summary summary(@PathVariable("businessNumber") String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         var today = ReservationRepository.now().toLocalDate();
         var requested = database.queryForObject(
@@ -100,7 +100,7 @@ class BusinessReservationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Reservation add(@PathVariable String businessNumber, @RequestBody ManualReservation input,
+    Reservation add(@PathVariable("businessNumber") String businessNumber, @RequestBody ManualReservation input,
             @AuthenticationPrincipal MemberPrincipal member) {
         var kind = owned(businessNumber, member);
         if (input == null || input.source() == null || "petsaeng".equals(input.source())
@@ -129,7 +129,7 @@ class BusinessReservationController {
     record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
 
     @PostMapping("/{id}/confirm")
-    Reservation confirm(@PathVariable String businessNumber, @PathVariable UUID id,
+    Reservation confirm(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
             @RequestBody(required = false) Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
         var kind = owned(businessNumber, member);
         LocalDateTime[] reschedule = null;
@@ -143,7 +143,7 @@ class BusinessReservationController {
     }
 
     @PostMapping("/{id}/decline")
-    Reservation decline(@PathVariable String businessNumber, @PathVariable UUID id, @RequestBody Decision decision,
+    Reservation decline(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id, @RequestBody Decision decision,
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         reservations.transition(id, businessNumber, List.of("requested"), "declined", note(decision, true), null, null);
@@ -152,7 +152,7 @@ class BusinessReservationController {
 
     /** 확정된 예약을 업체 사정으로 취소한다. */
     @PostMapping("/{id}/cancel")
-    Reservation cancel(@PathVariable String businessNumber, @PathVariable UUID id,
+    Reservation cancel(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
             @RequestBody(required = false) Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         reservations.transition(id, businessNumber, List.of("confirmed"), "canceled", note(decision, false),
