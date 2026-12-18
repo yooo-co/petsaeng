@@ -1,3 +1,4 @@
+@use "sass:color";
 @use "../../styles/colors";
 
 .page {
@@ -49,7 +50,7 @@
     &[aria-pressed="true"] {
       border-color: colors.$color-accent;
       background: colors.$color-accent;
-      color: #fff;
+      color: colors.$color-white;
       font-weight: 650;
     }
 
@@ -104,7 +105,7 @@
     border: 0;
     border-radius: 0.65rem;
     background: colors.$color-accent;
-    color: #fff;
+    color: colors.$color-white;
     font: inherit;
     font-weight: 650;
     cursor: pointer;
@@ -161,7 +162,7 @@
     &[aria-pressed="true"] {
       border-color: colors.$color-accent;
       background: colors.$color-accent;
-      color: #fff;
+      color: colors.$color-white;
       font-weight: 650;
     }
 
@@ -221,8 +222,8 @@
   border: 0;
   border-radius: 999px;
   background: colors.$color-accent;
-  color: #fff;
-  box-shadow: 0 3px 10px rgb(48 38 64 / 25%);
+  color: colors.$color-white;
+  box-shadow: 0 3px 10px color.change(colors.$color-text-primary, $alpha: 0.25);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 650;
@@ -234,7 +235,7 @@
   display: block;
   inline-size: 1rem;
   block-size: 1rem;
-  border: 3px solid #fff;
+  border: 3px solid colors.$color-white;
   border-radius: 999px;
   background: #2f6fed;
   box-shadow: 0 0 0 6px rgb(47 111 237 / 25%);
@@ -317,7 +318,7 @@
   }
 
   div[data-today] {
-    background: #fff;
+    background: colors.$color-white;
     font-weight: 650;
   }
 
@@ -415,7 +416,7 @@
 
   // 카드 전체(이름·주소·전화)가 한 덩어리로 선택돼 보이게 li에 색을 칠한다.
   li {
-    border: 1px solid #e7ddf1;
+    border: 1px solid colors.$color-lavender-line;
     border-radius: 0.9rem;
     background: colors.$color-surface;
     transition: background-color 120ms ease, border-color 120ms ease;
@@ -489,7 +490,7 @@
   inset-block-start: 1rem;
   block-size: calc(100dvh - 2rem);
   min-block-size: 26rem;
-  border: 1px solid #e7ddf1;
+  border: 1px solid colors.$color-lavender-line;
   border-radius: 1.1rem;
   overflow: hidden;
   background: colors.$color-accent-soft;
@@ -517,7 +518,7 @@
   border-radius: 999px;
   background: colors.$color-surface;
   color: colors.$color-accent;
-  box-shadow: 0 2px 8px rgb(48 38 64 / 18%);
+  box-shadow: 0 2px 8px color.change(colors.$color-text-primary, $alpha: 0.18);
   cursor: pointer;
 }
 
@@ -528,7 +529,7 @@
   padding: 0.6rem 0.8rem;
   border-radius: 0.7rem;
   background: colors.$color-surface;
-  box-shadow: 0 4px 14px rgb(48 38 64 / 22%);
+  box-shadow: 0 4px 14px color.change(colors.$color-text-primary, $alpha: 0.22);
   font-size: 0.85rem;
 
   span {

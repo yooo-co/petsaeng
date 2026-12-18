@@ -1,10 +1,12 @@
+@use "../../styles/colors";
+
 // 운영자 계정 관리. 목록은 페이지에, 추가·수정은 모달(components/Modal)에 띄운다.
 // 운영자 콘솔과 같은 남색·청록 색을 쓴다.
 
-$ink: #172d40;
-$muted: #526779;
-$line: #dce6ee;
-$teal: #087d73;
+$ink: colors.$color-operator-ink;
+$muted: colors.$color-operator-muted;
+$line: colors.$color-operator-line;
+$teal: colors.$color-operator-teal;
 
 .toolbar {
   display: flex;
@@ -22,7 +24,7 @@ $teal: #087d73;
   padding: 0 0.75rem;
   border: 1px solid $line;
   border-radius: 0.5rem;
-  background: #fff;
+  background: colors.$color-white;
 
   svg {
     flex: none;
@@ -56,7 +58,7 @@ $teal: #087d73;
   border: 0;
   border-radius: 0.5rem;
   background: $teal;
-  color: #fff;
+  color: colors.$color-white;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -91,7 +93,7 @@ $teal: #087d73;
   th {
     padding: 0.6rem 0.75rem;
     border-block: 1px solid $line;
-    background: #f5f8fa;
+    background: colors.$color-operator-surface-soft;
     color: $muted;
     font-size: 0.8rem;
     font-weight: 650;
@@ -150,8 +152,8 @@ $teal: #087d73;
   margin: 0.1rem 0.25rem 0.1rem 0;
   padding: 0.15rem 0.45rem;
   border-radius: 0.3rem;
-  background: #e9f7f4;
-  color: #115d53;
+  background: colors.$color-operator-teal-soft;
+  color: colors.$color-operator-teal-deep;
   font-size: 0.78rem;
   white-space: nowrap;
 }
@@ -160,7 +162,7 @@ $teal: #087d73;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  color: #176449;
+  color: colors.$color-operator-success-text;
   font-size: 0.85rem;
   white-space: nowrap;
 
@@ -191,7 +193,7 @@ $teal: #087d73;
     padding: 0.35rem 0.6rem;
     border: 1px solid $line;
     border-radius: 0.4rem;
-    background: #fff;
+    background: colors.$color-white;
     color: $ink;
     font: inherit;
     font-size: 0.8rem;
@@ -204,10 +206,10 @@ $teal: #087d73;
 }
 
 .rowActions .deleteButton {
-  color: #9c263a;
+  color: colors.$color-danger;
 
   &:hover {
-    border-color: #ce8690;
+    border-color: colors.$color-danger-border;
   }
 }
 
@@ -215,8 +217,8 @@ $teal: #087d73;
   margin-inline-start: 0.4rem;
   padding: 0.1rem 0.4rem;
   border-radius: 0.3rem;
-  background: #e9f7f4;
-  color: #115d53;
+  background: colors.$color-operator-teal-soft;
+  color: colors.$color-operator-teal-deep;
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -268,18 +270,18 @@ $teal: #087d73;
     padding: 0.5rem 0.65rem;
     border: 1px solid $line;
     border-radius: 0.45rem;
-    background: #fff;
+    background: colors.$color-white;
     color: inherit;
     font: inherit;
     font-size: 0.92rem;
 
     &:focus-visible {
       border-color: $teal;
-      outline: 2px solid #b9ebe3;
+      outline: 2px solid colors.$color-operator-focus-soft;
     }
 
     &[readonly] {
-      background: #f5f8fa;
+      background: colors.$color-operator-surface-soft;
       color: $muted;
     }
   }
@@ -297,7 +299,7 @@ $teal: #087d73;
   font-weight: 650;
 
   em {
-    color: #b3261e;
+    color: colors.$color-danger-strong;
     font-style: normal;
   }
 }
@@ -362,7 +364,7 @@ $teal: #087d73;
     padding: 0 0.8rem;
     border: 1px solid $line;
     border-radius: 0.45rem;
-    background: #fff;
+    background: colors.$color-white;
     color: $ink;
     font: inherit;
     font-size: 0.85rem;
@@ -400,7 +402,7 @@ $teal: #087d73;
       inline-size: 1.1rem;
       block-size: 1.1rem;
       border-radius: 50%;
-      background: #fff;
+      background: colors.$color-white;
       box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
       transition: transform 150ms ease;
     }
@@ -414,7 +416,7 @@ $teal: #087d73;
     }
 
     &:focus-visible {
-      outline: 2px solid #07998a;
+      outline: 2px solid colors.$color-operator-focus;
       outline-offset: 2px;
     }
   }
@@ -450,7 +452,7 @@ $teal: #087d73;
     padding: 0 1rem;
     border: 1px solid $line;
     border-radius: 0.45rem;
-    background: #fff;
+    background: colors.$color-white;
     color: $ink;
     font: inherit;
     font-weight: 650;
@@ -465,7 +467,7 @@ $teal: #087d73;
   .primary {
     border-color: $teal;
     background: $teal;
-    color: #fff;
+    color: colors.$color-white;
   }
 }
 
@@ -511,16 +513,16 @@ $teal: #087d73;
 }
 
 .danger {
-  border-color: #ce8690 !important;
-  background: #b3261e !important;
-  color: #fff !important;
+  border-color: colors.$color-danger-border !important;
+  background: colors.$color-danger-strong !important;
+  color: colors.$color-white !important;
 }
 
 .error {
   margin: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 0.4rem;
-  background: #fbe8eb;
-  color: #9c263a;
+  background: colors.$color-danger-soft;
+  color: colors.$color-danger;
   font-size: 0.88rem;
 }

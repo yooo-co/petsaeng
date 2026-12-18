@@ -1,3 +1,5 @@
+@use "../../styles/colors";
+
 // 운영자 로그인·비밀번호 변경. 운영자 콘솔과 같은 남색·청록 색을 쓴다.
 
 .page {
@@ -5,7 +7,7 @@
   place-items: center;
   min-block-size: 100svh;
   padding: 1.5rem;
-  background: #102337;
+  background: colors.$color-operator-navy;
 }
 
 .card, .panelForm {
@@ -20,19 +22,19 @@
 
   input {
     padding: 0.65rem 0.75rem;
-    border: 1px solid #dce6ee;
+    border: 1px solid colors.$color-operator-line;
     border-radius: 0.45rem;
     color: inherit;
     font: inherit;
   }
 
   input:focus-visible {
-    border-color: #087d73;
-    outline: 2px solid #b9ebe3;
+    border-color: colors.$color-operator-teal;
+    outline: 2px solid colors.$color-operator-focus-soft;
   }
 
   small {
-    color: #526779;
+    color: colors.$color-operator-muted;
     font-size: 0.8rem;
     font-weight: 400;
   }
@@ -41,8 +43,8 @@
     min-block-size: 2.75rem;
     border: 0;
     border-radius: 0.45rem;
-    background: #087d73;
-    color: #fff;
+    background: colors.$color-operator-teal;
+    color: colors.$color-white;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
@@ -58,8 +60,8 @@
   inline-size: min(100%, 24rem);
   padding: 2rem;
   border-radius: 0.8rem;
-  background: #fff;
-  color: #172d40;
+  background: colors.$color-white;
+  color: colors.$color-operator-ink;
 
   h1 {
     margin: 0 0 0.3rem;
@@ -70,9 +72,9 @@
 .panelForm {
   max-inline-size: 26rem;
   padding: 1.25rem;
-  border: 1px solid #dce6ee;
+  border: 1px solid colors.$color-operator-line;
   border-radius: 0.65rem;
-  background: #fff;
+  background: colors.$color-white;
 
   button {
     justify-self: start;
@@ -85,7 +87,7 @@
   align-items: center;
   gap: 0.45rem;
   margin: 0;
-  color: #087d73;
+  color: colors.$color-operator-teal;
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -94,8 +96,8 @@
   margin: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 0.4rem;
-  background: #fbe8eb;
-  color: #9c263a;
+  background: colors.$color-danger-soft;
+  color: colors.$color-danger;
   font-size: 0.9rem;
 }
 
@@ -103,13 +105,13 @@
   margin: 0;
   padding: 0.6rem 0.75rem;
   border-radius: 0.4rem;
-  background: #e4f6f2;
-  color: #115d53;
+  background: colors.$color-operator-teal-tint;
+  color: colors.$color-operator-teal-deep;
   font-size: 0.9rem;
 }
 
 .help {
   margin: 0;
-  color: #526779;
+  color: colors.$color-operator-muted;
   font-size: 0.8rem;
 }

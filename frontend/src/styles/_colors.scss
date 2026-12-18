@@ -23,3 +23,39 @@ $color-picked-title: #1f4d37;
 $color-picked-text: #4d6b5c;
 // 가입: 자동 입력한 업체 정보를 확인하라는 안내(벽돌색)
 $color-prefill-note: #b0473b;
+
+
+// 기본
+$color-white: #fff;
+
+// 위험·오류 (삭제 버튼, 반려 배지, 경고)
+$color-danger: #9c263a;
+$color-danger-soft: #fbe8eb;
+$color-danger-border: #ce8690;
+$color-danger-strong: #b3261e;
+
+// 연보라 면·선 (수첩, 업체 찾기)
+$color-lavender-tint: #f8f3fc;
+$color-lavender-line: #e7ddf1;
+
+// 상태 배지
+$color-success-text: #196247;
+$color-status-neutral-background: #edf0f3;
+$color-status-neutral-text: #4c5b66;
+
+// 운영자 콘솔 (남색·청록)
+$color-operator-navy: #102337;
+$color-operator-navy-raised: #19384a;
+$color-operator-ink: #172d40;
+$color-operator-muted: #526779;
+$color-operator-line: #dce6ee;
+$color-operator-surface-soft: #f5f8fa;
+$color-operator-nav-text: #c6d7e3;
+$color-operator-nav-active-text: #e8fbf8;
+$color-operator-teal: #087d73;
+$color-operator-teal-deep: #115d53;
+$color-operator-teal-soft: #e9f7f4;
+$color-operator-teal-tint: #e4f6f2;
+$color-operator-focus: #07998a;
+$color-operator-focus-soft: #b9ebe3;
+$color-operator-success-text: #176449;

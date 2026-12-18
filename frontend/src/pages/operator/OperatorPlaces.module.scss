@@ -1,3 +1,5 @@
+@use "../../styles/colors";
+
 // 운영자 콘솔(OperatorPage.module.scss)의 색 변수(--ink, --muted, --line, --teal)를 그대로 쓴다.
 
 .search {
@@ -28,7 +30,7 @@
     border: 0;
     border-radius: 0.35rem;
     background: var(--teal);
-    color: #fff;
+    color: colors.$color-white;
     font: inherit;
     font-weight: 650;
     cursor: pointer;
@@ -43,8 +45,8 @@
   margin: 1rem 1.15rem 0;
   padding: 0.75rem 0.9rem;
   border-radius: 0.4rem;
-  background: #fbe8eb;
-  color: #9c263a;
+  background: colors.$color-danger-soft;
+  color: colors.$color-danger;
 }
 
 .form {
@@ -116,7 +118,7 @@
     padding: 0.35rem 0.65rem;
     border: 1px solid var(--line);
     border-radius: 0.35rem;
-    background: #fff;
+    background: colors.$color-white;
     color: var(--ink);
     font: inherit;
     font-size: 0.8rem;
@@ -212,7 +214,7 @@
     padding: 0.45rem 1rem;
     border: 1px solid var(--line);
     border-radius: 0.4rem;
-    background: #fff;
+    background: colors.$color-white;
     color: var(--ink);
     font: inherit;
     font-weight: 650;
@@ -222,12 +224,12 @@
   .save {
     border-color: var(--teal);
     background: var(--teal);
-    color: #fff;
+    color: colors.$color-white;
   }
 
   .danger {
-    border-color: #ce8690;
-    color: #9c263a;
+    border-color: colors.$color-danger-border;
+    color: colors.$color-danger;
   }
 }
 
@@ -236,7 +238,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  color: #9c263a;
+  color: colors.$color-danger;
   font-size: 0.9rem;
 }
 
@@ -283,7 +285,7 @@
     padding: 0.3rem 0.45rem;
     border: 1px solid var(--line);
     border-radius: 0.35rem;
-    background: #fff;
+    background: colors.$color-white;
     color: var(--ink);
     font: inherit;
     font-size: 0.82rem;
@@ -292,7 +294,7 @@
     &[aria-pressed="true"] {
       border-color: var(--teal);
       background: var(--teal);
-      color: #fff;
+      color: colors.$color-white;
       font-weight: 700;
     }
   }
@@ -315,7 +317,7 @@
     padding: 0.4rem 0.7rem;
     border: 1px solid var(--line);
     border-radius: 0.35rem;
-    background: #fff;
+    background: colors.$color-white;
     color: var(--ink);
     font: inherit;
     cursor: pointer;

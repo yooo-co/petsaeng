@@ -31,7 +31,7 @@
   .primary {
     border-color: colors.$color-accent;
     background: colors.$color-accent;
-    color: #fff;
+    color: colors.$color-white;
 
     &:hover {
       background: colors.$color-accent-hover;
@@ -103,7 +103,7 @@
 .emptyCard, .panel, .editor {
   min-inline-size: 0;
   padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid #e7ddf1;
+  border: 1px solid colors.$color-lavender-line;
   border-radius: 1.2rem;
   background: colors.$color-surface;
 }
@@ -240,7 +240,7 @@
   padding: 0.55rem 0.65rem;
   border: 1px solid #dfd3eb;
   border-radius: 0.65rem;
-  background: #fff;
+  background: colors.$color-white;
   color: inherit;
   font: inherit;
   font-size: 0.875rem;
@@ -252,7 +252,7 @@
   display: grid;
   gap: 0.85rem;
   margin-block: 0.85rem;
-  background: #f8f3fc;
+  background: colors.$color-lavender-tint;
 
   h3 { margin: 0; font-size: 1rem; }
 }
@@ -274,7 +274,7 @@
 .inviteBox {
   padding: 0.75rem;
   border-radius: 0.75rem;
-  background: #f8f3fc;
+  background: colors.$color-lavender-tint;
 
   p {
     grid-column: 1 / -1;
@@ -324,7 +324,7 @@
     line-height: 1.5;
   }
 
-  .registrationConfirmed { color: #196247; }
+  .registrationConfirmed { color: colors.$color-success-text; }
 }
 
 .registrationId {
@@ -460,7 +460,7 @@
   inline-size: 100%;
   margin-block-start: 0.85rem;
   border-style: dashed;
-  background: #f8f3fc;
+  background: colors.$color-lavender-tint;
 
   &:hover {
     background: colors.$color-accent-soft;
