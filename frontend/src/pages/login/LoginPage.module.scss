@@ -901,7 +901,7 @@
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;
-    margin: 0.15rem 0 0;
+    margin:0;
     accent-color: colors.$color-accent;
   }
 
@@ -911,7 +911,7 @@
   }
 
   small {
-    color: colors.$color-text-secondary;
+    color: colors.$color-prefill-note;
     font-size: 0.78rem;
   }
 }

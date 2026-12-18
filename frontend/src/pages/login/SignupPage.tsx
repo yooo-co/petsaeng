@@ -315,7 +315,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           <>
             <p className={styles.verificationHint}>
               {businessSignup
-                ? '업체 등록은 대표자 본인 명의의 휴대폰으로 본인확인해야 해요. 본인확인한 이름이 위의 대표자명과 같아야 신청할 수 있어요.'
+                ? '대표자 본인 명의의 휴대폰으로 본인확인해야 해요.'
                 : '가입을 완료하려면 휴대폰으로 본인확인을 진행해 주세요.'}
             </p>
             <button className={styles.submit} type="submit" disabled={verifying}>
