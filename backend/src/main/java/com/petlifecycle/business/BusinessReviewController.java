@@ -4,7 +4,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -51,11 +54,13 @@ class BusinessReviewController {
                        b.opening_date, b.contact_phone, b.address, b.rejection_reason, m.email,
                        p.id AS place_id, p.name AS place_name, p.road_address, p.lot_address, p.phone AS place_phone,
                        p.operating AS place_operating,
+                       d.file_name AS document_name, d.content_type AS document_type, d.size_bytes AS document_size,
                        EXISTS (SELECT 1 FROM businesses other WHERE other.place_id = b.place_id
                                AND other.business_number <> b.business_number
                                AND other.registration_status = 'approved') AS place_taken
                 FROM businesses b JOIN members m ON m.id = b.applicant_id
                 LEFT JOIN places p ON p.id = b.place_id
+                LEFT JOIN business_documents d ON d.business_number = b.business_number
                 WHERE b.business_number = ?
                 """, (row, index) -> {
                     var placeId = row.getObject("place_id", UUID.class);
@@ -70,9 +75,26 @@ class BusinessReviewController {
                             row.getString("representative_name"), row.getObject("opening_date", LocalDate.class),
                             phone, address, row.getString("email"), row.getString("rejection_reason"), place,
                             place == null ? null : PlaceLinks.match(name, address, phone, place),
-                            place != null && row.getBoolean("place_taken"));
+                            place != null && row.getBoolean("place_taken"),
+                            row.getString("document_name") == null ? null : new DocumentInfo(
+                                    row.getString("document_name"), row.getString("document_type"),
+                                    row.getInt("document_size")));
                 },
                 businessNumber).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** 가입 때 올린 사업자등록증을 브라우저에서 바로 연다. 저장하거나 캐시하지 않게 한다. */
+    @GetMapping("/{businessNumber}/document")
+    ResponseEntity<byte[]> document(@PathVariable("businessNumber") String businessNumber) {
+        return database.query("SELECT content_type, data FROM business_documents WHERE business_number = ?",
+                        (row, n) -> ResponseEntity.ok()
+                                .contentType(MediaType.parseMediaType(row.getString("content_type")))
+                                .cacheControl(CacheControl.noStore())
+                                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                                .header("X-Content-Type-Options", "nosniff")
+                                .body(row.getBytes("data")), businessNumber)
+                .stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -118,9 +140,13 @@ class BusinessReviewController {
      * @param place 동물병원이 가입할 때 고른 공공데이터 병원. 목록에 없다고 했거나 병원이 아니면 null
      * @param placeMatch 이름·주소·전화번호가 맞아 보이는지(참고용)
      * @param placeTakenByOther 그 병원이 이미 다른 업체와 승인돼 연결돼 있는지. 그러면 승인할 수 없다
+     * @param document 가입 때 올린 사업자등록증. 없으면 null
      */
     record ApplicationDetail(String businessNumber, String name, List<String> categories, String status,
             String representativeName, LocalDate openingDate, String contactPhone, String address,
             String applicantEmail, String rejectionReason, PlaceLinks.LinkedPlace place, PlaceLinks.Match placeMatch,
-            boolean placeTakenByOther) {}
+            boolean placeTakenByOther, DocumentInfo document) {}
+
+    /** 가입 때 올린 사업자등록증. 내용은 GET /{businessNumber}/document로 본다 */
+    record DocumentInfo(String fileName, String contentType, int sizeBytes) {}
 }

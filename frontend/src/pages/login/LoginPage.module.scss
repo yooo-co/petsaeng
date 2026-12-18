@@ -911,3 +911,32 @@ $picked-accent: #2f7d57;
     font-size: 0.78rem;
   }
 }
+
+.documentUpload {
+  display: grid;
+  gap: 0.35rem;
+  margin-inline-start: 1.5rem;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 650;
+  }
+
+  input {
+    padding: 0.5rem;
+    border: 1px dashed colors.$color-input-border;
+    border-radius: 0.7rem;
+    background: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+  }
+
+  small {
+    color: colors.$color-text-secondary;
+    font-size: 0.78rem;
+  }
+
+  small[role="alert"] {
+    color: colors.$color-error;
+  }
+}

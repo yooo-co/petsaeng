@@ -34,6 +34,8 @@ type ApplicationDetail = Application & {
   placeMatch: { name: boolean; address: boolean; phone: boolean | null } | null
   /** 그 병원이 이미 다른 업체와 연결돼 있으면 승인할 수 없다 */
   placeTakenByOther: boolean
+  /** 가입 때 올린 사업자등록증 */
+  document: { fileName: string; contentType: string; sizeBytes: number } | null
 }
 
 const endpoint = '/api/operator/business-applications'
@@ -63,7 +65,7 @@ function PlaceComparison({ detail }: { detail: ApplicationDetail }) {
       <section className={styles.placeCompare} aria-label="고른 병원">
         <h3>공공데이터 병원</h3>
         <p className={styles.placeNote}>
-          신청자가 &lsquo;목록에 우리 병원이 없어요&rsquo;를 골랐어요. 승인하면 펫생 인증 표시 없이 가입만 돼요.
+          신청자가 &lsquo;목록에 우리 병원이 없어요&rsquo;를 골랐어요. 올린 사업자등록증과 가입 정보를 비교해 확인해 주세요.
         </p>
       </section>
     )
@@ -97,7 +99,7 @@ function PlaceComparison({ detail }: { detail: ApplicationDetail }) {
         </tbody>
       </table>
       <p className={styles.placeNote}>비교 표시는 참고용이에요. 이름이 조금 달라도 주소와 전화번호가 맞으면 같은 병원일 수 있어요.
-        승인하면 이 병원이 업체 찾기에 &lsquo;펫생 인증&rsquo;으로 표시돼요.</p>
+        승인하면 업체 찾기의 이 병원이 펫생 등록 업체로 표시돼요.</p>
     </section>
   )
 }
@@ -131,6 +133,20 @@ function ApplicationReview({ detail, onDecide, busy }: {
         <div><dt>업체 전화번호</dt><dd>{detail.contactPhone}</dd></div>
         <div><dt>사업장 주소</dt><dd>{detail.address}</dd></div>
         <div><dt>신청자 이메일</dt><dd>{detail.applicantEmail}</dd></div>
+        {detail.document && (
+          <div>
+            <dt>사업자등록증</dt>
+            <dd>
+              <a className={styles.documentLink} href={`${endpoint}/${detail.businessNumber}/document`}
+                target="_blank" rel="noreferrer">
+                {detail.document.contentType === 'application/pdf' ? 'PDF' : '이미지'} 열어 보기
+              </a>
+              <small className={styles.documentMeta}>
+                {detail.document.fileName} · {Math.max(1, Math.round(detail.document.sizeBytes / 1024))}KB
+              </small>
+            </dd>
+          </div>
+        )}
       </dl>
       <PlaceComparison detail={detail} />
       {detail.rejectionReason && (

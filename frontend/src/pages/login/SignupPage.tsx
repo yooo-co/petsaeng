@@ -121,6 +121,8 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       placeId: null as string | null,
     } : undefined
     const placeChoice = String(form.get('placeChoice') ?? '')
+    const registration = form.get('businessRegistration')
+    const businessRegistration = registration instanceof File && registration.size > 0 ? registration : undefined
     if (business?.categories.includes('hospital') && placeChoice !== notListed) business.placeId = placeChoice || null
 
     if (business && !businessVerified) {
@@ -135,6 +137,11 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
 
     if (business?.categories.includes('hospital') && !placeChoice) {
       setMessage('내 병원 찾기에서 우리 병원을 고르거나 \'목록에 없어요\'를 선택해 주세요.')
+      return
+    }
+
+    if (business?.categories.includes('hospital') && placeChoice === notListed && !businessRegistration) {
+      setMessage('목록에 없는 병원은 사업자등록증을 올려 주세요.')
       return
     }
 
@@ -154,7 +161,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       setMessage('')
       setRegistering(true)
       try {
-        const response = await createAccount(email, password, business)
+        const response = await createAccount(email, password, business, businessRegistration)
         if (response.status === 201) {
           if (!business) {
             const session = await login(email, password).catch(() => null)
@@ -178,8 +185,13 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
         } else if (response.status === 428) {
           setOutcome(null)
           setMessage('본인확인 시간이 만료됐어요. 다시 본인확인해 주세요.')
+        } else if (response.status === 413) {
+          setMessage('사업자등록증 파일이 너무 커요. 5MB 이하로 올려 주세요.')
         } else if (response.status === 400) {
-          setMessage(businessSignup ? '계정과 업체 정보를 다시 확인해 주세요.' : '이메일과 비밀번호를 다시 확인해 주세요.')
+          const invalid = await response.json().catch(() => null)
+          setMessage(invalid?.code === 'business_document_required' ? '목록에 없는 병원은 사업자등록증을 올려 주세요.'
+            : invalid?.code === 'business_document_invalid' ? '사업자등록증은 jpg, png, pdf 파일만 올릴 수 있어요.'
+              : businessSignup ? '계정과 업체 정보를 다시 확인해 주세요.' : '이메일과 비밀번호를 다시 확인해 주세요.')
         } else {
           setMessage('가입을 완료할 수 없어요. 잠시 후 다시 시도해 주세요.')
         }

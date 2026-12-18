@@ -8,11 +8,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.security.TestOperators;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -64,6 +66,24 @@ class BusinessPlaceLinkTest {
                 "0000000104", new BusinessReviewController.Decision("approved", null), TestOperators.any(database)))
                 .getStatusCode());
         assertNull(review.detail("0000000102").placeMatch().phone(), "공공데이터에 전화번호가 없으면 비교하지 않는다");
+    }
+
+    @Test
+    void operatorsSeeTheUploadedBusinessRegistration() {
+        application("0000000105", "새 동물병원", "서울 강남구 테헤란로 1", "02-123-4567", null, "pending_review");
+        assertNull(review.detail("0000000105").document());
+        var png = new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+        var document = BusinessDocuments.read(new MockMultipartFile("businessRegistration", "등록증.png", "image/png", png));
+        BusinessDocuments.save(database, "0000000105", document);
+
+        var info = review.detail("0000000105").document();
+        assertEquals("등록증.png", info.fileName());
+        assertEquals("image/png", info.contentType());
+        var response = review.document("0000000105");
+        assertEquals("image/png", response.getHeaders().getContentType().toString());
+        assertArrayEquals(png, response.getBody());
+        assertThrows(BusinessDocuments.InvalidDocument.class, () -> BusinessDocuments.read(
+                new MockMultipartFile("businessRegistration", "등록증.pdf", "application/pdf", "not a pdf".getBytes())));
     }
 
     @Test

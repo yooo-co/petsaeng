@@ -400,3 +400,26 @@
   color: #9c263a;
   font-size: 0.85rem;
 }
+
+.documentLink {
+  display: inline-flex;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--teal);
+  border-radius: 0.35rem;
+  color: var(--teal);
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+
+  &:hover {
+    background: #e9f7f4;
+  }
+}
+
+.documentMeta {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}

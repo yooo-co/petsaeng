@@ -14,6 +14,36 @@ export type HospitalChoice = Place | typeof notListed | null
  * 하나를 누르면 목록이 접히고 고른 병원만 남는다. 목록에 없으면 체크박스로 알린다. 고른 값은 폼의 placeChoice(병원 id 또는 not-listed)로 제출되고,
  * 운영자가 가입 심사에서 사업자 정보와 비교한다. 검색창에서 Enter를 누르면 가입 폼이 제출되지 않고 검색만 한다.
  */
+/** 목록에 없는 병원이 올리는 사업자등록증. 폼의 businessRegistration 파일로 제출된다. */
+function BusinessRegistrationUpload() {
+  const [error, setError] = useState('')
+  const [picked, setPicked] = useState('')
+
+  return (
+    <div className={styles.documentUpload}>
+      <label htmlFor="business-registration">사업자등록증</label>
+      <input id="business-registration" name="businessRegistration" type="file" required
+        accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" aria-describedby="business-registration-hint"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file && file.size > maxDocumentBytes) {
+            event.target.value = ''
+            setPicked('')
+            setError('5MB 이하 파일만 올릴 수 있어요. 사진 크기를 줄이거나 PDF로 올려 주세요.')
+            return
+          }
+          setError('')
+          setPicked(file ? `${file.name} (${Math.max(1, Math.round(file.size / 1024))}KB)` : '')
+        }} />
+      <small id="business-registration-hint" role={error ? 'alert' : undefined}>
+        {error || (picked ? `올릴 파일: ${picked}` : 'jpg·png·pdf, 5MB 이하. 운영자만 가입 심사에 써요.')}
+      </small>
+    </div>
+  )
+}
+
+const maxDocumentBytes = 5 * 1024 * 1024
+
 export default function HospitalPicker({ choice, onChoose }: {
   choice: HospitalChoice
   onChoose: (choice: HospitalChoice) => void
@@ -81,7 +111,7 @@ export default function HospitalPicker({ choice, onChoose }: {
       {hidden}
       <p className={styles.verificationHint}>
         행정안전부 동물병원 인허가 목록에서 우리 병원을 골라 주세요. 업체 정보가 자동으로 채워지고,
-        가입 심사 때 운영자가 사업자 정보와 비교해 확인해요. 승인되면 업체 찾기에 &lsquo;펫생 인증&rsquo;으로 표시돼요.
+        가입 심사 때 운영자가 사업자 정보와 비교해 확인해요.
       </p>
       {!unlisted && <>
       <div className={styles.hospitalSearch}>
@@ -114,9 +144,10 @@ export default function HospitalPicker({ choice, onChoose }: {
         <input type="checkbox" checked={unlisted} onChange={(event) => onChoose(event.target.checked ? notListed : null)} />
         <span>
           목록에 우리 병원이 없어요 (막 개업했거나 인허가 정보가 아직 안 올라온 경우)
-          {unlisted && <small>아래 업체 정보를 직접 입력해 주세요. 승인되면 펫생 인증 표시 없이 가입돼요.</small>}
+          {unlisted && <small>업체 정보를 직접 입력하고, 확인을 위해 사업자등록증을 올려 주세요.</small>}
         </span>
       </label>
+      {unlisted && <BusinessRegistrationUpload />}
     </fieldset>
   )
 }

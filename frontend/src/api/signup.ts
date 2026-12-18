@@ -11,7 +11,15 @@ export type BusinessApplication = {
   placeId: string | null
 }
 
-export async function createAccount(email: string, password: string, business?: BusinessApplication) {
+/** 사업자등록증이 있으면 multipart로(request는 JSON 부분), 없으면 JSON으로 보낸다. */
+export async function createAccount(email: string, password: string, business?: BusinessApplication,
+  businessRegistration?: File) {
+  if (businessRegistration) {
+    const body = new FormData()
+    body.append('request', new Blob([JSON.stringify({ email, password, business })], { type: 'application/json' }))
+    body.append('businessRegistration', businessRegistration)
+    return apiFetch('/api/signup', { method: 'POST', body })
+  }
   return apiFetch('/api/signup', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

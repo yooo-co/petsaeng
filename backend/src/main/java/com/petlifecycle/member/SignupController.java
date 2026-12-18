@@ -20,10 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.business.BusinessDocuments;
 import com.petlifecycle.business.BusinessLookupController;
 import com.petlifecycle.business.PlaceLinks;
 import com.petlifecycle.common.Sha256;
@@ -48,6 +51,24 @@ class SignupController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     void signup(@RequestBody SignupRequest request, HttpSession session) {
+        create(request, null, session);
+    }
+
+    /**
+     * 사업자등록증을 함께 올리는 업체 가입. request 부분은 JSON, businessRegistration 부분은 jpg·png·pdf 파일이다.
+     * 공공데이터 목록에 없는 동물병원은 이 방식으로 가입해야 한다.
+     */
+    @PostMapping(value = "/api/signup", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
+    void signupWithDocument(@RequestPart("request") SignupRequest request,
+            @RequestPart(value = "businessRegistration", required = false) MultipartFile businessRegistration,
+            HttpSession session) {
+        create(request, businessRegistration == null || businessRegistration.isEmpty() ? null
+                : BusinessDocuments.read(businessRegistration), session);
+    }
+
+    private void create(SignupRequest request, BusinessDocuments.Document document, HttpSession session) {
         var email = request.email() == null ? "" : request.email().trim().toLowerCase(Locale.ROOT);
         var password = request.password();
         if (email.length() > 254 || !EMAIL.matcher(email).matches()
@@ -56,6 +77,12 @@ class SignupController {
         }
 
         var business = request.business() == null ? null : request.business().validated();
+        if (document != null && business == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        // 공공데이터 목록에 없는 동물병원은 사업자등록증으로 확인한다.
+        if (business != null && business.categories().contains("hospital") && business.placeId() == null
+                && document == null) {
+            throw new BusinessDocumentRequired();
+        }
 
         synchronized (session) {
             if (business != null) {
@@ -84,6 +111,7 @@ class SignupController {
                     } catch (DuplicateKeyException exception) {
                         throw new BusinessAlreadyRegistered();
                     }
+                    if (document != null) BusinessDocuments.save(database, business.businessNumber(), document);
                 }
             } catch (DuplicateKeyException exception) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -106,7 +134,19 @@ class SignupController {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new SignupError("place_already_linked"));
     }
 
+    @ExceptionHandler(BusinessDocumentRequired.class)
+    ResponseEntity<SignupError> businessDocumentRequired() {
+        return ResponseEntity.badRequest().body(new SignupError("business_document_required"));
+    }
+
+    @ExceptionHandler(BusinessDocuments.InvalidDocument.class)
+    ResponseEntity<SignupError> invalidDocument() {
+        return ResponseEntity.badRequest().body(new SignupError("business_document_invalid"));
+    }
+
     private static class BusinessAlreadyRegistered extends RuntimeException {}
+
+    private static class BusinessDocumentRequired extends RuntimeException {}
 
     record SignupError(String code) {}
 
