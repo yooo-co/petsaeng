@@ -45,9 +45,6 @@ export function InfoDetails({ place }: { place: Place }) {
         </dl>
       )}
       {info.note && <p className={styles.infoNote}>{info.note}</p>}
-      <p className={styles.verified}>
-        공휴일은 병원에 확인해 주세요
-      </p>
     </div>
   )
 }
