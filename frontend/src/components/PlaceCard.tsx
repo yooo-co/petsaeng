@@ -1,6 +1,6 @@
 import { BadgeCheck, Phone } from 'lucide-react'
 import {
-  type Place, dayNames, formatDistance, formatHours, formatVerifiedOn, koreanToday, todayHours,
+  type Place, dayNames, formatDistance, formatHours, koreanToday, todayHours,
 } from '../api/places'
 import styles from './PlaceCard.module.scss'
 
@@ -46,7 +46,7 @@ export function InfoDetails({ place }: { place: Place }) {
       )}
       {info.note && <p className={styles.infoNote}>{info.note}</p>}
       <p className={styles.verified}>
-        {formatVerifiedOn(info.verifiedOn)} 기준 · 공휴일은 병원에 확인해 주세요
+        공휴일은 병원에 확인해 주세요
       </p>
     </div>
   )
