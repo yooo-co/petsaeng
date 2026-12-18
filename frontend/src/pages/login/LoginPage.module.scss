@@ -1014,7 +1014,6 @@
 
 // 필수 입력 표시(*). legend 안 span을 회색으로 바꾸는 규칙(.businessCategories legend span)보다 앞서도록 클래스를 두 번 쓴다.
 .requiredMark.requiredMark {
-  margin-inline-start: 0.1rem;
   color: colors.$color-attention;
   font-weight: 700;
 }

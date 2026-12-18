@@ -7,11 +7,11 @@ export default function RequiredMark() {
   return <span className={styles.requiredMark} aria-hidden="true">*</span>
 }
 
-/** 폼 맨 위 안내: "* 표시는 필수 입력 항목이에요." */
+/** 폼 맨 위 안내: "*표시는 필수 입력 항목이에요." */
 export function RequiredNotice() {
   return (
     <p className={styles.requiredNotice}>
-      <RequiredMark /> 표시는 필수 입력 항목이에요.
+      <RequiredMark />표시는 필수 입력 항목이에요.
     </p>
   )
 }

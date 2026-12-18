@@ -311,7 +311,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   const accountFields = (
     <>
       <div className={`${styles.field} ${businessSignup ? styles.businessFullWidth : ''}`}>
-        <label htmlFor="signup-email">이메일 <RequiredMark /></label>
+        <label htmlFor="signup-email">이메일<RequiredMark /></label>
         <input
           id="signup-email"
           name="email"

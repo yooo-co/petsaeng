@@ -30,7 +30,7 @@ export default function PasswordField({
 
   return (
     <div className={styles.field}>
-      <label htmlFor={id}>{label}{markRequired && <> <RequiredMark /></>}</label>
+      <label htmlFor={id}>{label}{markRequired && <RequiredMark />}</label>
       <div className={styles.password}>
         <input
           id={id}

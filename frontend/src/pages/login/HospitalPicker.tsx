@@ -22,7 +22,7 @@ function BusinessRegistrationUpload() {
 
   return (
     <div className={styles.documentUpload}>
-      <label htmlFor="business-registration">사업자등록증 <RequiredMark /></label>
+      <label htmlFor="business-registration">사업자등록증<RequiredMark /></label>
       <input id="business-registration" name="businessRegistration" type="file" required
         accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" aria-describedby="business-registration-hint"
         onChange={(event) => {
@@ -108,7 +108,7 @@ export default function HospitalPicker({ choice, onChoose }: {
 
   return (
     <fieldset className={styles.hospitalPicker}>
-      <legend>내 병원 찾기 <RequiredMark /></legend>
+      <legend>내 병원 찾기<RequiredMark /></legend>
       {hidden}
       <p className={styles.verificationHint}>
         행정안전부 동물병원 인허가 목록에서 우리 병원을 골라 주세요. 업체 정보가 자동으로 채워지고,
