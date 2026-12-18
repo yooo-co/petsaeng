@@ -833,9 +833,6 @@
 }
 
 // 고른 병원: 보라색 화면에 어울리는 차분한 초록으로 "골랐다"는 상태를 구분한다.
-$picked-bg: #eaf6ef;
-$picked-border: #9ccfb2;
-$picked-accent: #2f7d57;
 
 .hospitalChosen {
   display: grid;
@@ -843,12 +840,12 @@ $picked-accent: #2f7d57;
   align-items: center;
   gap: 0.6rem;
   padding: 0.7rem 0.8rem;
-  border: 1px solid $picked-border;
+  border: 1px solid colors.$color-picked-border;
   border-radius: 0.8rem;
-  background: $picked-bg;
+  background: colors.$color-picked-background;
 
   > svg {
-    color: $picked-accent;
+    color: colors.$color-picked-accent;
   }
 
   span {
@@ -858,11 +855,11 @@ $picked-accent: #2f7d57;
   }
 
   strong {
-    color: #1f4d37;
+    color: colors.$color-picked-title;
   }
 
   small {
-    color: #4d6b5c;
+    color: colors.$color-picked-text;
     font-size: 0.78rem;
     overflow-wrap: anywhere;
   }
@@ -870,16 +867,16 @@ $picked-accent: #2f7d57;
   // 자동 입력을 확인하라는 안내: 초록 카드 위에서도 눈에 띄되 쨍하지 않은 벽돌색
   small.prefillNote {
     margin-block-start: 0.2rem;
-    color: #b0473b;
+    color: colors.$color-prefill-note;
     font-weight: 600;
   }
 
   button {
     padding: 0.4rem 0.75rem;
-    border: 1px solid $picked-border;
+    border: 1px solid colors.$color-picked-border;
     border-radius: 0.6rem;
     background: #fff;
-    color: $picked-accent;
+    color: colors.$color-picked-accent;
     font: inherit;
     font-size: 0.82rem;
     font-weight: 650;
@@ -887,7 +884,7 @@ $picked-accent: #2f7d57;
     cursor: pointer;
 
     &:hover {
-      border-color: $picked-accent;
+      border-color: colors.$color-picked-accent;
     }
   }
 }
