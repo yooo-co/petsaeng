@@ -1,6 +1,6 @@
 import { BadgeCheck, Phone } from 'lucide-react'
 import {
-  type Place, dayNames, formatDistance, formatHours, formatVerifiedOn, infoSourceLabels, koreanToday, todayHours,
+  type Place, dayNames, formatDistance, formatHours, formatVerifiedOn, koreanToday, todayHours,
 } from '../api/places'
 import styles from './PlaceCard.module.scss'
 
@@ -16,7 +16,8 @@ export function InfoBadges({ place }: { place: Place }) {
       {info.open24Hours && <span className={styles.badge} data-tone="accent">24시간</span>}
       {info.nightCare && !info.open24Hours && <span className={styles.badge} data-tone="accent">야간 진료</span>}
       {info.emergency && <span className={styles.badge} data-tone="alert">응급 진료</span>}
-      <span className={styles.today}>{todayHours(info)}</span>
+      {/* 24시간이면 배지로 충분해서 "24시간 운영"을 또 쓰지 않는다. */}
+      {!info.open24Hours && <span className={styles.today}>{todayHours(info)}</span>}
     </span>
   )
 }
@@ -45,7 +46,7 @@ export function InfoDetails({ place }: { place: Place }) {
       )}
       {info.note && <p className={styles.infoNote}>{info.note}</p>}
       <p className={styles.verified}>
-        {infoSourceLabels[info.source]} · {formatVerifiedOn(info.verifiedOn)} 기준 · 공휴일 운영은 병원에 확인해 주세요
+        {formatVerifiedOn(info.verifiedOn)} 기준 · 공휴일은 병원에 확인해 주세요
       </p>
     </div>
   )
