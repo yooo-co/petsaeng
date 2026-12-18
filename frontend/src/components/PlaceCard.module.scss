@@ -76,7 +76,12 @@
 
   &[data-tone="open"] { background: #e3f4ea; color: #1f6b45 !important; }
   &[data-tone="closed"] { background: #efebf3; color: colors.$color-text-secondary !important; }
-  &[data-tone="accent"] { background: colors.$color-accent-soft; color: colors.$color-accent !important; }
+  // 24시간·야간 진료: 고른 카드 배경(연보라)과 겹치지 않게 흰 바탕에 테두리로 구분한다.
+  &[data-tone="accent"] {
+    box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
+    background: colors.$color-white;
+    color: colors.$color-accent !important;
+  }
   &[data-tone="alert"] { background: #fbe7ec; color: colors.$color-error !important; }
 }
 
@@ -137,7 +142,9 @@
   gap: 0.2rem;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  background: colors.$color-accent-soft;
+  // 고른 카드 배경(연보라)에서도 보이게 흰 바탕에 테두리
+  box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
+  background: colors.$color-white;
   color: colors.$color-accent !important;
   font-size: 0.72rem !important;
   font-weight: 650;
