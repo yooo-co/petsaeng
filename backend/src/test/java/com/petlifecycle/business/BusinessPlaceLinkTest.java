@@ -69,7 +69,7 @@ class BusinessPlaceLinkTest {
     @Test
     void matchHintsCompareNameAddressAndPhoneLoosely() {
         var place = new PlaceLinks.LinkedPlace(UUID.randomUUID(), "웰니스 펫 클리닉", "경기도 파주시 문산읍 통일로 12",
-                "경기도 파주시 문산읍 선유리 100-3", "031-111-2222");
+                "경기도 파주시 문산읍 선유리 100-3", "031-111-2222", true);
         assertEquals(new PlaceLinks.Match(true, true, false),
                 PlaceLinks.match("웰니스펫클리닉", "경기 파주시 문산읍 선유리 100-3", "031-999-9999", place));
         assertEquals(new PlaceLinks.Match(false, false, true),
