@@ -101,7 +101,7 @@ export default function BusinessAddressFields({ initialAddress = '', initialDeta
         <button type="button" className={styles.submit} onClick={openSearch}>주소 찾기</button>
       </div>
       {postcode && <span className={styles.verificationHint} role="status">우편번호 {postcode}</span>}
-      <label htmlFor="business-address-detail">상세주소 <span className={styles.verificationHint}>(선택)</span></label>
+      <label htmlFor="business-address-detail">상세주소</label>
       <input ref={detailRef} id="business-address-detail" name="businessAddressDetail"
         autoComplete="address-line2" maxLength={84} placeholder="층, 호수 등" defaultValue={initialDetail} />
 

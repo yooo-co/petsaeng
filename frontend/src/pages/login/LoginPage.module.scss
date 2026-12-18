@@ -493,6 +493,7 @@
 
   > :not(.field:has(input[autocomplete="new-password"])) {
     grid-column: 1 / -1;
+    padding-right: 1.15rem;
   }
 }
 
@@ -854,6 +855,7 @@
 
   > svg {
     color: colors.$color-picked-accent;
+    align-self: start;
   }
 
   > span {
@@ -1030,6 +1032,7 @@
 .requiredMark.requiredMark {
   color: colors.$color-attention;
   font-weight: 700;
+  margin:0 0.125rem;
 }
 
 .requiredNotice {
