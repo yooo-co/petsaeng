@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronRight, PawPrint, Store } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
@@ -12,7 +12,8 @@ import BusinessFields from './BusinessFields'
 import PasswordField from './PasswordField'
 import { socialProviders } from './socialProviders'
 import styles from './LoginPage.module.scss'
-import { notListed } from './HospitalPicker'
+import { notListed, type HospitalChoice } from './HospitalPicker'
+import { clearSignupDraft, peekSignupDraft, saveSignupDraft } from './signupDraft'
 
 const signupTitles = {
   guardian: '보호자 가입',
@@ -64,14 +65,24 @@ function isRepresentative(verifiedName: string, representativeName: string) {
 
 function SignupForm({ title, businessSignup }: { title: string; businessSignup: boolean }) {
   const navigate = useNavigate()
+  const formRef = useRef<HTMLFormElement>(null)
+  // 본인확인 페이지에서 돌아왔으면 그 전에 입력한 내용을 되살린다.
+  const [draft] = useState(peekSignupDraft)
+  const [restored, setRestored] = useState(draft?.fields ?? null)
+  const [category, setCategory] = useState(draft?.category ?? '')
+  const [hospital, setHospital] = useState<HospitalChoice>(draft?.hospital ?? null)
   const [message, setMessage] = useState(() =>
+    businessSignup && draft?.hospital === notListed ? '사업자등록증 파일은 다시 골라 주세요.' : '',
+  )
+  const [verifyMessage, setVerifyMessage] = useState(() =>
     new URLSearchParams(window.location.search).has('code')
       ? '본인확인을 완료하지 못했어요. 다시 시도해 주세요.'
       : '',
   )
+  const [representativeMismatch, setRepresentativeMismatch] = useState(false)
   const [passwordMismatch, setPasswordMismatch] = useState(false)
   const [registering, setRegistering] = useState(false)
-  const [businessVerified, setBusinessVerified] = useState(false)
+  const [businessVerified, setBusinessVerified] = useState(draft?.businessVerified ?? false)
   const [registered, setRegistered] = useState(false)
   const [verifying, setVerifying] = useState(() => {
     const params = new URLSearchParams(window.location.search)
@@ -82,6 +93,46 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   const providerId = new URLSearchParams(window.location.search).get('preview')
   const provider = socialProviders.find(({ id }) => id === providerId)
   const previewEmail = provider ? `demo+${provider.id}@example.test` : ''
+
+  useEffect(clearSignupDraft, [])
+
+  /** 본인확인 결과를 받는다. 업체 등록이면 본인확인 이름이 대표자명과 같은지 바로 알려 준다. */
+  function acceptOutcome(result: VerificationOutcome) {
+    setOutcome(result)
+    const representative = formRef.current?.elements.namedItem('representativeName')
+    const mismatch = businessSignup && result.verified && Boolean(result.profile.name)
+      && representative instanceof HTMLInputElement && representative.value.trim() !== ''
+      && !isRepresentative(result.profile.name ?? '', representative.value)
+    setRepresentativeMismatch(mismatch)
+    setVerifyMessage(mismatch
+      ? `본인확인한 이름(${result.profile.name?.trim()})이 대표자명과 달라요. 대표자 본인 명의의 휴대폰으로 다시 본인확인해 주세요.`
+      : '')
+  }
+
+  const acceptReturnedOutcome = useEffectEvent(acceptOutcome)
+
+  async function verifyIdentity() {
+    if (verifying) return
+    if (businessSignup && !businessVerified) {
+      setVerifyMessage('위에서 사업자 정보 확인을 먼저 해 주세요. 확인한 대표자 명의로 본인확인해요.')
+      return
+    }
+    if (formRef.current) saveSignupDraft(formRef.current, { category, hospital, businessVerified })
+    setMessage('')
+    setVerifyMessage('')
+    setOutcome(null)
+    setRepresentativeMismatch(false)
+    setVerifying(true)
+    try {
+      acceptOutcome(await startIdentityVerification(window.location.href))
+    } catch (error) {
+      setVerifyMessage(error instanceof Error ? error.message : '본인확인을 완료하지 못했어요.')
+    } finally {
+      // 창을 띄워 끝난 경우(페이지 이동 없음)엔 되살릴 필요가 없다.
+      clearSignupDraft()
+      setVerifying(false)
+    }
+  }
 
   useEffect(() => {
     const location = new URL(window.location.href)
@@ -97,8 +148,8 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     if (code !== null || !id) return
 
     void completeVerification(id)
-      .then(setOutcome)
-      .catch((error: Error) => setMessage(error.message))
+      .then(acceptReturnedOutcome)
+      .catch((error: Error) => setVerifyMessage(error.message))
       .finally(() => setVerifying(false))
   }, [])
 
@@ -155,6 +206,11 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
 
     if (business?.categories.includes('hospital') && placeChoice === notListed && !businessRegistration) {
       setMessage('목록에 없는 병원은 사업자등록증을 올려 주세요.')
+      return
+    }
+
+    if (business && !outcome?.verified) {
+      setMessage('2. 대표자 확인에서 휴대폰 본인확인을 마쳐 주세요.')
       return
     }
 
@@ -217,16 +273,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       return
     }
 
-    setMessage('')
-    setOutcome(null)
-    setVerifying(true)
-    try {
-      setOutcome(await startIdentityVerification(window.location.href))
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : '본인확인을 완료하지 못했어요.')
-    } finally {
-      setVerifying(false)
-    }
+    await verifyIdentity()
   }
 
   if (registered) {
@@ -240,6 +287,80 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     )
   }
 
+  const profileFields = profile && (
+    <fieldset className={`${styles.verifiedProfile} ${businessSignup ? styles.businessFullWidth : ''}`}>
+      <legend>본인확인 정보</legend>
+      {[
+        { id: 'name', label: '이름', value: profile.name },
+        { id: 'birth-date', label: '생년월일', value: profile.birthDate },
+        { id: 'phone-number', label: '휴대폰 번호', value: profile.phoneNumber },
+      ].map(({ id, label, value }) => (
+        <div className={styles.field} key={id}>
+          <label htmlFor={`verified-${id}`}>{label}</label>
+          <input id={`verified-${id}`} value={value?.trim() || '제공되지 않음'} readOnly />
+        </div>
+      ))}
+    </fieldset>
+  )
+
+  const accountFields = (
+    <>
+      <div className={`${styles.field} ${businessSignup ? styles.businessFullWidth : ''}`}>
+        <label htmlFor="signup-email">이메일</label>
+        <input
+          id="signup-email"
+          name="email"
+          type="email"
+          autoComplete={provider ? 'off' : 'username'}
+          defaultValue={restored?.email ?? previewEmail}
+          readOnly={Boolean(provider)}
+          placeholder="name@example.com"
+          required
+        />
+      </div>
+      {!provider && (
+        <>
+          <PasswordField
+            id="signup-password"
+            name="password"
+            label="비밀번호"
+            autoComplete="new-password"
+          />
+          <PasswordField
+            id="signup-password-confirmation"
+            name="passwordConfirmation"
+            label="비밀번호 확인"
+            autoComplete="new-password"
+            error={passwordMismatch ? '비밀번호가 일치하지 않아요.' : undefined}
+          />
+        </>
+      )}
+    </>
+  )
+
+  const identityDone = Boolean(outcome?.verified) && !representativeMismatch
+  const identityNote = outcome?.warning ?? verifyMessage
+
+  // 업체 등록: 2. 대표자 확인 맨 아래의 대표자 휴대폰 본인확인
+  const representativeVerification = (
+    <div className={`${styles.field} ${styles.businessFullWidth}`}>
+      <p className={styles.verificationHint}>
+        대표자 본인 명의의 휴대폰으로 본인확인해야 해요.
+      </p>
+      {profileFields}
+      {!identityDone && (
+        <button className={styles.submit} type="button" disabled={verifying} onClick={() => void verifyIdentity()}>
+          {verifying ? '본인확인 진행 중' : profile ? '다시 본인확인' : '대표자 휴대폰으로 본인확인'}
+        </button>
+      )}
+      {(identityNote || identityDone) && (
+        <span className={identityNote ? styles.attentionHint : styles.verificationHint} role="status">
+          {identityNote || '본인확인이 완료됐어요.'}
+        </span>
+      )}
+    </div>
+  )
+
   return (
     <AccountLayout title={provider ? '가입 마무리' : title} variant={businessSignup ? 'business-signup' : undefined}>
       {provider && (
@@ -248,6 +369,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
         </p>
       )}
       <form
+        ref={formRef}
         className={businessSignup ? `${styles.form} ${styles.businessForm}` : styles.form}
         onSubmit={handleSubmit}
         onChange={(event) => {
@@ -259,73 +381,51 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           }
         }}
       >
-        <div className={styles.field}>
-          <label htmlFor="signup-email">이메일</label>
-          <input
-            id="signup-email"
-            name="email"
-            type="email"
-            autoComplete={provider ? 'off' : 'username'}
-            defaultValue={previewEmail}
-            readOnly={Boolean(provider)}
-            placeholder="name@example.com"
-            required
-          />
-        </div>
-        {!provider && (
+        {businessSignup ? (
           <>
-            <PasswordField
-              id="signup-password"
-              name="password"
-              label="비밀번호"
-              autoComplete="new-password"
+            <BusinessFields
+              category={category}
+              onCategoryChange={setCategory}
+              hospital={hospital}
+              onHospitalChange={setHospital}
+              restored={restored}
+              onRestoredDiscard={() => setRestored(null)}
+              verified={businessVerified}
+              onVerifiedChange={(verified) => {
+                setBusinessVerified(verified)
+                if (verified && !outcome) setVerifyMessage('')
+              }}
+              representativeVerification={representativeVerification}
             />
-            <PasswordField
-              id="signup-password-confirmation"
-              name="passwordConfirmation"
-              label="비밀번호 확인"
-              autoComplete="new-password"
-              error={passwordMismatch ? '비밀번호가 일치하지 않아요.' : undefined}
-            />
+            <fieldset className={styles.businessDetails}>
+              <legend>3. 로그인 계정</legend>
+              {accountFields}
+            </fieldset>
+            <button className={styles.submit} type="submit" disabled={registering || verifying}>
+              {registering ? '신청 중' : '업체 등록 신청'}
+            </button>
           </>
-        )}
-        {businessSignup && <BusinessFields verified={businessVerified} onVerifiedChange={setBusinessVerified} />}
-        {profile && (
-          <fieldset className={styles.verifiedProfile}>
-            <legend>본인확인 정보</legend>
-            {[
-              { id: 'name', label: '이름', value: profile.name },
-              { id: 'birth-date', label: '생년월일', value: profile.birthDate },
-              { id: 'phone-number', label: '휴대폰 번호', value: profile.phoneNumber },
-            ].map(({ id, label, value }) => (
-              <div className={styles.field} key={id}>
-                <label htmlFor={`verified-${id}`}>{label}</label>
-                <input id={`verified-${id}`} value={value?.trim() || '제공되지 않음'} readOnly />
-              </div>
-            ))}
-          </fieldset>
-        )}
-        {outcome?.verified ? (
-          <button className={styles.submit} type="submit" disabled={registering}>
-            {businessSignup
-              ? (registering ? '신청 중' : '업체 등록 신청')
-              : (registering ? '가입 중' : '가입하기')}
-          </button>
         ) : (
           <>
-            <p className={styles.verificationHint}>
-              {businessSignup
-                ? '대표자 본인 명의의 휴대폰으로 본인확인해야 해요.'
-                : '가입을 완료하려면 휴대폰으로 본인확인을 진행해 주세요.'}
-            </p>
-            <button className={styles.submit} type="submit" disabled={verifying}>
-              {verifying ? '본인확인 진행 중' : profile ? '다른 수단으로 본인확인' : '휴대폰으로 본인확인'}
-            </button>
+            {accountFields}
+            {profileFields}
+            {outcome?.verified ? (
+              <button className={styles.submit} type="submit" disabled={registering}>
+                {registering ? '가입 중' : '가입하기'}
+              </button>
+            ) : (
+              <>
+                <p className={styles.verificationHint}>가입을 완료하려면 휴대폰으로 본인확인을 진행해 주세요.</p>
+                <button className={styles.submit} type="submit" disabled={verifying}>
+                  {verifying ? '본인확인 진행 중' : profile ? '다른 수단으로 본인확인' : '휴대폰으로 본인확인'}
+                </button>
+              </>
+            )}
           </>
         )}
       </form>
       <p className={styles.message} role="status">
-        {outcome?.verified ? message || '본인확인이 완료됐어요.' : outcome?.warning ?? message}
+        {businessSignup ? message : outcome?.verified ? message || '본인확인이 완료됐어요.' : outcome?.warning ?? (message || verifyMessage)}
       </p>
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
         <Link to="/signup">가입 유형 다시 선택</Link>

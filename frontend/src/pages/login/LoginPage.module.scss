@@ -944,3 +944,12 @@
     color: colors.$color-error;
   }
 }
+
+// 확인해 달라는 안내(본인확인 이름이 대표자명과 다를 때 등)
+.attentionHint {
+  margin: 0;
+  color: colors.$color-attention;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}

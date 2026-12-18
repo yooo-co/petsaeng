@@ -2,7 +2,7 @@ import { businessCategories } from '../../api/businessApplications'
 import BusinessAddressFields from './BusinessAddressFields'
 import HospitalPicker, { type HospitalChoice, notListed } from './HospitalPicker'
 import { useState } from 'react'
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import styles from './LoginPage.module.scss'
 import { apiFetch } from '../../api/http'
 
@@ -31,18 +31,29 @@ function usablePhone(value: string | null) {
 }
 
 type BusinessFieldsProps = {
+  category: string
+  onCategoryChange: (category: string) => void
+  hospital: HospitalChoice
+  onHospitalChange: (hospital: HospitalChoice) => void
+  /** 본인확인에서 돌아왔을 때 되살릴 입력값. 업종·병원을 새로 고르면 부모가 버린다. */
+  restored: Record<string, string> | null
+  onRestoredDiscard: () => void
   verified: boolean
   onVerifiedChange: (verified: boolean) => void
+  /** 2. 대표자 확인 맨 아래에 놓을 휴대폰 본인확인 */
+  representativeVerification: ReactNode
 }
 
-export default function BusinessFields({ verified, onVerifiedChange }: BusinessFieldsProps) {
+/** 업체 등록 신청의 1. 우리 업체, 2. 대표자 확인 묶음 */
+export default function BusinessFields({
+  category, onCategoryChange, hospital, onHospitalChange, restored, onRestoredDiscard,
+  verified, onVerifiedChange, representativeVerification,
+}: BusinessFieldsProps) {
   const [checking, setChecking] = useState(false)
   const [message, setMessage] = useState('')
-  const [category, setCategory] = useState('')
-  const [hospital, setHospital] = useState<HospitalChoice>(null)
   const chosen = hospital && hospital !== notListed ? hospital : null
   const prefill = chosen ? splitAddress(chosen.roadAddress ?? chosen.lotAddress) : null
-  // 병원을 고르거나 바꾸면 아래 업체 정보 칸을 그 병원 값으로 다시 채운다.
+  // 병원을 고르거나 바꾸면 업체 정보 칸을 그 병원 값으로 다시 채운다.
   const prefillKey = chosen?.id ?? 'manual'
 
   function clearVerification(event: ChangeEvent<HTMLFieldSetElement>) {
@@ -93,63 +104,76 @@ export default function BusinessFields({ verified, onVerifiedChange }: BusinessF
   }
 
   return (
-    <fieldset className={styles.businessDetails} onChange={clearVerification}>
-      <legend>업체 정보</legend>
-      <fieldset className={styles.businessCategories}>
-        <legend>업종</legend>
-        <div className={styles.businessCategoryOptions}>
-          {businessCategories.map(([value, label]) => (
-            <label key={value}>
-              <input type="radio" name="businessCategories" value={value} required checked={category === value}
-                onChange={() => {
-                  setCategory(value)
-                  setHospital(null)
-                }} />
-              {label}
-            </label>
-          ))}
+    <>
+      <fieldset className={styles.businessDetails}>
+        <legend>1. 우리 업체</legend>
+        <fieldset className={styles.businessCategories}>
+          <legend>업종</legend>
+          <div className={styles.businessCategoryOptions}>
+            {businessCategories.map(([value, label]) => (
+              <label key={value}>
+                <input type="radio" name="businessCategories" value={value} required checked={category === value}
+                  onChange={() => {
+                    onCategoryChange(value)
+                    onHospitalChange(null)
+                    onRestoredDiscard()
+                  }} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {category === 'hospital' && <HospitalPicker choice={hospital} onChoose={(choice) => {
+          onHospitalChange(choice)
+          onRestoredDiscard()
+        }} />}
+        <div className={styles.field}>
+          <label htmlFor="business-name">업체명</label>
+          <input key={`name-${prefillKey}`} id="business-name" name="businessName" autoComplete="organization"
+            maxLength={120} required defaultValue={restored?.businessName ?? chosen?.name ?? ''} />
         </div>
+        <div className={styles.field}>
+          <label htmlFor="business-phone">업체 전화번호</label>
+          <input key={`phone-${prefillKey}`} id="business-phone" name="contactPhone" type="tel" autoComplete="tel"
+            maxLength={30} required defaultValue={restored?.contactPhone ?? usablePhone(chosen?.phone ?? null)} />
+        </div>
+        <BusinessAddressFields key={`address-${prefillKey}`}
+          initialAddress={restored?.businessAddress ?? prefill?.address}
+          initialDetail={restored?.businessAddressDetail ?? prefill?.detail} />
       </fieldset>
-      {category === 'hospital' && <HospitalPicker choice={hospital} onChoose={setHospital} />}
-      <div className={`${styles.field} ${styles.businessFullWidth}`}>
-        <label htmlFor="business-number">사업자등록번호</label>
-        <input id="business-number" name="businessNumber" type="text" inputMode="numeric"
-          readOnly={checking} pattern="[0-9]{3}-?[0-9]{2}-?[0-9]{5}" maxLength={12}
-          placeholder="123-45-67890" required />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="business-representative">대표자명</label>
-        <input id="business-representative" name="representativeName" readOnly={checking} maxLength={30} aria-describedby="business-representative-hint" required />
-        <span id="business-representative-hint" className={styles.verificationHint}>
-          사업자등록증에 표시된 이름을 입력해 주세요.
-        </span>
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="business-opening-date">개업일</label>
-        <input id="business-opening-date" name="openingDate" type="date" readOnly={checking} required />
-      </div>
-      <div className={`${styles.field} ${styles.businessFullWidth}`}>
-        <button className={styles.submit} type="button" disabled={checking}
-          onClick={(event) => void lookup(event.currentTarget)}>
-          {checking ? '확인 중' : '사업자 정보 확인'}
-        </button>
-        {message && (message !== statusMessages.verified || verified) && (
-          <span className={styles.verificationHint} role="status">{message}</span>
-        )}
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="business-name">업체명</label>
-        <input key={`name-${prefillKey}`} id="business-name" name="businessName" autoComplete="organization"
-          maxLength={120} required defaultValue={chosen?.name ?? ''} />
-      </div>
-      <div className={styles.field}>
-        <label htmlFor="business-phone">업체 전화번호</label>
-        <input key={`phone-${prefillKey}`} id="business-phone" name="contactPhone" type="tel" autoComplete="tel"
-          maxLength={30} required defaultValue={usablePhone(chosen?.phone ?? null)} />
-      </div>
-      <BusinessAddressFields key={`address-${prefillKey}`} initialAddress={prefill?.address}
-        initialDetail={prefill?.detail} />
 
-    </fieldset>
+      <fieldset className={styles.businessDetails} onChange={clearVerification}>
+        <legend>2. 대표자 확인</legend>
+        <div className={`${styles.field} ${styles.businessFullWidth}`}>
+          <label htmlFor="business-number">사업자등록번호</label>
+          <input id="business-number" name="businessNumber" type="text" inputMode="numeric"
+            readOnly={checking} pattern="[0-9]{3}-?[0-9]{2}-?[0-9]{5}" maxLength={12}
+            placeholder="123-45-67890" required defaultValue={restored?.businessNumber} />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="business-representative">대표자명</label>
+          <input id="business-representative" name="representativeName" readOnly={checking} maxLength={30}
+            aria-describedby="business-representative-hint" required defaultValue={restored?.representativeName} />
+          <span id="business-representative-hint" className={styles.verificationHint}>
+            사업자등록증에 표시된 이름을 입력해 주세요.
+          </span>
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="business-opening-date">개업일</label>
+          <input id="business-opening-date" name="openingDate" type="date" readOnly={checking} required
+            defaultValue={restored?.openingDate} />
+        </div>
+        <div className={`${styles.field} ${styles.businessFullWidth}`}>
+          <button className={styles.submit} type="button" disabled={checking}
+            onClick={(event) => void lookup(event.currentTarget)}>
+            {checking ? '확인 중' : verified ? '사업자 정보 확인됨' : '사업자 정보 확인'}
+          </button>
+          {message && (message !== statusMessages.verified || verified) && (
+            <span className={styles.verificationHint} role="status">{message}</span>
+          )}
+        </div>
+        {representativeVerification}
+      </fieldset>
+    </>
   )
 }
