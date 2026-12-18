@@ -115,7 +115,7 @@ export default function HospitalPicker({ choice, onChoose }: {
             <small>막 개업했거나 인허가 정보가 아직 안 올라온 경우예요.</small>
             <small className={styles.prefillNote}>업체 정보를 직접 입력하고, 확인을 위해 사업자등록증을 올려 주세요.</small>
           </span>
-          <button type="button" onClick={searchAgain}>목록에서 찾기</button>
+          <button type="button" onClick={searchAgain}>목록 찾기</button>
           <BusinessRegistrationUpload />
         </div>
       </section>
