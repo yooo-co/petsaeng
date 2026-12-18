@@ -82,38 +82,38 @@ export default function BusinessLayout() {
     ? { business, pendingRequests: category ? pendingRequests : 0, refreshSummary } : null
 
   return (
-    <div className={styles.console}>
-      <aside className={styles.sidebar}>
-        <div className={styles.brand}><Store size={20} aria-hidden="true" /> 펫생 업체</div>
-        {businesses && business && (
-          businesses.length > 1 ? (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <span className={styles.brand}><Store size={19} aria-hidden="true" /> 펫생 업체</span>
+        <div className={styles.headerActions}>
+          {businesses && business && businesses.length > 1 && (
             <div className={styles.switcher}>
               <Select label="업체 고르기" value={business.businessNumber} onChange={choose}
                 options={businesses.map((item) => ({ value: item.businessNumber, label: item.name }))} />
             </div>
-          ) : <p className={styles.who}><strong>{business.name}</strong></p>
-        )}
-        {business && (
-          <nav aria-label="업체 메뉴">
-            <NavLink to="/business" end><House size={18} aria-hidden="true" /> 홈</NavLink>
-            {category && (
-              <NavLink to="/business/reservations">
-                <CalendarCheck size={18} aria-hidden="true" /> 예약 관리
-                {pendingRequests > 0 && (
-                  <span className={styles.navBadge} aria-label={`확인할 요청 ${pendingRequests}건`}>{pendingRequests}</span>
-                )}
-              </NavLink>
-            )}
-            {business.placeId && (
-              <NavLink to="/business/place"><Stethoscope size={18} aria-hidden="true" /> 우리 병원 정보</NavLink>
-            )}
-            <NavLink to="/business/info"><ReceiptText size={18} aria-hidden="true" /> 업체 정보</NavLink>
-          </nav>
-        )}
-        <button type="button" className={styles.logout} onClick={() => void signOut()} disabled={loggingOut}>
-          <LogOut size={17} aria-hidden="true" /> {loggingOut ? '로그아웃 중' : '로그아웃'}
-        </button>
-      </aside>
+          )}
+          <button type="button" onClick={() => void signOut()} disabled={loggingOut}>
+            <LogOut size={16} aria-hidden="true" /> {loggingOut ? '로그아웃 중' : '로그아웃'}
+          </button>
+        </div>
+      </header>
+      {business && (
+        <nav className={styles.menu} aria-label="업체 메뉴">
+          <NavLink to="/business" end><House size={17} aria-hidden="true" /> 홈</NavLink>
+          {category && (
+            <NavLink to="/business/reservations">
+              <CalendarCheck size={17} aria-hidden="true" /> 예약 관리
+              {pendingRequests > 0 && (
+                <span className={styles.navBadge} aria-label={`확인할 요청 ${pendingRequests}건`}>{pendingRequests}</span>
+              )}
+            </NavLink>
+          )}
+          {business.placeId && (
+            <NavLink to="/business/place"><Stethoscope size={17} aria-hidden="true" /> 우리 병원 정보</NavLink>
+          )}
+          <NavLink to="/business/info"><ReceiptText size={17} aria-hidden="true" /> 업체 정보</NavLink>
+        </nav>
+      )}
       <main className={styles.main}>
         {error && <p role="alert" className={styles.error}>{error}</p>}
         {context ? <Outlet key={context.business.businessNumber} context={context} />
