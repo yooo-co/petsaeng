@@ -92,6 +92,10 @@ class SignupController {
                 if (business.placeId() != null) PlaceLinks.requireLinkable(database, business.placeId());
             }
             var customer = identityVerification.findSignupCustomer(session);
+            // 업체 등록은 대표자 본인 명의의 휴대폰으로 본인확인해야 한다.
+            if (business != null && !isRepresentative(customer.name(), business.representativeName())) {
+                throw new RepresentativeMismatch();
+            }
             var memberId = UUID.randomUUID();
             try {
                 database.update("""
@@ -123,6 +127,26 @@ class SignupController {
         }
     }
 
+    /** 본인확인 이름이 대표자명(공동대표면 그중 한 명)과 같은지. 띄어쓰기와 대소문자는 무시한다. */
+    static boolean isRepresentative(String verifiedName, String representativeName) {
+        if (verifiedName == null || representativeName == null) return false;
+        var name = compact(verifiedName);
+        if (name.isEmpty()) return false;
+        for (var candidate : representativeName.split("[,·/&]|\\s+외\\s*|\\s*및\\s*")) {
+            if (compact(candidate).equals(name)) return true;
+        }
+        return false;
+    }
+
+    private static String compact(String name) {
+        return name.replaceAll("\\s+", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    @ExceptionHandler(RepresentativeMismatch.class)
+    ResponseEntity<SignupError> representativeMismatch() {
+        return ResponseEntity.badRequest().body(new SignupError("representative_mismatch"));
+    }
+
     @ExceptionHandler(BusinessAlreadyRegistered.class)
     ResponseEntity<SignupError> businessAlreadyRegistered() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new SignupError("business_already_registered"));
@@ -145,6 +169,8 @@ class SignupController {
     }
 
     private static class BusinessAlreadyRegistered extends RuntimeException {}
+
+    private static class RepresentativeMismatch extends RuntimeException {}
 
     private static class BusinessDocumentRequired extends RuntimeException {}
 

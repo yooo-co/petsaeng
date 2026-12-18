@@ -55,6 +55,13 @@ export default function SignupPage() {
   )
 }
 
+/** 본인확인 이름이 대표자명(공동대표면 그중 한 명)과 같은지. 서버도 같은 규칙으로 확인한다. */
+function isRepresentative(verifiedName: string, representativeName: string) {
+  const compact = (name: string) => name.replace(/\s+/g, '').toLowerCase()
+  const name = compact(verifiedName)
+  return name !== '' && representativeName.split(/[,·/&]|\s+외\s*|\s*및\s*/).some((candidate) => compact(candidate) === name)
+}
+
 function SignupForm({ title, businessSignup }: { title: string; businessSignup: boolean }) {
   const navigate = useNavigate()
   const [message, setMessage] = useState(() =>
@@ -125,6 +132,12 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     const businessRegistration = registration instanceof File && registration.size > 0 ? registration : undefined
     if (business?.categories.includes('hospital') && placeChoice !== notListed) business.placeId = placeChoice || null
 
+    if (business && outcome?.verified && profile?.name
+      && !isRepresentative(profile.name, business.representativeName)) {
+      setMessage(`본인확인한 이름(${profile.name.trim()})이 대표자명과 달라요. 대표자 본인 명의의 휴대폰으로 다시 본인확인해 주세요.`)
+      return
+    }
+
     if (business && !businessVerified) {
       setMessage('가입을 계속하려면 사업자 정보를 먼저 확인해 주세요.')
       return
@@ -191,6 +204,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           const invalid = await response.json().catch(() => null)
           setMessage(invalid?.code === 'business_document_required' ? '목록에 없는 병원은 사업자등록증을 올려 주세요.'
             : invalid?.code === 'business_document_invalid' ? '사업자등록증은 jpg, png, pdf 파일만 올릴 수 있어요.'
+            : invalid?.code === 'representative_mismatch' ? '본인확인한 이름이 대표자명과 달라요. 대표자 본인 명의의 휴대폰으로 다시 본인확인해 주세요.'
               : businessSignup ? '계정과 업체 정보를 다시 확인해 주세요.' : '이메일과 비밀번호를 다시 확인해 주세요.')
         } else {
           setMessage('가입을 완료할 수 없어요. 잠시 후 다시 시도해 주세요.')
@@ -301,7 +315,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           <>
             <p className={styles.verificationHint}>
               {businessSignup
-                ? '업체 등록을 신청하려면 신청자 명의의 휴대폰으로 본인확인을 진행해 주세요.'
+                ? '업체 등록은 대표자 본인 명의의 휴대폰으로 본인확인해야 해요. 본인확인한 이름이 위의 대표자명과 같아야 신청할 수 있어요.'
                 : '가입을 완료하려면 휴대폰으로 본인확인을 진행해 주세요.'}
             </p>
             <button className={styles.submit} type="submit" disabled={verifying}>

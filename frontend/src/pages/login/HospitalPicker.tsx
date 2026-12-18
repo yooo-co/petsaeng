@@ -95,7 +95,7 @@ export default function HospitalPicker({ choice, onChoose }: {
           <span>
             <strong>{choice.name}</strong>
             <small>{choice.roadAddress ?? choice.lotAddress ?? '주소 정보 없음'}{choice.phone && ` · ${choice.phone}`}</small>
-            <small>아래 업체 정보에 이 병원의 이름·주소·전화번호를 채웠어요. 다르면 고쳐 주세요.</small>
+            <small className={styles.prefillNote}>아래 업체 정보에 이 병원의 이름·주소·전화번호를 채웠어요. 다르면 고쳐 주세요.</small>
           </span>
           <button type="button" onClick={searchAgain}>다시 찾기</button>
         </div>

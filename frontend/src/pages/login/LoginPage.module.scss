@@ -867,6 +867,13 @@ $picked-accent: #2f7d57;
     overflow-wrap: anywhere;
   }
 
+  // 자동 입력을 확인하라는 안내: 초록 카드 위에서도 눈에 띄되 쨍하지 않은 벽돌색
+  small.prefillNote {
+    margin-block-start: 0.2rem;
+    color: #b0473b;
+    font-weight: 600;
+  }
+
   button {
     padding: 0.4rem 0.75rem;
     border: 1px solid $picked-border;
