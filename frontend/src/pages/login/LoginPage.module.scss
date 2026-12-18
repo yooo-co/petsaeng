@@ -792,7 +792,7 @@
 
   button {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.1rem 0.6rem;
     inline-size: 100%;
     padding: 0.55rem 0.75rem;
@@ -828,21 +828,14 @@
   }
 }
 
-.chooseLabel {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  background: colors.$color-accent;
-  color: #fff;
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-
 .hospitalPicked {
   grid-column: 1 / -1;
 }
+
+// 고른 병원: 보라색 화면에 어울리는 차분한 초록으로 "골랐다"는 상태를 구분한다.
+$picked-bg: #eaf6ef;
+$picked-border: #9ccfb2;
+$picked-accent: #2f7d57;
 
 .hospitalChosen {
   display: grid;
@@ -850,12 +843,12 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.7rem 0.8rem;
-  border: 1px solid colors.$color-accent;
+  border: 1px solid $picked-border;
   border-radius: 0.8rem;
-  background: colors.$color-accent-soft;
+  background: $picked-bg;
 
   > svg {
-    color: colors.$color-accent;
+    color: $picked-accent;
   }
 
   span {
@@ -864,35 +857,57 @@
     min-inline-size: 0;
   }
 
+  strong {
+    color: #1f4d37;
+  }
+
   small {
-    color: colors.$color-text-secondary;
+    color: #4d6b5c;
     font-size: 0.78rem;
     overflow-wrap: anywhere;
   }
 
   button {
     padding: 0.4rem 0.75rem;
-    border: 1px solid colors.$color-accent;
+    border: 1px solid $picked-border;
     border-radius: 0.6rem;
     background: #fff;
-    color: colors.$color-accent;
+    color: $picked-accent;
     font: inherit;
     font-size: 0.82rem;
     font-weight: 650;
     white-space: nowrap;
     cursor: pointer;
+
+    &:hover {
+      border-color: $picked-accent;
+    }
   }
 }
 
 .notListed {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: colors.$color-text-secondary;
-  font: inherit;
-  font-size: 0.82rem;
-  text-align: start;
-  text-decoration: underline;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: colors.$color-text-primary;
+  font-size: 0.85rem;
   cursor: pointer;
+
+  input {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0.15rem 0 0;
+    accent-color: colors.$color-accent;
+  }
+
+  span {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  small {
+    color: colors.$color-text-secondary;
+    font-size: 0.78rem;
+  }
 }

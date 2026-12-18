@@ -11,7 +11,7 @@ export type HospitalChoice = Place | typeof notListed | null
 
 /**
  * 업체 가입에서 동물병원이 공공데이터(행정안전부 인허가) 목록 중 자기 병원을 고른다.
- * 하나를 누르면 목록이 접히고 고른 병원만 남는다. 고른 값은 폼의 placeChoice(병원 id 또는 not-listed)로 제출되고,
+ * 하나를 누르면 목록이 접히고 고른 병원만 남는다. 목록에 없으면 체크박스로 알린다. 고른 값은 폼의 placeChoice(병원 id 또는 not-listed)로 제출되고,
  * 운영자가 가입 심사에서 사업자 정보와 비교한다. 검색창에서 Enter를 누르면 가입 폼이 제출되지 않고 검색만 한다.
  */
 export default function HospitalPicker({ choice, onChoose }: {
@@ -56,29 +56,24 @@ export default function HospitalPicker({ choice, onChoose }: {
   const hidden = <input type="hidden" name="placeChoice"
     value={choice === notListed ? notListed : choice ? choice.id : ''} />
 
-  if (choice) {
+  if (choice && choice !== notListed) {
     return (
       <section className={styles.hospitalPicked} aria-label="고른 병원">
         {hidden}
         <div className={styles.hospitalChosen}>
           <Check size={18} aria-hidden="true" />
-          {choice === notListed ? (
-            <span>
-              <strong>목록에 우리 병원이 없어요</strong>
-              <small>업체 정보를 직접 입력해 주세요. 승인되면 펫생 인증 표시 없이 가입돼요.</small>
-            </span>
-          ) : (
-            <span>
-              <strong>{choice.name}</strong>
-              <small>{choice.roadAddress ?? choice.lotAddress ?? '주소 정보 없음'}{choice.phone && ` · ${choice.phone}`}</small>
-              <small>아래 업체 정보에 이 병원의 이름·주소·전화번호를 채웠어요. 다르면 고쳐 주세요.</small>
-            </span>
-          )}
+          <span>
+            <strong>{choice.name}</strong>
+            <small>{choice.roadAddress ?? choice.lotAddress ?? '주소 정보 없음'}{choice.phone && ` · ${choice.phone}`}</small>
+            <small>아래 업체 정보에 이 병원의 이름·주소·전화번호를 채웠어요. 다르면 고쳐 주세요.</small>
+          </span>
           <button type="button" onClick={searchAgain}>다시 찾기</button>
         </div>
       </section>
     )
   }
+
+  const unlisted = choice === notListed
 
   return (
     <fieldset className={styles.hospitalPicker}>
@@ -88,6 +83,7 @@ export default function HospitalPicker({ choice, onChoose }: {
         행정안전부 동물병원 인허가 목록에서 우리 병원을 골라 주세요. 업체 정보가 자동으로 채워지고,
         가입 심사 때 운영자가 사업자 정보와 비교해 확인해요. 승인되면 업체 찾기에 &lsquo;펫생 인증&rsquo;으로 표시돼요.
       </p>
+      {!unlisted && <>
       <div className={styles.hospitalSearch}>
         <input ref={input} type="search" value={keyword} maxLength={50} placeholder="병원 이름이나 주소"
           aria-label="병원 이름이나 주소" onChange={(event) => setKeyword(event.target.value)} onKeyDown={searchOnEnter} />
@@ -107,15 +103,20 @@ export default function HospitalPicker({ choice, onChoose }: {
               <button type="button" disabled={place.partner} onClick={() => onChoose(place)}>
                 <strong>{place.name}</strong>
                 <small>{place.roadAddress ?? place.lotAddress ?? '주소 정보 없음'}{place.phone && ` · ${place.phone}`}</small>
-                {place.partner ? <small>이미 펫생에 등록된 병원이에요</small> : <span className={styles.chooseLabel}>선택</span>}
+                {place.partner && <small>이미 펫생에 등록된 병원이에요</small>}
               </button>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" className={styles.notListed} onClick={() => onChoose(notListed)}>
-        목록에 우리 병원이 없어요 (막 개업했거나 인허가 정보가 아직 안 올라온 경우)
-      </button>
+      </>}
+      <label className={styles.notListed}>
+        <input type="checkbox" checked={unlisted} onChange={(event) => onChoose(event.target.checked ? notListed : null)} />
+        <span>
+          목록에 우리 병원이 없어요 (막 개업했거나 인허가 정보가 아직 안 올라온 경우)
+          {unlisted && <small>아래 업체 정보를 직접 입력해 주세요. 승인되면 펫생 인증 표시 없이 가입돼요.</small>}
+        </span>
+      </label>
     </fieldset>
   )
 }
