@@ -9,7 +9,8 @@ import { ApiError } from '../../api/http'
 import { type Province, formatVerifiedOn, getRegions } from '../../api/places'
 import Select from '../../components/Select'
 import OperatorLayout from './OperatorLayout'
-import PlaceInfoForm from './PlaceInfoForm'
+import PlaceInfoForm from '../../components/PlaceInfoForm'
+import PlaceMergePanel from './PlaceMergePanel'
 import styles from './OperatorPage.module.scss'
 import placeStyles from './OperatorPlaces.module.scss'
 
@@ -19,7 +20,8 @@ import placeStyles from './OperatorPlaces.module.scss'
  */
 const allValue = '__all__'
 const firstQuery: OperatorPlaceQuery = {
-  q: '', region1: '', region2: '', initial: '', info: 'all', includeClosed: false, sort: 'name', page: 0,
+  q: '', region1: '', region2: '', initial: '', info: 'all', includeClosed: false, sort: 'name', petsaengOnly: false,
+  page: 0,
 }
 const infoOptions = [
   { value: 'all', label: '운영 정보 전체' },
@@ -170,6 +172,11 @@ export function Component() {
                 onChange={(event) => change({ includeClosed: event.target.checked })} />
               폐업·휴업 업체도 보기
             </label>
+            <label className={placeStyles.closedToggle}>
+              <input type="checkbox" checked={query.petsaengOnly}
+                onChange={(event) => change({ petsaengOnly: event.target.checked })} />
+              펫생 직접 등록 병원만 (공공데이터 목록에 없던 병원)
+            </label>
             <div className={placeStyles.initials} role="group" aria-label="이름 첫 글자">
               {['', ...initials, 'etc'].map((initial) => (
                 <button key={initial || 'all'} type="button" aria-pressed={query.initial === initial}
@@ -185,7 +192,10 @@ export function Component() {
                     <li key={place.id}>
                       <button type="button" aria-current={selected === place.id ? 'true' : undefined}
                         disabled={saving} onClick={() => choose(place.id)}>
-                        <span><strong>{place.name}</strong><small>{place.address ?? place.region ?? '주소 없음'}</small></span>
+                        <span>
+                          <strong>{place.name}{place.petsaeng && <em className={placeStyles.petsaengTag}>펫생 등록</em>}</strong>
+                          <small>{place.address ?? place.region ?? '주소 없음'}</small>
+                        </span>
                         <span className={styles.badge} data-status={!place.operating ? 'canceled'
                           : place.verifiedOn ? 'approved' : undefined}>
                           {!place.operating ? '폐업' : place.verifiedOn ? `${formatVerifiedOn(place.verifiedOn)} 확인` : '미입력'}
@@ -222,12 +232,20 @@ export function Component() {
                   <div>
                     <h2>{detail.name}</h2>
                     <p>{detail.address ?? '주소 없음'}{detail.phone && ` · ${detail.phone}`}</p>
+                    {detail.partnerName && <p>연결된 업체: {detail.partnerName}</p>}
                   </div>
+                  {detail.petsaeng && <span className={placeStyles.petsaengTag}>펫생 등록</span>}
                   {!detail.operating && <span className={styles.badge} data-status="canceled">폐업</span>}
                 </header>
                 {error && <p className={placeStyles.error} role="alert">{error}</p>}
                 <PlaceInfoForm key={`${detail.id}-${detail.info?.verifiedOn ?? 'none'}-${refresh}`} info={detail.info}
                   saving={saving} onSave={(input) => void save(input)} onDelete={() => void remove()} />
+                {detail.petsaeng && <PlaceMergePanel key={detail.id} place={detail} onMerged={(merged) => {
+                  setSelected(merged.id)
+                  setDetail(merged)
+                  setNotice(`${detail.name}을(를) 공공데이터의 ${merged.name}(으)로 합쳤어요.`)
+                  setRefresh((previous) => previous + 1)
+                }} />}
               </>
             ) : (
               <p className={styles.empty} role="status">

@@ -49,199 +49,6 @@
   color: colors.$color-danger;
 }
 
-.form {
-  display: grid;
-  gap: 1.1rem;
-  padding: 1.15rem;
-
-  fieldset {
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  legend {
-    margin-block-end: 0.5rem;
-    font-weight: 700;
-  }
-
-  input[type="time"], input[type="date"], textarea {
-    padding: 0.45rem 0.55rem;
-    border: 1px solid var(--line);
-    border-radius: 0.4rem;
-    color: inherit;
-    font: inherit;
-    font-size: 0.9rem;
-  }
-
-  input[type="checkbox"] {
-    inline-size: 1rem;
-    block-size: 1rem;
-    accent-color: var(--teal);
-  }
-}
-
-.current {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-
-  label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-}
-
-.help {
-  margin: 0 0 0.6rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.copyButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-block-end: 0.6rem;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.35rem 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: 0.35rem;
-    background: colors.$color-white;
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.8rem;
-    cursor: pointer;
-  }
-}
-
-.dayRows {
-  display: grid;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  overflow: hidden;
-}
-
-.dayRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.9rem;
-  min-block-size: 3.1rem;
-  padding: 0.45rem 0.75rem;
-
-  & + & {
-    border-block-start: 1px solid var(--line);
-  }
-
-  &[data-weekend] {
-    background: #f7fafc;
-  }
-
-  &[data-closed] {
-    color: var(--muted);
-  }
-}
-
-.dayToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  inline-size: 3rem;
-  font-weight: 700;
-}
-
-.range {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.breakToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.closedText {
-  font-size: 0.85rem;
-}
-
-.field {
-  display: grid;
-  gap: 0.35rem;
-  font-weight: 700;
-
-  textarea {
-    resize: vertical;
-  }
-
-  input {
-    justify-self: start;
-  }
-
-  small {
-    color: var(--muted);
-    font-weight: 400;
-  }
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.5rem;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-block-size: 2.5rem;
-    padding: 0.45rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.4rem;
-    background: colors.$color-white;
-    color: var(--ink);
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
-  }
-
-  .save {
-    border-color: var(--teal);
-    background: var(--teal);
-    color: colors.$color-white;
-  }
-
-  .danger {
-    border-color: colors.$color-danger-border;
-    color: colors.$color-danger;
-  }
-}
-
-.confirm {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: colors.$color-danger;
-  font-size: 0.9rem;
-}
-
 .listTitle {
   display: flex;
   justify-content: space-between;
@@ -322,4 +129,108 @@
     font: inherit;
     cursor: pointer;
   }
+}
+
+// 목록·상세의 "펫생 등록" 표시: 공공데이터가 아니라 펫생이 직접 등록한 병원
+.petsaengTag {
+  display: inline-block;
+  margin-inline-start: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: colors.$color-unlisted-background;
+  color: colors.$color-unlisted-accent;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+
+// 공공데이터 병원과 합치기
+.merge {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 1.15rem 1.15rem;
+  padding: 1rem;
+  border: 1px solid colors.$color-unlisted-border;
+  border-radius: 0.6rem;
+  background: colors.$color-unlisted-background;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: colors.$color-unlisted-title;
+    font-size: 0.95rem;
+  }
+
+  > p {
+    margin: 0;
+    color: colors.$color-unlisted-text;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .search {
+    margin: 0;
+    background: colors.$color-white;
+  }
+}
+
+.mergeCandidates {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 0.45rem;
+    background: colors.$color-white;
+  }
+
+  li > span:first-child {
+    display: grid;
+    gap: 0.1rem;
+    min-inline-size: 0;
+
+    small {
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  button {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 0.35rem;
+    background: colors.$color-white;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .mergeButton {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: colors.$color-white;
+  }
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
 }

@@ -8,10 +8,12 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,6 +59,7 @@ public class OperatorPlaceController {
      * @param info all, with(운영 정보 있음), without(없음)
      * @param includeClosed 폐업·휴업 업체도 보여 줄지
      * @param sort name(가나다순) 또는 verified(최근 확인순)
+     * @param petsaengOnly 펫생이 직접 등록한 병원(공공데이터 목록에 없던 병원)만
      */
     @GetMapping
     OperatorPlacePage search(@RequestParam(required = false) String q,
@@ -65,6 +68,7 @@ public class OperatorPlaceController {
             @RequestParam(defaultValue = "all") String info,
             @RequestParam(defaultValue = "false") boolean includeClosed,
             @RequestParam(defaultValue = "name") String sort,
+            @RequestParam(defaultValue = "false") boolean petsaengOnly,
             @RequestParam(defaultValue = "0") int page) {
         var keyword = q == null ? "" : q.strip();
         if (keyword.length() > 50 || page < 0 || page > 10_000
@@ -78,6 +82,10 @@ public class OperatorPlaceController {
         if (!includeClosed) where.append(" AND p.operating = TRUE");
         if (info.equals("with")) where.append(" AND d.place_id IS NOT NULL");
         if (info.equals("without")) where.append(" AND d.place_id IS NULL");
+        if (petsaengOnly) {
+            where.append(" AND p.source = ?");
+            args.add(PetsaengPlaces.SOURCE);
+        }
         if (!keyword.isEmpty()) {
             var like = "%" + keyword.replace("\\", "").replace("%", "").replace("_", "") + "%";
             where.append(" AND (LOWER(p.name) LIKE ? OR p.road_address LIKE ? OR p.lot_address LIKE ?)");
@@ -110,22 +118,27 @@ public class OperatorPlaceController {
         pageArgs.addAll(List.of(PAGE_SIZE, page * PAGE_SIZE));
         var places = database.query("""
                 SELECT p.id, p.name, p.road_address, p.lot_address, p.region_1, p.region_2, p.operating,
-                       d.verified_on, d.source
+                       p.source AS origin, d.verified_on, d.source
                 """ + from + order + " LIMIT ? OFFSET ?", (row, n) -> new OperatorPlace(
                 row.getObject("id", UUID.class), row.getString("name"),
                 address(row.getString("road_address"), row.getString("lot_address")),
                 region(row.getString("region_1"), row.getString("region_2")), row.getBoolean("operating"),
-                row.getObject("verified_on", LocalDate.class), row.getString("source")), pageArgs.toArray());
+                row.getObject("verified_on", LocalDate.class), row.getString("source"),
+                PetsaengPlaces.SOURCE.equals(row.getString("origin"))), pageArgs.toArray());
         return new OperatorPlacePage(places, total == null ? 0 : total, page, PAGE_SIZE);
     }
 
     @GetMapping("/{id}")
     OperatorPlaceDetail detail(@PathVariable UUID id) {
         var place = database.query("""
-                SELECT id, name, road_address, lot_address, phone, operating FROM places WHERE id = ?
+                SELECT p.id, p.name, p.road_address, p.lot_address, p.phone, p.operating, p.source,
+                       (SELECT b.name FROM businesses b WHERE b.place_id = p.id AND b.registration_status = 'approved'
+                        ORDER BY b.business_number LIMIT 1) AS partner_name
+                FROM places p WHERE p.id = ?
                 """, (row, n) -> new OperatorPlaceDetail(row.getObject("id", UUID.class), row.getString("name"),
                 address(row.getString("road_address"), row.getString("lot_address")), row.getString("phone"),
-                row.getBoolean("operating"), null), id).stream().findFirst()
+                row.getBoolean("operating"), PetsaengPlaces.SOURCE.equals(row.getString("source")),
+                row.getString("partner_name"), null), id).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return place.withInfo(infos.find(id));
     }
@@ -135,8 +148,19 @@ public class OperatorPlaceController {
             @AuthenticationPrincipal OperatorPrincipal operator) {
         var exists = database.queryForObject("SELECT COUNT(*) FROM places WHERE id = ?", Integer.class, id);
         if (exists == null || exists == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        infos.save(id, input.validated(infos.today()), "operator", operator.id());
+        infos.saveByOperator(id, input.validated(infos.today()), operator.id());
         return detail(id);
+    }
+
+    /** 펫생이 직접 등록한 병원을 공공데이터에 새로 올라온 같은 병원으로 합친다. 업체 연결과 운영 정보가 옮겨 간다. */
+    @PostMapping("/{id}/merge")
+    @Transactional
+    OperatorPlaceDetail merge(@PathVariable UUID id, @RequestBody MergeRequest request) {
+        if (request == null || request.into() == null || request.into().equals(id)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        PetsaengPlaces.merge(database, id, request.into());
+        return detail(request.into());
     }
 
     @DeleteMapping("/{id}/info")
@@ -154,19 +178,28 @@ public class OperatorPlaceController {
         return region2 == null ? region1 : region1 + " " + region2;
     }
 
-    /** @param source 운영 정보가 없으면 null */
+    /**
+     * @param source 운영 정보가 없으면 null
+     * @param petsaeng 공공데이터가 아니라 펫생이 직접 등록한 병원인지
+     */
     record OperatorPlace(UUID id, String name, String address, String region, boolean operating,
-            LocalDate verifiedOn, String source) {}
+            LocalDate verifiedOn, String source, boolean petsaeng) {}
+
+    record MergeRequest(UUID into) {}
 
     /** @param total 조건에 맞는 전체 업체 수 */
     record OperatorPlacePage(List<OperatorPlace> places, int total, int page, int pageSize) {}
 
-    /** @param info 운영 정보가 없으면 null */
+    /**
+     * @param petsaeng 펫생이 직접 등록한 병원인지(공공데이터 병원과 합칠 수 있다)
+     * @param partnerName 이 병원과 연결된 승인 업체. 없으면 null
+     * @param info 운영 정보가 없으면 null
+     */
     record OperatorPlaceDetail(UUID id, String name, String address, String phone, boolean operating,
-            PlaceInfo info) {
+            boolean petsaeng, String partnerName, PlaceInfo info) {
 
         OperatorPlaceDetail withInfo(PlaceInfo value) {
-            return new OperatorPlaceDetail(id, name, address, phone, operating, value);
+            return new OperatorPlaceDetail(id, name, address, phone, operating, petsaeng, partnerName, value);
         }
     }
 }

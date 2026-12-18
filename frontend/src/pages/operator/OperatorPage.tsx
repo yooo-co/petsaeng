@@ -6,6 +6,7 @@ import { applicationStatusLabels, businessCategories } from '../../api/businessA
 import OperatorLayout from './OperatorLayout'
 import styles from './OperatorPage.module.scss'
 import { apiFetch } from '../../api/http'
+import { geocodeAddress } from '../../lib/kakaoMap'
 
 type Application = {
   businessNumber: string
@@ -66,6 +67,7 @@ function PlaceComparison({ detail }: { detail: ApplicationDetail }) {
         <h3>공공데이터 병원</h3>
         <p className={styles.placeNote}>
           신청자가 &lsquo;목록에 우리 병원이 없어요&rsquo;를 골랐어요. 올린 사업자등록증과 가입 정보를 비교해 확인해 주세요.
+          승인하면 이 주소로 업체 찾기에 펫생 등록 병원을 올려요.
         </p>
       </section>
     )
@@ -240,15 +242,21 @@ export default function OperatorPage() {
     setSaving(true)
     setNotice('')
     try {
+      // 목록에 없는 동물병원은 승인하면 펫생이 병원을 직접 올린다. 지도에 나오도록 주소로 좌표를 찾아 같이 보낸다.
+      const unlistedHospital = status === 'approved' && detail?.categories.includes('hospital') && !detail.place
+      const point = unlistedHospital && detail ? await geocodeAddress(detail.address) : null
       const result = await apiFetch(`${endpoint}/${selected}/decision`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, reason }),
+        body: JSON.stringify({ status, reason, latitude: point?.latitude ?? null, longitude: point?.longitude ?? null }),
       })
       if (result.status === 409) {
         setNotice('이미 처리된 신청이에요. 최신 결과를 불러왔어요.')
       } else if (result.ok) {
-        setNotice(status === 'approved' ? '업체 등록을 승인했어요.' : '업체 등록을 반려했어요.')
+        setNotice(status === 'rejected' ? '업체 등록을 반려했어요.'
+          : !unlistedHospital ? '업체 등록을 승인했어요.'
+            : point ? '업체 등록을 승인했어요. 목록에 없던 병원이라 업체 찾기에 펫생 등록 병원으로 올렸어요.'
+              : '업체 등록을 승인했어요. 주소로 지도 위치를 찾지 못해 업체 찾기의 지역·검색에만 나와요.')
       } else {
         throw new Error()
       }

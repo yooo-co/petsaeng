@@ -86,22 +86,32 @@ class PlaceInfoRepository {
         return found;
     }
 
+    /** 운영자가 고쳤다. */
+    void saveByOperator(UUID placeId, PlaceInfoInput input, UUID operatorId) {
+        save(placeId, input, "operator", operatorId, null);
+    }
+
+    /** 업체(승인된 업체의 신청 회원)가 직접 고쳤다. */
+    void saveByBusiness(UUID placeId, PlaceInfoInput input, UUID memberId) {
+        save(placeId, input, "business", null, memberId);
+    }
+
     @Transactional
-    void save(UUID placeId, PlaceInfoInput input, String source, UUID updatedBy) {
+    void save(UUID placeId, PlaceInfoInput input, String source, UUID operatorId, UUID memberId) {
         var now = Timestamp.from(Instant.now(clock));
         var changed = database.update("""
                 UPDATE place_details SET open_24_hours = ?, night_care = ?, emergency = ?, note = ?, source = ?,
-                    verified_on = ?, updated_by = ?, updated_at = ?
+                    verified_on = ?, updated_by = ?, updated_by_member = ?, updated_at = ?
                 WHERE place_id = ?
                 """, input.open24Hours(), input.nightCare(), input.emergency(), input.note(), source,
-                input.verifiedOn(), updatedBy, now, placeId);
+                input.verifiedOn(), operatorId, memberId, now, placeId);
         if (changed == 0) {
             database.update("""
                     INSERT INTO place_details (place_id, open_24_hours, night_care, emergency, note, source,
-                        verified_on, updated_by, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        verified_on, updated_by, updated_by_member, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, placeId, input.open24Hours(), input.nightCare(), input.emergency(), input.note(), source,
-                    input.verifiedOn(), updatedBy, now);
+                    input.verifiedOn(), operatorId, memberId, now);
         }
         database.update("DELETE FROM place_hours WHERE place_id = ?", placeId);
         database.batchUpdate("""

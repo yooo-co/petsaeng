@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Copy, Trash2 } from 'lucide-react'
-import { dayNames, formatVerifiedOn, infoSourceLabels, shortTime, type PlaceInfo } from '../../api/places'
-import type { PlaceInfoInput } from '../../api/operatorPlaces'
-import styles from './OperatorPlaces.module.scss'
+import { dayNames, formatVerifiedOn, infoSourceLabels, shortTime, type PlaceInfo } from '../api/places'
+import type { PlaceInfoInput } from '../api/operatorPlaces'
+import styles from './PlaceInfoForm.module.scss'
 
 type DayRow = {
   open: boolean
@@ -40,12 +40,17 @@ function initialRows(info: PlaceInfo | null): Record<number, DayRow> {
 /**
  * 업체 운영 정보 입력 폼. 요일별로 여는 시간·닫는 시간·휴게시간을 넣는다.
  * 닫는 시간이 여는 시간보다 이르면 자정을 넘겨 다음 날 닫는 것으로 본다.
+ *
+ * 운영자 콘솔(by="operator")과 업체 홈(by="business")이 같이 쓴다. 업체가 직접 넣는 정보는 그 자체가 확인이라
+ * 확인한 날을 묻지 않고 오늘로 보낸다. 색은 감싸는 화면의 --teal·--ink·--muted·--line이 있으면 그것을, 없으면 보라색을 쓴다.
  */
-export default function PlaceInfoForm({ info, saving, onSave, onDelete }: {
+export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'operator' }: {
   info: PlaceInfo | null
   saving: boolean
   onSave: (input: PlaceInfoInput) => void
-  onDelete: () => void
+  /** 없으면 지우기 버튼을 보여 주지 않는다 */
+  onDelete?: () => void
+  by?: 'operator' | 'business'
 }) {
   const [open24Hours, setOpen24Hours] = useState(info?.open24Hours ?? false)
   const [nightCare, setNightCare] = useState(info?.nightCare ?? false)
@@ -72,7 +77,7 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete }: {
     onSave({
       open24Hours, nightCare, emergency,
       note: note.trim() || null,
-      verifiedOn,
+      verifiedOn: by === 'business' ? koreanDate() : verifiedOn,
       hours: open24Hours ? [] : days.filter((day) => rows[day].open).map((day) => {
         const row = rows[day]
         return {
@@ -159,14 +164,16 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete }: {
         <textarea rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)}
           placeholder="예: 공휴일 휴진, 응급은 전화 후 방문" />
       </label>
-      <label className={styles.field}>확인한 날
-        <input type="date" required value={verifiedOn} max={koreanDate()}
-          onChange={(event) => setVerifiedOn(event.target.value)} />
-        <small>병원에 전화하거나 공식 안내를 보고 확인한 날이에요. 업체 찾기 화면에 같이 표시돼요.</small>
-      </label>
+      {by === 'operator' && (
+        <label className={styles.field}>확인한 날
+          <input type="date" required value={verifiedOn} max={koreanDate()}
+            onChange={(event) => setVerifiedOn(event.target.value)} />
+          <small>병원에 전화하거나 공식 안내를 보고 확인한 날이에요. 업체 찾기 화면에 같이 표시돼요.</small>
+        </label>
+      )}
 
       <div className={styles.actions}>
-        {info && (confirmDelete ? (
+        {info && onDelete && (confirmDelete ? (
           <span className={styles.confirm}>
             운영 정보를 지울까요?
             <button type="button" onClick={() => setConfirmDelete(false)} disabled={saving}>아니요</button>

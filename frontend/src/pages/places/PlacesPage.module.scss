@@ -203,12 +203,6 @@
   cursor: pointer;
 }
 
-.distance {
-  margin-inline-start: auto;
-  color: colors.$color-accent !important;
-  font-size: 0.8rem !important;
-  font-weight: 650;
-}
 
 .searchHere {
   position: absolute;
@@ -264,77 +258,6 @@
       font-weight: 650;
     }
   }
-}
-
-.infoLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.3rem;
-  margin-block-start: 0.2rem;
-}
-
-.badge {
-  padding: 0.08rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.72rem !important;
-  font-weight: 650;
-
-  &[data-tone="open"] { background: #e3f4ea; color: #1f6b45 !important; }
-  &[data-tone="closed"] { background: #efebf3; color: colors.$color-text-secondary !important; }
-  &[data-tone="accent"] { background: colors.$color-accent-soft; color: colors.$color-accent !important; }
-  &[data-tone="alert"] { background: #fbe7ec; color: colors.$color-error !important; }
-}
-
-.today {
-  font-size: 0.8rem !important;
-}
-
-.noInfo {
-  color: colors.$color-text-secondary;
-}
-
-.infoDetails, .infoMissing {
-  margin: 0 0.9rem 0.8rem;
-  padding-block-start: 0.6rem;
-  border-block-start: 1px dashed colors.$color-lavender-glow;
-  font-size: 0.83rem;
-}
-
-.infoMissing {
-  color: colors.$color-text-secondary;
-}
-
-.week {
-  display: grid;
-  gap: 0.2rem;
-  margin: 0;
-
-  div {
-    display: grid;
-    grid-template-columns: 1.6rem 1fr;
-    padding: 0.1rem 0.3rem;
-    border-radius: 0.35rem;
-  }
-
-  div[data-today] {
-    background: colors.$color-white;
-    font-weight: 650;
-  }
-
-  dt { color: colors.$color-text-secondary; }
-  dd { margin: 0; }
-}
-
-.infoNote {
-  margin: 0.5rem 0 0;
-  white-space: pre-line;
-}
-
-.verified {
-  margin: 0.5rem 0 0;
-  color: colors.$color-text-secondary;
-  font-size: 0.75rem;
 }
 
 .viewToggle {
@@ -413,76 +336,6 @@
   margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
-
-  // 카드 전체(이름·주소·전화)가 한 덩어리로 선택돼 보이게 li에 색을 칠한다.
-  li {
-    border: 1px solid colors.$color-lavender-line;
-    border-radius: 0.9rem;
-    background: colors.$color-surface;
-    transition: background-color 120ms ease, border-color 120ms ease;
-
-    &:hover {
-      border-color: colors.$color-lavender-glow;
-    }
-
-    &:has(> button[aria-current="true"]) {
-      border-color: colors.$color-accent;
-      background: colors.$color-accent-soft;
-    }
-  }
-
-  li > button {
-    display: grid;
-    gap: 0.2rem;
-    inline-size: 100%;
-    padding: 0.8rem 0.9rem 0.4rem;
-    border: 0;
-    border-radius: 0.9rem;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-
-    strong {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    span, small {
-      color: colors.$color-text-secondary;
-      font-size: 0.85rem;
-      overflow-wrap: anywhere;
-    }
-
-    small {
-      font-size: 0.75rem;
-    }
-  }
-}
-
-.partner {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.1rem 0.45rem;
-  border-radius: 999px;
-  background: colors.$color-accent-soft;
-  color: colors.$color-accent !important;
-  font-size: 0.72rem !important;
-  font-weight: 650;
-}
-
-.phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin: 0 0.9rem 0.7rem;
-  color: colors.$color-accent;
-  font-size: 0.85rem;
-  text-decoration: none;
 }
 
 .mapArea {

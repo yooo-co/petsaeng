@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.place.PetsaengPlaces;
 import com.petlifecycle.security.OperatorPrincipal;
 
 /**
@@ -100,6 +102,7 @@ class BusinessReviewController {
 
     @PostMapping(value = "/{businessNumber}/decision", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     void decide(@PathVariable("businessNumber") String businessNumber, @RequestBody Decision decision,
             @AuthenticationPrincipal OperatorPrincipal operator) {
         var status = decision.status();
@@ -128,13 +131,36 @@ class BusinessReviewController {
                 """, status, "rejected".equals(status) ? reason : null, operator.id(), businessNumber) == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+
+        // 공공데이터 목록에 없는 동물병원(사업자등록증으로 확인)은 펫생이 병원을 직접 올려 업체 찾기에 바로 나오게 한다.
+        if ("approved".equals(status)) {
+            var unlisted = database.query("""
+                    SELECT name, address, contact_phone, categories FROM businesses
+                    WHERE business_number = ? AND place_id IS NULL
+                    """, (row, n) -> new String[] {row.getString("name"), row.getString("address"),
+                    row.getString("contact_phone"), row.getString("categories")}, businessNumber);
+            for (var business : unlisted) {
+                if (!splitCategories(business[3]).contains("hospital")) continue;
+                var placeId = PetsaengPlaces.create(database, businessNumber, business[0], business[1], business[2],
+                        decision.latitude(), decision.longitude());
+                database.update("UPDATE businesses SET place_id = ? WHERE business_number = ?", placeId, businessNumber);
+            }
+        }
     }
 
     private static List<String> splitCategories(String categories) {
         return List.of(categories.split(","));
     }
 
-    record Decision(String status, String reason) {}
+    /**
+     * @param latitude 목록에 없는 병원을 승인할 때 운영자 화면이 주소로 찾은 좌표. 못 찾았으면 null
+     */
+    record Decision(String status, String reason, Double latitude, Double longitude) {
+
+        Decision(String status, String reason) {
+            this(status, reason, null, null);
+        }
+    }
     record ApplicationSummary(String businessNumber, String name, List<String> categories, String status) {}
     /**
      * @param place 동물병원이 가입할 때 고른 공공데이터 병원. 목록에 없다고 했거나 병원이 아니면 null

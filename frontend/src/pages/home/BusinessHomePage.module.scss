@@ -1,9 +1,9 @@
 @use "../../styles/colors";
 
 .page {
-  inline-size: min(100%, 66rem);
+  inline-size: min(100%, 72rem);
   margin-inline: auto;
-  padding: 0 clamp(1rem, 5vw, 3rem);
+  padding: 0 clamp(1rem, 4vw, 2.5rem) 3rem;
 }
 
 .header {
@@ -34,29 +34,160 @@
   }
 }
 
-.welcome {
-  margin-block-start: 1rem;
-  padding: clamp(1.5rem, 6vw, 3.5rem);
-  border-radius: 1.4rem;
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-block: 0.5rem 1.25rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border-radius: 1.2rem;
   background: linear-gradient(130deg, colors.$color-surface, colors.$color-accent-soft);
-  overflow-wrap: anywhere;
-
-  svg {
-    color: colors.$color-accent;
-  }
 
   h1 {
-    margin: 0.65rem 0;
-    font-size: clamp(1.65rem, 5vw, 2.6rem);
-    letter-spacing: -0.04em;
-  }
-
-  p {
-    margin: 0;
-    color: colors.$color-text-secondary;
+    margin: 0.2rem 0 0.3rem;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
   }
 }
 
+.eyebrow {
+  margin: 0;
+  color: colors.$color-accent;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.categories {
+  margin: 0;
+  color: colors.$color-text-secondary;
+}
+
+.switcher {
+  min-inline-size: 12rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.aside {
+  position: sticky;
+  inset-block-start: 1rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 1.1rem;
+  background: colors.$color-surface;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  // 운영 정보 폼은 패널 안쪽 여백을 이미 갖고 있어서 겹치지 않게 뺀다.
+  > form {
+    margin-inline: -1.15rem;
+    margin-block-end: -1.15rem;
+  }
+}
+
+.muted {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.7rem;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-title;
+  font-size: 0.9rem;
+}
+
 .error {
+  margin: 0;
   color: colors.$color-error;
+}
+
+.loading {
+  color: colors.$color-text-secondary;
+}
+
+.preview {
+  display: grid;
+  margin: 0;
+  padding: 0;
+}
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.82rem;
+  line-height: 1.5;
+
+  svg {
+    flex: none;
+    margin-block-start: 0.15rem;
+    color: colors.$color-accent;
+  }
+}
+
+.placesLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.3rem;
+  color: colors.$color-accent;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.facts {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  dt {
+    color: colors.$color-text-secondary;
+    font-size: 0.88rem;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 56rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aside {
+    position: static;
+  }
 }

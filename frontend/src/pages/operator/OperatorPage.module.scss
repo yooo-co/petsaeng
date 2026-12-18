@@ -6,6 +6,7 @@
   --muted: #{colors.$color-operator-muted};
   --line: #{colors.$color-operator-line};
   --teal: #{colors.$color-operator-teal};
+  --weekend: #f7fafc; // 운영 정보 폼의 주말 줄 배경
   display: grid;
   grid-template-columns: 14rem minmax(0, 1fr);
   min-block-size: 100svh;

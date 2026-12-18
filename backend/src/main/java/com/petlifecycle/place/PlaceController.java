@@ -36,13 +36,13 @@ class PlaceController {
     static final int MAX_RADIUS_METERS = 20_000;
     private static final double EARTH_RADIUS_METERS = 6_371_008.8;
 
-    private static final String COLUMNS = """
+    static final String COLUMNS = """
             p.id, p.category, p.name, p.road_address, p.lot_address, p.phone, p.latitude, p.longitude,
             p.region_1, p.region_2,
             EXISTS (SELECT 1 FROM businesses b WHERE b.place_id = p.id AND b.registration_status = 'approved') AS partner
             """;
 
-    private static final RowMapper<Place> PLACE = (row, n) -> new Place(row.getObject("id", UUID.class),
+    static final RowMapper<Place> PLACE = (row, n) -> new Place(row.getObject("id", UUID.class),
             row.getString("category"), row.getString("name"), row.getString("road_address"),
             row.getString("lot_address"), row.getString("phone"), (Double) row.getObject("latitude"),
             (Double) row.getObject("longitude"), row.getString("region_1"), row.getString("region_2"),
