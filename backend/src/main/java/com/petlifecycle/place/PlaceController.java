@@ -37,7 +37,10 @@ class PlaceController {
     private static final double EARTH_RADIUS_METERS = 6_371_008.8;
 
     static final String COLUMNS = """
-            p.id, p.category, p.name, p.road_address, p.lot_address, p.phone, p.latitude, p.longitude,
+            p.id, p.category, p.name, p.road_address, p.lot_address,
+            COALESCE((SELECT b.contact_phone FROM businesses b WHERE b.place_id = p.id
+                      AND b.registration_status = 'approved' ORDER BY b.business_number LIMIT 1), p.phone) AS phone,
+            p.latitude, p.longitude,
             p.region_1, p.region_2,
             EXISTS (SELECT 1 FROM businesses b WHERE b.place_id = p.id AND b.registration_status = 'approved') AS partner
             """;

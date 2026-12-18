@@ -1,0 +1,77 @@
+@use "../styles/colors";
+
+// 로그인 계정 정보(이메일·비밀번호 바꾸기)
+.rows {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.4rem;
+  }
+
+  dt {
+    color: colors.$color-text-secondary;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    small {
+      margin-inline-start: 0.35rem;
+      color: colors.$color-text-secondary;
+      font-size: 0.8rem;
+    }
+  }
+
+  button {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.6rem;
+    background: colors.$color-white;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      border-color: colors.$color-accent;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    div {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    dt {
+      grid-column: 1 / -1;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+.notice {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.75rem;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-title;
+}
+
+.muted {
+  margin: 0;
+  color: colors.$color-text-secondary;
+}
+
+.error {
+  margin: 0;
+  color: colors.$color-error;
+}

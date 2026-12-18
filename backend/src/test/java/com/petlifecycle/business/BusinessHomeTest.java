@@ -6,8 +6,10 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.security.MemberPrincipal;
 import com.petlifecycle.security.TestOperators;
@@ -15,6 +17,7 @@ import com.petlifecycle.security.TestOperators;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** 목록에 없는 병원이 승인되면 펫생이 병원을 직접 올리고, 업체 홈에서 그 병원을 본다. */
@@ -64,6 +67,33 @@ class BusinessHomeTest {
     void onlyApprovedBusinessesShowUp() {
         var member = application("0000000204", "심사 중 동물병원", "서울특별시 강남구 학동로 2", "hospital");
         assertTrue(home.businesses(principal(member)).isEmpty());
+    }
+
+    @Test
+    void businessesChangeTheirPhoneAndAddressAndThePetsaengPlaceFollows() {
+        var member = application("0000000205", "이사 간 동물병원", "서울특별시 마포구 월드컵북로 400 1층", "hospital");
+        review.decide("0000000205", new BusinessReviewController.Decision("approved", null, 37.5794, 126.8894),
+                TestOperators.any(database));
+
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> home.changeContact(
+                "0000000205", new BusinessHomeController.ContactChange("전화", "주소", null, null), principal(member)))
+                .getStatusCode());
+        var changed = home.changeContact("0000000205", new BusinessHomeController.ContactChange("031-111-2222",
+                "경기도 고양시 덕양구 통일로 1 2층", null, null), principal(member));
+        assertEquals("031-111-2222", changed.contactPhone());
+        assertFalse(changed.onMap(), "주소가 바뀌었는데 좌표를 못 찾았으면 지도에서 뺀다");
+        var place = database.queryForMap("SELECT * FROM places WHERE id = ?", changed.placeId());
+        assertEquals("경기도 고양시 덕양구 통일로 1 2층", place.get("road_address"));
+        assertEquals("031-111-2222", place.get("phone"));
+        assertEquals("경기도", place.get("region_1"));
+
+        var located = home.changeContact("0000000205", new BusinessHomeController.ContactChange("031-111-2222",
+                "경기도 고양시 덕양구 통일로 1 2층", 37.63, 126.83), principal(member));
+        assertTrue(located.onMap());
+        var stranger = application("0000000206", "남의 병원", "서울특별시 강남구 학동로 3", "hospital");
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> home.changeContact(
+                "0000000205", new BusinessHomeController.ContactChange("02-000-0000", "주소", null, null),
+                principal(stranger))).getStatusCode());
     }
 
     private static MemberPrincipal principal(UUID member) {

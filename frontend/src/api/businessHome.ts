@@ -48,3 +48,16 @@ export async function saveMyPlaceInfo(businessNumber: string, input: PlaceInfoIn
 export function formatBusinessNumber(value: string) {
   return value.length === 10 ? `${value.slice(0, 3)}-${value.slice(3, 5)}-${value.slice(5)}` : value
 }
+
+export type ContactChange = { contactPhone: string; address: string; latitude: number | null; longitude: number | null }
+
+/** 업체 전화번호·주소 바꾸기. 업체명·대표자·사업자번호는 심사받은 정보라 바꿀 수 없다. */
+export async function changeBusinessContact(businessNumber: string, change: ContactChange): Promise<MyBusiness> {
+  const response = await apiFetch(`/api/me/businesses/${businessNumber}/contact`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  })
+  if (!response.ok) throw await apiError(response, '저장하지 못했어요. 다시 시도해 주세요.')
+  return response.json()
+}

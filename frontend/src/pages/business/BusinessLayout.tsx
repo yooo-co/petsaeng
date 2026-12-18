@@ -78,8 +78,13 @@ export default function BusinessLayout() {
     }
   }
 
+  const onBusinessChanged = useCallback((changed: MyBusiness) => {
+    setBusinesses((previous) => previous?.map((item) =>
+      item.businessNumber === changed.businessNumber ? changed : item) ?? null)
+  }, [])
+
   const context: BusinessContext | null = business
-    ? { business, pendingRequests: category ? pendingRequests : 0, refreshSummary } : null
+    ? { business, pendingRequests: category ? pendingRequests : 0, refreshSummary, onBusinessChanged } : null
 
   return (
     <div className={styles.page}>
@@ -111,13 +116,13 @@ export default function BusinessLayout() {
               {business.placeId && (
                 <li><MenuLink to="/business/place" icon={Stethoscope} label="우리 병원 정보" hint="운영시간·업체 찾기 미리보기" /></li>
               )}
-              <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="사업자 정보" /></li>
+              <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="로그인 계정·사업자 정보" /></li>
             </ul>
           </nav>
         )}
         <main className={styles.main}>
           {error && <p role="alert" className={styles.error}>{error}</p>}
-          {context ? <Outlet key={context.business.businessNumber} context={context} />
+          {context ? <Outlet context={context} />
             : !error && <p role="status" className={styles.muted}>업체 정보를 불러오는 중이에요.</p>}
         </main>
       </div>

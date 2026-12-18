@@ -48,6 +48,29 @@ public final class PetsaengPlaces {
     }
 
     /**
+     * 업체가 연락처·주소를 바꾸면 펫생이 만든 병원도 같이 고친다. 주소가 바뀌었는데 좌표를 못 찾았으면 지도 위치를 비운다
+     * (옛 위치에 계속 보이는 것보다 낫다). 공공데이터 병원은 건드리지 않는다.
+     */
+    public static void updateContact(JdbcTemplate database, UUID placeId, String address, String phone,
+            Double latitude, Double longitude) {
+        var validPoint = latitude != null && longitude != null
+                && latitude > 32.5 && latitude < 39 && longitude > 124 && longitude < 132;
+        var region = Regions.of(address, null);
+        database.update("""
+                UPDATE places SET phone = ?, region_1 = ?, region_2 = ?,
+                    latitude = CASE WHEN road_address = ? THEN latitude ELSE ? END,
+                    longitude = CASE WHEN road_address = ? THEN longitude ELSE ? END,
+                    road_address = ?
+                WHERE id = ? AND source = ?
+                """, phone, region == null ? null : region.region1(), region == null ? null : region.region2(),
+                address, validPoint ? latitude : null, address, validPoint ? longitude : null, address, placeId, SOURCE);
+        if (validPoint) {
+            database.update("UPDATE places SET latitude = ?, longitude = ? WHERE id = ? AND source = ?",
+                    latitude, longitude, placeId, SOURCE);
+        }
+    }
+
+    /**
      * 펫생이 만든 병원(from)을 공공데이터의 같은 병원(into)으로 합친다.
      * 연결된 업체를 옮기고, 운영 정보는 더 최근에 고친 쪽을 남긴 뒤 from을 지운다.
      */

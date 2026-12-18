@@ -8,6 +8,8 @@ export type BusinessContext = {
   pendingRequests: number
   /** 예약을 처리한 뒤 메뉴 배지를 다시 센다 */
   refreshSummary: () => void
+  /** 업체 연락처를 바꾼 뒤 새 정보로 바꿔 끼운다 */
+  onBusinessChanged: (business: MyBusiness) => void
 }
 
 /** 업체 화면(BusinessLayout 안)에서 지금 고른 업체 */

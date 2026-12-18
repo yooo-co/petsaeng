@@ -34,7 +34,7 @@ import com.petlifecycle.common.Sha256;
 @RestController
 class SignupController {
 
-    private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+    static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
 
     private final IdentityVerificationController identityVerification;
     private final JdbcTemplate database;
