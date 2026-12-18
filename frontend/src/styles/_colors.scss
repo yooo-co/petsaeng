@@ -21,6 +21,12 @@ $color-picked-border: #9ccfb2;
 $color-picked-accent: #2f7d57;
 $color-picked-title: #1f4d37;
 $color-picked-text: #4d6b5c;
+// 가입: 목록에 없는 병원으로 신청(모래빛 호박색). 초록 '고른 병원'과 구분되는 '직접 확인 필요' 상태
+$color-unlisted-background: #fbf4e6;
+$color-unlisted-border: #e2c88f;
+$color-unlisted-accent: #94660f;
+$color-unlisted-title: #5b4108;
+$color-unlisted-text: #76643f;
 // 눈여겨봐 달라는 강조(벽돌색). 오류·위험이 아니라 "확인해 주세요"에 쓴다. 오류는 $color-error, 삭제 같은 위험은 $color-danger.
 $color-attention: #b0473b;
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Check, Search } from 'lucide-react'
+import { Check, FileText, Search } from 'lucide-react'
 import { type Place, searchPlaces } from '../../api/places'
 import RequiredMark from './RequiredMark'
 import styles from './LoginPage.module.scss'
@@ -104,7 +104,23 @@ export default function HospitalPicker({ choice, onChoose }: {
     )
   }
 
-  const unlisted = choice === notListed
+  if (choice === notListed) {
+    return (
+      <section className={styles.hospitalPicked} aria-label="목록에 없는 병원">
+        {hidden}
+        <div className={`${styles.hospitalChosen} ${styles.hospitalUnlisted}`}>
+          <FileText size={18} aria-hidden="true" />
+          <span>
+            <strong>목록에 없는 병원으로 신청해요</strong>
+            <small>막 개업했거나 인허가 정보가 아직 안 올라온 경우예요.</small>
+            <small className={styles.prefillNote}>업체 정보를 직접 입력하고, 확인을 위해 사업자등록증을 올려 주세요.</small>
+          </span>
+          <button type="button" onClick={searchAgain}>다시 찾기</button>
+          <BusinessRegistrationUpload />
+        </div>
+      </section>
+    )
+  }
 
   return (
     <fieldset className={styles.hospitalPicker}>
@@ -114,7 +130,6 @@ export default function HospitalPicker({ choice, onChoose }: {
         행정안전부 동물병원 인허가 목록에서 우리 병원을 골라 주세요. 업체 정보가 자동으로 채워지고,
         가입 심사 때 운영자가 사업자 정보와 비교해 확인해요.
       </p>
-      {!unlisted && <>
       <div className={styles.hospitalSearch}>
         <input ref={input} type="search" value={keyword} maxLength={50} placeholder="병원 이름이나 주소"
           aria-label="병원 이름이나 주소" onChange={(event) => setKeyword(event.target.value)} onKeyDown={searchOnEnter} />
@@ -140,15 +155,10 @@ export default function HospitalPicker({ choice, onChoose }: {
           ))}
         </ul>
       )}
-      </>}
       <label className={styles.notListed}>
-        <input type="checkbox" checked={unlisted} onChange={(event) => onChoose(event.target.checked ? notListed : null)} />
-        <span>
-          목록에 우리 병원이 없어요 (막 개업했거나 인허가 정보가 아직 안 올라온 경우)
-          {unlisted && <small>업체 정보를 직접 입력하고, 확인을 위해 사업자등록증을 올려 주세요.</small>}
-        </span>
+        <input type="checkbox" checked={false} onChange={() => onChoose(notListed)} />
+        <span>목록에 우리 병원이 없어요 (막 개업했거나 인허가 정보가 아직 안 올라온 경우)</span>
       </label>
-      {unlisted && <BusinessRegistrationUpload />}
     </fieldset>
   )
 }

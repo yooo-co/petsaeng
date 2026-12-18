@@ -856,10 +856,11 @@
     color: colors.$color-picked-accent;
   }
 
-  span {
+  > span {
     display: grid;
     gap: 0.1rem;
     min-inline-size: 0;
+    word-break: keep-all;
   }
 
   strong {
@@ -879,7 +880,7 @@
     font-weight: 600;
   }
 
-  button {
+  > button {
     padding: 0.4rem 0.75rem;
     border: 1px solid colors.$color-picked-border;
     border-radius: 0.6rem;
@@ -893,6 +894,18 @@
 
     &:hover {
       border-color: colors.$color-picked-accent;
+    }
+  }
+}
+
+// 좁은 화면: 버튼을 글자 아래로 내려 글자 칸을 넓힌다
+@media (max-width: 30rem) {
+  .hospitalChosen {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    > button {
+      grid-column: 2;
+      justify-self: start;
     }
   }
 }
@@ -1026,4 +1039,56 @@
   color: colors.$color-text-secondary;
   font-size: 0.82rem;
   text-align: end;
+}
+
+// 목록에 없는 병원으로 신청: 고른 병원 카드와 같은 모양, 색만 호박색
+.hospitalChosen.hospitalUnlisted {
+  border-color: colors.$color-unlisted-border;
+  background: colors.$color-unlisted-background;
+
+  > svg {
+    align-self: start;
+    margin-block-start: 0.15rem;
+    color: colors.$color-unlisted-accent;
+  }
+
+  strong {
+    color: colors.$color-unlisted-title;
+  }
+
+  small {
+    color: colors.$color-unlisted-text;
+  }
+
+  small.prefillNote {
+    color: colors.$color-attention;
+  }
+
+  > button {
+    border-color: colors.$color-unlisted-border;
+    color: colors.$color-unlisted-accent;
+
+    &:hover {
+      border-color: colors.$color-unlisted-accent;
+    }
+  }
+
+  // 등록증 올리기는 글자 줄에 맞춰 카드 안 아래쪽에 둔다
+  .documentUpload {
+    grid-column: 2 / -1;
+    margin: 0.35rem 0 0;
+
+    label {
+      color: colors.$color-unlisted-title;
+    }
+
+    input {
+      min-inline-size: 0;
+      border-color: colors.$color-unlisted-border;
+    }
+
+    small[role="alert"] {
+      color: colors.$color-error;
+    }
+  }
 }
