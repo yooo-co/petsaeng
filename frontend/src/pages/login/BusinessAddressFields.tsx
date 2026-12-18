@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import RequiredMark from './RequiredMark'
 import styles from './LoginPage.module.scss'
 
 type PostcodeResult = {
@@ -89,7 +90,7 @@ export default function BusinessAddressFields({ initialAddress = '', initialDeta
 
   return (
     <div className={`${styles.field} ${styles.businessFullWidth}`}>
-      <label htmlFor="business-address">사업장 주소</label>
+      <label htmlFor="business-address">사업장 주소 <RequiredMark /></label>
       <div className={styles.businessLookup}>
         <input id="business-address" name="businessAddress" autoComplete="address-line1"
           maxLength={165} required value={address} placeholder="도로명 또는 지번 주소"

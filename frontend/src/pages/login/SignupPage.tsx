@@ -13,6 +13,7 @@ import PasswordField from './PasswordField'
 import { socialProviders } from './socialProviders'
 import styles from './LoginPage.module.scss'
 import { notListed, type HospitalChoice } from './HospitalPicker'
+import RequiredMark, { RequiredNotice } from './RequiredMark'
 import { clearSignupDraft, peekSignupDraft, saveSignupDraft } from './signupDraft'
 
 const signupTitles = {
@@ -310,7 +311,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   const accountFields = (
     <>
       <div className={`${styles.field} ${businessSignup ? styles.businessFullWidth : ''}`}>
-        <label htmlFor="signup-email">이메일</label>
+        <label htmlFor="signup-email">이메일 <RequiredMark /></label>
         <input
           id="signup-email"
           name="email"
@@ -328,12 +329,14 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
             id="signup-password"
             name="password"
             label="비밀번호"
+            markRequired
             autoComplete="new-password"
           />
           <PasswordField
             id="signup-password-confirmation"
             name="passwordConfirmation"
             label="비밀번호 확인"
+            markRequired
             autoComplete="new-password"
             error={passwordMismatch ? '비밀번호가 일치하지 않아요.' : undefined}
           />
@@ -389,6 +392,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           }
         }}
       >
+        <RequiredNotice />
         {businessSignup ? (
           <>
             <fieldset className={styles.businessDetails}>

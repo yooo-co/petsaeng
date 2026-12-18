@@ -4,6 +4,7 @@ import HospitalPicker, { type HospitalChoice, notListed } from './HospitalPicker
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import styles from './LoginPage.module.scss'
+import RequiredMark from './RequiredMark'
 import { apiFetch } from '../../api/http'
 
 const statusMessages: Record<string, string> = {
@@ -106,7 +107,7 @@ export default function BusinessFields({
       <legend>2. 업체 정보</legend>
       <div className={styles.businessSection}>
         <fieldset className={styles.businessCategories}>
-          <legend>업종</legend>
+          <legend>업종 <RequiredMark /></legend>
           <div className={styles.businessCategoryOptions}>
             {businessCategories.map(([value, label]) => (
               <label key={value}>
@@ -126,12 +127,12 @@ export default function BusinessFields({
           onRestoredDiscard()
         }} />}
         <div className={styles.field}>
-          <label htmlFor="business-name">업체명</label>
+          <label htmlFor="business-name">업체명 <RequiredMark /></label>
           <input key={`name-${prefillKey}`} id="business-name" name="businessName" autoComplete="organization"
             maxLength={120} required defaultValue={restored?.businessName ?? chosen?.name ?? ''} />
         </div>
         <div className={styles.field}>
-          <label htmlFor="business-phone">업체 전화번호</label>
+          <label htmlFor="business-phone">업체 전화번호 <RequiredMark /></label>
           <input key={`phone-${prefillKey}`} id="business-phone" name="contactPhone" type="tel" autoComplete="tel"
             maxLength={30} required defaultValue={restored?.contactPhone ?? usablePhone(chosen?.phone ?? null)} />
         </div>
@@ -143,13 +144,13 @@ export default function BusinessFields({
       <fieldset className={styles.businessSection} onChange={clearVerification}>
         <legend>대표자 확인</legend>
         <div className={`${styles.field} ${styles.businessFullWidth}`}>
-          <label htmlFor="business-number">사업자등록번호</label>
+          <label htmlFor="business-number">사업자등록번호 <RequiredMark /></label>
           <input id="business-number" name="businessNumber" type="text" inputMode="numeric"
             readOnly={checking} pattern="[0-9]{3}-?[0-9]{2}-?[0-9]{5}" maxLength={12}
             placeholder="123-45-67890" required defaultValue={restored?.businessNumber} />
         </div>
         <div className={styles.field}>
-          <label htmlFor="business-representative">대표자명</label>
+          <label htmlFor="business-representative">대표자명 <RequiredMark /></label>
           <input id="business-representative" name="representativeName" readOnly={checking} maxLength={30}
             aria-describedby="business-representative-hint" required defaultValue={restored?.representativeName} />
           <span id="business-representative-hint" className={styles.verificationHint}>
@@ -157,7 +158,7 @@ export default function BusinessFields({
           </span>
         </div>
         <div className={styles.field}>
-          <label htmlFor="business-opening-date">개업일</label>
+          <label htmlFor="business-opening-date">개업일 <RequiredMark /></label>
           <input id="business-opening-date" name="openingDate" type="date" readOnly={checking} required
             defaultValue={restored?.openingDate} />
         </div>

@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import RequiredMark from './RequiredMark'
 import styles from './LoginPage.module.scss'
 
 type PasswordFieldProps = {
@@ -10,6 +11,8 @@ type PasswordFieldProps = {
   autoComplete: 'current-password' | 'new-password'
   placeholder?: string
   error?: ReactNode
+  /** 가입 화면처럼 필수 표시(*)를 붙일 때 */
+  markRequired?: boolean
 }
 
 export default function PasswordField({
@@ -19,6 +22,7 @@ export default function PasswordField({
   autoComplete,
   placeholder,
   error,
+  markRequired = false,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false)
   const errorId = `${id}-error`
@@ -26,7 +30,7 @@ export default function PasswordField({
 
   return (
     <div className={styles.field}>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{label}{markRequired && <> <RequiredMark /></>}</label>
       <div className={styles.password}>
         <input
           id={id}
