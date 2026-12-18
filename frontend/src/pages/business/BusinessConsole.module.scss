@@ -57,56 +57,78 @@
   }
 }
 
-.switcher {
-  min-inline-size: 12rem;
+// 왼쪽 메뉴(수첩의 '반려동물' 패널과 같은 모양) + 오른쪽 본문
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.75fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1rem;
 }
 
-// 업체 메뉴: 헤더 아래 알약 모양 탭
-.menu {
+.menuPanel {
+  position: sticky;
+  inset-block-start: 1rem;
+
+  h2 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.menuItems {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuItem {
   display: flex;
-  gap: 0.4rem;
-  margin-block: 0.25rem 1.25rem;
-  padding: 0.3rem;
-  border-radius: 0.95rem;
-  background: colors.$color-accent-soft;
-  overflow-x: auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.7rem;
+  background: colors.$color-surface;
+  color: colors.$color-text-primary;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 
-  a {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.55rem 0.9rem;
-    border-radius: 0.7rem;
+  &:hover {
+    border-color: colors.$color-selected-border;
+  }
+
+  &[aria-current="page"] {
+    border-color: colors.$color-selected-border;
+    background: colors.$color-selected-background;
+  }
+
+  strong {
+    font-size: 0.95rem;
+  }
+
+  small {
+    display: block;
+    margin-block-start: 0.2rem;
     color: colors.$color-text-secondary;
-    font-weight: 650;
-    text-decoration: none;
+    font-size: 0.8rem;
 
-    svg {
-      flex: none;
-    }
-
-    &:hover {
-      color: colors.$color-accent;
-    }
-
-    &[aria-current="page"] {
-      background: colors.$color-white;
-      color: colors.$color-accent;
-      box-shadow: 0 1px 3px color.change(colors.$color-text-primary, $alpha: 0.08);
+    &[data-attention] {
+      color: colors.$color-attention;
+      font-weight: 650;
     }
   }
 }
 
-.navBadge {
-  min-inline-size: 1.3rem;
-  padding: 0.02rem 0.4rem;
-  border-radius: 999px;
-  background: colors.$color-attention;
-  color: colors.$color-white;
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-align: center;
+.menuIcon {
+  display: inline-grid;
+  flex: none;
+  inline-size: 2.7rem;
+  block-size: 2.7rem;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
 }
 
 .main {
@@ -574,7 +596,33 @@
   }
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 45rem) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .menuPanel {
+    position: static;
+  }
+
+  .menuItems {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+
+  // 좁은 화면에서는 한 줄 설명을 숨겨 메뉴를 짧게(확인할 요청 수만 남긴다)
+  .menuItem {
+    word-break: keep-all;
+
+    small:not([data-attention]) {
+      display: none;
+    }
+  }
+
+  .menuIcon {
+    inline-size: 2.3rem;
+    block-size: 2.3rem;
+  }
+
   .stats {
     grid-template-columns: minmax(0, 1fr);
   }

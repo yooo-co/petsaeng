@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarCheck, House, LogOut, ReceiptText, Store, Stethoscope } from 'lucide-react'
+import { CalendarCheck, House, LogOut, ReceiptText, Store, Stethoscope, type LucideIcon } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
 import { getReservationSummary } from '../../api/reservations'
@@ -86,39 +86,61 @@ export default function BusinessLayout() {
       <header className={styles.header}>
         <span className={styles.brand}><Store size={19} aria-hidden="true" /> 펫생 업체</span>
         <div className={styles.headerActions}>
-          {businesses && business && businesses.length > 1 && (
-            <div className={styles.switcher}>
-              <Select label="업체 고르기" value={business.businessNumber} onChange={choose}
-                options={businesses.map((item) => ({ value: item.businessNumber, label: item.name }))} />
-            </div>
-          )}
           <button type="button" onClick={() => void signOut()} disabled={loggingOut}>
             <LogOut size={16} aria-hidden="true" /> {loggingOut ? '로그아웃 중' : '로그아웃'}
           </button>
         </div>
       </header>
-      {business && (
-        <nav className={styles.menu} aria-label="업체 메뉴">
-          <NavLink to="/business" end><House size={17} aria-hidden="true" /> 홈</NavLink>
-          {category && (
-            <NavLink to="/business/reservations">
-              <CalendarCheck size={17} aria-hidden="true" /> 예약 관리
-              {pendingRequests > 0 && (
-                <span className={styles.navBadge} aria-label={`확인할 요청 ${pendingRequests}건`}>{pendingRequests}</span>
+      <div className={styles.dashboard}>
+        {business && (
+          <nav className={`${styles.panel} ${styles.menuPanel}`} aria-label="업체 메뉴">
+            <h2>{business.name}</h2>
+            {businesses && businesses.length > 1 && (
+              <Select label="업체 고르기" value={business.businessNumber} onChange={choose}
+                options={businesses.map((item) => ({ value: item.businessNumber, label: item.name }))} />
+            )}
+            <ul className={styles.menuItems}>
+              <li><MenuLink to="/business" end icon={House} label="홈" hint="오늘 할 일 한눈에" /></li>
+              {category && (
+                <li>
+                  <MenuLink to="/business/reservations" icon={CalendarCheck} label="예약 관리"
+                    hint={pendingRequests > 0 ? `확인할 요청 ${pendingRequests}건` : '요청 확정·예약 추가'}
+                    attention={pendingRequests > 0} />
+                </li>
               )}
-            </NavLink>
-          )}
-          {business.placeId && (
-            <NavLink to="/business/place"><Stethoscope size={17} aria-hidden="true" /> 우리 병원 정보</NavLink>
-          )}
-          <NavLink to="/business/info"><ReceiptText size={17} aria-hidden="true" /> 업체 정보</NavLink>
-        </nav>
-      )}
-      <main className={styles.main}>
-        {error && <p role="alert" className={styles.error}>{error}</p>}
-        {context ? <Outlet key={context.business.businessNumber} context={context} />
-          : !error && <p role="status" className={styles.muted}>업체 정보를 불러오는 중이에요.</p>}
-      </main>
+              {business.placeId && (
+                <li><MenuLink to="/business/place" icon={Stethoscope} label="우리 병원 정보" hint="운영시간·업체 찾기 미리보기" /></li>
+              )}
+              <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="사업자 정보" /></li>
+            </ul>
+          </nav>
+        )}
+        <main className={styles.main}>
+          {error && <p role="alert" className={styles.error}>{error}</p>}
+          {context ? <Outlet key={context.business.businessNumber} context={context} />
+            : !error && <p role="status" className={styles.muted}>업체 정보를 불러오는 중이에요.</p>}
+        </main>
+      </div>
     </div>
+  )
+}
+
+/** 왼쪽 메뉴 한 줄: 수첩의 반려동물 카드와 같은 모양(아이콘 칸 + 이름 + 한 줄 설명) */
+function MenuLink({ to, end, icon: Icon, label, hint, attention }: {
+  to: string
+  end?: boolean
+  icon: LucideIcon
+  label: string
+  hint: string
+  attention?: boolean
+}) {
+  return (
+    <NavLink to={to} end={end} className={styles.menuItem}>
+      <span className={styles.menuIcon}><Icon size={20} aria-hidden="true" /></span>
+      <span>
+        <strong>{label}</strong>
+        <small data-attention={attention || undefined}>{hint}</small>
+      </span>
+    </NavLink>
   )
 }

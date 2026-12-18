@@ -172,8 +172,8 @@
   overflow-wrap: anywhere;
 
   &[aria-pressed="true"] {
-    border-color: #c4aadf;
-    background: #f6effb;
+    border-color: colors.$color-selected-border;
+    background: colors.$color-selected-background;
   }
 }
 
