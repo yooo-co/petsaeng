@@ -215,7 +215,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     }
 
     if (business && !outcome?.verified) {
-      setMessage('대표자 확인에서 휴대폰 본인확인을 마쳐 주세요.')
+      setMessage('대표자 휴대폰 본인확인을 마쳐 주세요.')
       return
     }
 

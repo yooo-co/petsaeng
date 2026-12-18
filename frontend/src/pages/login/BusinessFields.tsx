@@ -142,7 +142,7 @@ export default function BusinessFields({
       </div>
 
       <fieldset className={styles.businessSection} onChange={clearVerification}>
-        <legend>대표자 확인</legend>
+        <legend>사업자 정보</legend>
         <div className={`${styles.field} ${styles.businessFullWidth}`}>
           <label htmlFor="business-number">사업자등록번호 <RequiredMark /></label>
           <input id="business-number" name="businessNumber" type="text" inputMode="numeric"

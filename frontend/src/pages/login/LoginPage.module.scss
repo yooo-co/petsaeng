@@ -974,7 +974,7 @@
   border: 0;
 
   > legend {
-    margin-block-end: 0.75rem;
+    margin-block-end: 1rem;
     padding: 0;
     color: colors.$color-text-primary;
     font-size: 0.95rem;
@@ -991,7 +991,6 @@
     align-items: center;
     gap: 0.6rem;
     inline-size: 100%;
-    padding-block-end: 0.75rem; // 제목 아래 여백 (렌더된 legend는 margin이 먹지 않는다)
 
     &::after {
       flex: 1;
