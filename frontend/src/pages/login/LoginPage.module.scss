@@ -105,7 +105,8 @@
 }
 
 .form {
-  gap: 1.1rem;
+  --form-gap: 1.1rem;
+  gap: var(--form-gap);
 }
 
 .field {
@@ -1020,6 +1021,8 @@
 
 .requiredNotice {
   margin: 0;
+  // grid의 gap은 칸마다 따로 줄 수 없어서, 이 안내 아래만 gap만큼 끌어올려 바로 아래 칸에 붙인다.
+  margin-block-end: calc(-1 * var(--form-gap));
   color: colors.$color-text-secondary;
   font-size: 0.82rem;
   text-align: end;
