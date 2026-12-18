@@ -981,14 +981,23 @@
     font-weight: 700;
   }
 
-  // 업체 쪽과 대표자 확인 사이 구분선. fieldset 위쪽에 그리면 제목(legend)을 가로지르므로 앞 묶음 아래에 그린다.
-  &:has(+ &) {
-    padding-block-end: 1.25rem;
-    border-block-end: 1px dashed colors.$color-input-border;
+  & + & {
+    margin-block-start: 1rem;
   }
 
-  & + & {
-    margin-block-start: 0.5rem;
+  // 제목 오른쪽으로 이어지는 점선 (대표자 확인 ---------)
+  > legend {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    inline-size: 100%;
+    padding-block-end: 0.75rem; // 제목 아래 여백 (렌더된 legend는 margin이 먹지 않는다)
+
+    &::after {
+      flex: 1;
+      border-block-start: 1px dashed colors.$color-input-border;
+      content: "";
+    }
   }
 }
 
