@@ -19,11 +19,6 @@ async function post(path: string, body: object, fallback: string) {
   return response
 }
 
-export async function changeEmail(currentPassword: string, newEmail: string): Promise<Account> {
-  const response = await post('/api/me/account/email', { currentPassword, newEmail }, '이메일을 바꾸지 못했어요.')
-  return response.json()
-}
-
 export async function changePassword(currentPassword: string, newPassword: string) {
   await post('/api/me/account/password', { currentPassword, newPassword }, '비밀번호를 바꾸지 못했어요.')
 }

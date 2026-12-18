@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 가입 이메일과 비밀번호는 지금 비밀번호를 확인한 뒤에만 바꾼다. */
+/** 비밀번호는 지금 비밀번호를 확인한 뒤에만 바꾼다. 가입 이메일은 로그인 아이디라 보여 주기만 한다. */
 @SpringBootTest
 @Transactional
 class MemberAccountTest {
@@ -28,19 +28,14 @@ class MemberAccountTest {
     @Autowired MemberAccountController accounts;
 
     @Test
-    void changesEmailAndPasswordOnlyWithTheCurrentPassword() {
+    void changesThePasswordOnlyWithTheCurrentPassword() {
         var me = member("owner@example.test", "old-password");
-        member("taken@example.test", "whatever-1");
         var principal = MemberPrincipal.of(me);
 
         assertEquals("owner@example.test", accounts.account(principal).email());
-        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> accounts.changeEmail(
-                new MemberAccountController.EmailChange("wrong-password", "new@example.test"), principal)).getStatusCode());
-        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> accounts.changeEmail(
-                new MemberAccountController.EmailChange("old-password", "Taken@example.test"), principal)).getStatusCode());
-        assertEquals("new@example.test", accounts.changeEmail(
-                new MemberAccountController.EmailChange("old-password", " New@Example.test "), principal).email());
-
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> accounts.changePassword(
+                new MemberAccountController.PasswordChange("wrong-password", "new-password-1"), principal))
+                .getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> accounts.changePassword(
                 new MemberAccountController.PasswordChange("old-password", "short"), principal)).getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> accounts.changePassword(

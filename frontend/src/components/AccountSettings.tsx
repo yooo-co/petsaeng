@@ -1,17 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { type Account, changeEmail, changePassword, formatPhone, getAccount } from '../api/account'
+import { type Account, changePassword, formatPhone, getAccount } from '../api/account'
 import Modal from './Modal'
 import formStyles from './ReservationForm.module.scss'
 import styles from './AccountSettings.module.scss'
 
 /**
- * 로그인 계정: 가입 이메일·비밀번호 바꾸기. 둘 다 지금 비밀번호를 다시 확인한다.
- * 이름·휴대폰은 본인확인한 정보라 보여 주기만 한다.
+ * 로그인 계정: 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다).
+ * 가입 이메일은 로그인 아이디라, 이름·휴대폰은 본인확인한 정보라 보여 주기만 한다.
  */
 export default function AccountSettings() {
   const [account, setAccount] = useState<Account | null>(null)
   const [loadError, setLoadError] = useState(false)
-  const [editing, setEditing] = useState<'email' | 'password' | null>(null)
+  const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -32,13 +32,12 @@ export default function AccountSettings() {
       <dl className={styles.rows}>
         <div>
           <dt>가입 이메일</dt>
-          <dd>{account.email}</dd>
-          <button type="button" onClick={() => setEditing('email')}>이메일 바꾸기</button>
+          <dd>{account.email} <small>로그인 아이디</small></dd>
         </div>
         <div>
           <dt>비밀번호</dt>
           <dd>••••••••</dd>
-          <button type="button" onClick={() => setEditing('password')}>비밀번호 바꾸기</button>
+          <button type="button" onClick={() => setEditing(true)}>비밀번호 바꾸기</button>
         </div>
         <div>
           <dt>이름</dt>
@@ -50,63 +49,13 @@ export default function AccountSettings() {
         </div>
       </dl>
 
-      <Modal open={editing === 'email'} title="이메일 바꾸기" dismissible={!busy} onClose={() => setEditing(null)}>
-        <EmailForm current={account.email} onBusy={setBusy} onClose={() => setEditing(null)} onChanged={(changed) => {
-          setAccount(changed)
-          setEditing(null)
-          setNotice('가입 이메일을 바꿨어요. 다음 로그인부터 새 이메일로 로그인해 주세요.')
-        }} />
-      </Modal>
-      <Modal open={editing === 'password'} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(null)}>
-        <PasswordForm onBusy={setBusy} onClose={() => setEditing(null)} onChanged={() => {
-          setEditing(null)
+      <Modal open={editing} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(false)}>
+        <PasswordForm onBusy={setBusy} onClose={() => setEditing(false)} onChanged={() => {
+          setEditing(false)
           setNotice('비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써 주세요.')
         }} />
       </Modal>
     </>
-  )
-}
-
-function EmailForm({ current, onBusy, onClose, onChanged }: {
-  current: string
-  onBusy: (busy: boolean) => void
-  onClose: () => void
-  onChanged: (account: Account) => void
-}) {
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    setSaving(true)
-    onBusy(true)
-    setError('')
-    try {
-      onChanged(await changeEmail(String(form.get('currentPassword') ?? ''), String(form.get('newEmail') ?? '')))
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : '이메일을 바꾸지 못했어요.')
-    } finally {
-      setSaving(false)
-      onBusy(false)
-    }
-  }
-
-  return (
-    <form className={formStyles.form} onSubmit={(event) => void submit(event)}>
-      <p className={formStyles.hint}>지금 이메일: {current}</p>
-      <label className={formStyles.field}>새 이메일
-        <input name="newEmail" type="email" required maxLength={254} autoComplete="email" />
-      </label>
-      <label className={formStyles.field}>지금 비밀번호
-        <input name="currentPassword" type="password" required autoComplete="current-password" />
-      </label>
-      {error && <p className={formStyles.error} role="alert">{error}</p>}
-      <div className={formStyles.actions}>
-        <button type="button" onClick={onClose} disabled={saving}>취소</button>
-        <button type="submit" disabled={saving}>{saving ? '바꾸는 중' : '이메일 바꾸기'}</button>
-      </div>
-    </form>
   )
 }
 
