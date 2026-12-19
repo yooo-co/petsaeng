@@ -239,6 +239,40 @@
   }
 }
 
+// 안내 색: 바로 반영되는 안내는 초록, 바꿀 수 없다는 안내는 벽돌색
+.hintPositive, .hintPositive svg {
+  color: colors.$color-picked-accent;
+}
+
+.hintAttention, .hintAttention svg {
+  color: colors.$color-attention;
+}
+
+// 패널 제목 오른쪽에 버튼 하나(예: 업체 연락처 수정하기)
+.panelTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editButton {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.6rem;
+  background: colors.$color-white;
+  color: colors.$color-accent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    border-color: colors.$color-accent;
+  }
+}
+
 .textLink {
   display: inline-flex;
   align-items: center;

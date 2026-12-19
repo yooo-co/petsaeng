@@ -30,21 +30,22 @@ export function Component() {
         <AccountSettings />
       </section>
       <section className={styles.panel} aria-labelledby="contact-title">
-        <h2 id="contact-title">업체 연락처</h2>
+        <div className={styles.panelTitleRow}>
+          <h2 id="contact-title">업체 연락처</h2>
+          <button type="button" className={styles.editButton} onClick={() => setEditing(true)}>수정하기</button>
+        </div>
         {notice && <p className={styles.notice} role="status">{notice}</p>}
         <dl className={accountStyles.rows}>
           <div>
             <dt>업체 전화번호</dt>
             <dd>{business.contactPhone}</dd>
-            <button type="button" onClick={() => setEditing(true)}>바꾸기</button>
           </div>
           <div>
             <dt>사업장 주소</dt>
             <dd>{business.address}</dd>
-            <button type="button" onClick={() => setEditing(true)}>바꾸기</button>
           </div>
         </dl>
-        <p className={styles.hint}>
+        <p className={`${styles.hint} ${styles.hintPositive}`}>
           <Info size={15} aria-hidden="true" />
           {business.placeId && !business.petsaengPlace
             ? '전화번호는 업체 찾기에도 바로 반영돼요. 업체 찾기의 주소·지도 위치는 공공데이터를 따라서, 이전했다면 운영팀에 알려 주세요.'
@@ -60,7 +61,7 @@ export function Component() {
           <div><dt>대표자</dt><dd>{business.representativeName}</dd></div>
           <div><dt>개업일</dt><dd>{business.openingDate}</dd></div>
         </dl>
-        <p className={styles.hint}>
+        <p className={`${styles.hint} ${styles.hintAttention}`}>
           <Info size={15} aria-hidden="true" />
           가입 심사에서 확인한 정보라 여기서 바꿀 수 없어요. 바뀌었으면 운영팀에 알려 주세요.
         </p>
