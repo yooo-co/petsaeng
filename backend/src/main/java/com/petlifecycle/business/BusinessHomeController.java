@@ -75,7 +75,8 @@ class BusinessHomeController {
 
     /** 내가 신청해 승인받은 업체들. businessNumber를 주면 그 업체만 */
     private List<BusinessHome> find(MemberPrincipal member, String businessNumber) {
-        var onlyOne = businessNumber == null ? "" : " AND b.business_number = ?";
+        // 앞뒤 SQL과 붙지 않게 줄바꿈으로 감싼다("= ?ORDER BY"는 PostgreSQL이 거부한다).
+        var onlyOne = businessNumber == null ? "\n" : "\n  AND b.business_number = ?\n";
         var args = businessNumber == null ? new Object[] {member.id()} : new Object[] {member.id(), businessNumber};
         return database.query("""
                 SELECT b.business_number, b.name, b.categories, b.representative_name, b.opening_date,
