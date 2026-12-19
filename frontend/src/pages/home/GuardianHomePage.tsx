@@ -2,7 +2,9 @@ import { Link, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, Stethoscope, UserRoundPlus } from 'lucide-react'
 import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels, categoryOptions } from '../../api/petNotebook'
-import type { Notebook, NotebookEntry, Pet } from '../../api/petNotebook'
+import type { Notebook, NotebookEntry, Pet, ScheduledReservation } from '../../api/petNotebook'
+import { formatTime } from '../../api/reservations'
+import NotebookEntryRow from './NotebookEntryRow'
 import { logout } from '../../api/businessApplications'
 import NotebookForm from './NotebookForm'
 import Modal from '../../components/Modal'
@@ -48,8 +50,13 @@ export default function GuardianHomePage() {
     ? Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4))
       - (today.slice(5) < birthDate.slice(5) ? 1 : 0)
     : null
-  const upcoming = notebook?.entries.filter((entry) => entry.kind === 'schedule' && entry.date >= today)
-    .sort((left, right) => left.date.localeCompare(right.date)) ?? []
+  // 다가오는 일정: 직접 적은 일정과 병원이 확정한 예약을 날짜순으로 함께 보여 준다.
+  const upcoming: ({ type: 'entry'; at: string; entry: NotebookEntry }
+    | { type: 'reservation'; at: string; reservation: ScheduledReservation })[] = [
+    ...(notebook?.entries.filter((entry) => entry.kind === 'schedule' && entry.date >= today)
+      .map((entry) => ({ type: 'entry' as const, at: entry.date, entry })) ?? []),
+    ...(notebook?.reservations.map((reservation) => ({ type: 'reservation' as const, at: reservation.startsAt, reservation })) ?? []),
+  ].sort((left, right) => left.at.localeCompare(right.at))
   const query = search.trim().toLocaleLowerCase()
   const history = notebook?.entries.filter((entry) => entry.petId === selected
     && (entry.kind === 'record' || entry.date < today)
@@ -80,6 +87,11 @@ export default function GuardianHomePage() {
     return () => controller.abort()
   }, [permissionsVersion, navigate])
 
+  /** 예약을 바꾸거나 취소하면 다가오는 일정(확정 예약)도 다시 불러온다. */
+  function reloadNotebook() {
+    setPermissionsVersion((previous) => previous + 1)
+  }
+
   function selectPet(id: string) {
     setSelected(id)
     setFamilySharingPetId(null)
@@ -105,6 +117,16 @@ export default function GuardianHomePage() {
 
   function addEntry(added: NotebookEntry) {
     setNotebook((previous) => previous && { ...previous, entries: [added, ...previous.entries] })
+  }
+
+  function replaceEntry(saved: NotebookEntry) {
+    setNotebook((previous) => previous && {
+      ...previous, entries: previous.entries.map((item) => item.id === saved.id ? saved : item),
+    })
+  }
+
+  function removeEntry(id: string) {
+    setNotebook((previous) => previous && { ...previous, entries: previous.entries.filter((item) => item.id !== id) })
   }
 
   function saveCareNote(id: string, note: string) {
@@ -156,7 +178,7 @@ export default function GuardianHomePage() {
           </button>
         </section>
       )}
-      {notebook && notebook.pets.length === 0 && <MyReservations />}
+      {notebook && notebook.pets.length === 0 && <MyReservations onChanged={reloadNotebook} />}
       {!!notebook?.pets.length && (
         <div className={styles.dashboard}>
           <section className={`${styles.panel} ${styles.petsPanel}`} aria-labelledby="notebook-pets">
@@ -215,7 +237,7 @@ export default function GuardianHomePage() {
                   onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
               </section>
             )}
-            <MyReservations />
+            <MyReservations onChanged={reloadNotebook} />
             {pet && <PetCareNote key={pet.id} pet={pet} onSaved={saveCareNote} />}
             <section className={styles.panel} aria-labelledby="notebook-upcoming">
               <div className={styles.sectionHeading}>
@@ -229,13 +251,21 @@ export default function GuardianHomePage() {
               )}
               {upcoming.length ? (
                 <ul className={styles.entries}>
-                  {upcoming.map((entry) => <li key={entry.id}>
-                    <time dateTime={entry.date}>{formatDate(entry.date)}</time>
-                    <div><strong>{entry.title}</strong><small>{notebook.pets.find(({ id }) => id === entry.petId)?.name}
-                      {' · '}{categoryLabels[entry.category]}</small>
-                      {entry.notes && <p>{entry.notes}</p>}
-                    </div>
-                  </li>)}
+                  {upcoming.map((item) => item.type === 'entry' ? (
+                    <NotebookEntryRow key={item.entry.id} entry={item.entry} showPet
+                      pet={notebook.pets.find(({ id }) => id === item.entry.petId)}
+                      onSaved={replaceEntry} onDeleted={removeEntry} />
+                  ) : (
+                    <li key={item.reservation.id} className={styles.scheduleReservation}>
+                      <time dateTime={item.reservation.startsAt}>{formatDate(item.reservation.startsAt.slice(0, 10))}</time>
+                      <div>
+                        <strong>{item.reservation.businessName}<span className={styles.reservationTag}>예약 확정</span></strong>
+                        <small>{[formatTime(item.reservation.startsAt), item.reservation.petName,
+                          item.reservation.serviceName].filter(Boolean).join(' · ')}</small>
+                        <Link to="/reservations">예약 변경·취소</Link>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               ) : <p className={styles.muted}>다가오는 일정이 없어요.</p>}
             </section>
@@ -262,12 +292,10 @@ export default function GuardianHomePage() {
                 </div>
                 {history.length ? (
                   <ul className={styles.entries}>
-                    {history.map((entry) => <li key={entry.id}>
-                      <time dateTime={entry.date}>{formatDate(entry.date)}</time>
-                      <div><strong>{entry.title}</strong><small>{categoryLabels[entry.category]}</small>
-                        {entry.notes && <p>{entry.notes}</p>}
-                      </div>
-                    </li>)}
+                    {history.map((entry) => (
+                      <NotebookEntryRow key={entry.id} entry={entry} pet={pet}
+                        onSaved={replaceEntry} onDeleted={removeEntry} />
+                    ))}
                   </ul>
                 ) : <p className={styles.muted} role="status">{query || category ? '검색 결과가 없어요.' : '아직 저장된 과거 이력이 없어요.'}</p>}
               </section>

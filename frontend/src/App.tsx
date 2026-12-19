@@ -15,6 +15,7 @@ const router = createBrowserRouter([
   { path: '/reset-password', element: <AccountPage action="reset-password" /> },
   { path: '/home', element: <GuardianHomePage /> },
   { path: '/family-invite', element: <FamilyInvitePage /> },
+  { path: '/reservations', lazy: () => import('./pages/home/MyReservationsPage') },
   {
     path: '/business',
     element: <BusinessLayout />,

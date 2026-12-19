@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { MessageSquareText, Phone } from 'lucide-react'
-import { type Reservation, formatPeriod, sourceLabels, statusLabels } from '../../api/reservations'
+import { type Reservation, formatDateTime, formatPeriod, sourceLabels, statusLabels } from '../../api/reservations'
 import styles from './BusinessConsole.module.scss'
 
 /**
@@ -21,7 +21,17 @@ export default function ReservationItem({ reservation, compact = false, actions 
           {reservation.status === 'canceled' && reservation.canceledBy === 'guardian' && ' (보호자)'}
         </span>}
         <span className={styles.source} data-source={reservation.source}>{sourceLabels[reservation.source]}</span>
+        {reservation.status === 'requested' && reservation.changedBy === 'guardian' && (
+          <span className={styles.changeTag}>변경 요청</span>
+        )}
       </div>
+      {!compact && reservation.previousStartsAt
+        && (reservation.status === 'requested' || reservation.status === 'confirmed') && (
+        <p className={styles.previousTime}>
+          {reservation.changedBy === 'guardian' ? '보호자가 바꾸기 전' : '바꾸기 전'}{' '}
+          <s>{formatDateTime(reservation.previousStartsAt)}</s>
+        </p>
+      )}
       <p className={styles.who}>
         <strong>{reservation.customerName}</strong>
         {reservation.petName && <span>{reservation.petName}</span>}

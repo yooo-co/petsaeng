@@ -107,6 +107,53 @@ class GuardianReservationController {
         return reservations.find(id);
     }
 
+    /**
+     * 예약 시각(과 요청 내용)을 바꾼다. 업체가 다시 확인해야 해서 확정된 예약도 '확인 중'으로 돌아간다.
+     *
+     * @param serviceName 바꾸지 않으면 null
+     * @param note 업체에 남기는 말. 바꾸지 않으면 null
+     */
+    record Reschedule(LocalDateTime startsAt, LocalDateTime endsAt, String serviceName, String note) {}
+
+    @PostMapping("/api/me/reservations/{id}/reschedule")
+    @Transactional
+    Reservation reschedule(@PathVariable("id") UUID id, @RequestBody Reschedule input,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var current = database.query("""
+                SELECT business_number, category, status, starts_at FROM reservations
+                WHERE id = ? AND guardian_id = ? FOR UPDATE
+                """, (row, n) -> new Object[] {row.getString("business_number"), row.getString("category"),
+                        row.getString("status"), row.getObject("starts_at", LocalDateTime.class)}, id, member.id())
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var now = ReservationRepository.now();
+        var status = (String) current[2];
+        if (!("requested".equals(status) || "confirmed".equals(status)) || !((LocalDateTime) current[3]).isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 지났거나 처리된 예약이라 바꿀 수 없어요.");
+        }
+        ReservationKind.of(List.of((String) current[1])).checkTimes(input.startsAt(), input.endsAt());
+        if (!input.startsAt().isAfter(now)) throw ReservationKind.invalid("지난 시각으로는 바꿀 수 없어요.");
+        if (input.startsAt().isAfter(now.plusDays(MAX_DAYS_AHEAD))) {
+            throw ReservationKind.invalid("예약은 " + MAX_DAYS_AHEAD + "일 안으로만 요청할 수 있어요.");
+        }
+        var duplicate = database.queryForObject("""
+                SELECT COUNT(*) FROM reservations
+                WHERE business_number = ? AND guardian_id = ? AND starts_at = ? AND id <> ?
+                  AND status IN ('requested', 'confirmed')
+                """, Integer.class, current[0], member.id(), input.startsAt(), id);
+        if (duplicate != null && duplicate > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 시각에 이미 요청한 예약이 있어요.");
+        }
+        database.update("""
+                UPDATE reservations SET status = 'requested', changed_by = 'guardian',
+                    previous_starts_at = starts_at, previous_ends_at = ends_at, starts_at = ?, ends_at = ?,
+                    service_name = COALESCE(?, service_name), request_note = COALESCE(?, request_note), updated_at = ?
+                WHERE id = ?
+                """, input.startsAt(), input.endsAt(), clean(input.serviceName(), 50), clean(input.note(), 500),
+                Timestamp.from(Instant.now()), id);
+        return reservations.find(id);
+    }
+
     /** 반려동물을 고르면 그 이름을, 아니면 직접 쓴 이름을 쓴다. 남의 반려동물은 고를 수 없다(404). */
     private String petName(ReservationRequest request, MemberPrincipal member) {
         if (request.petId() == null) {

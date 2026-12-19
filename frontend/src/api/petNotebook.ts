@@ -56,7 +56,21 @@ export type NotebookEntry = {
   date: string
 }
 
-export type Notebook = { pets: Pet[]; entries: NotebookEntry[] }
+/** 다가오는 일정에 함께 보여 주는 확정 예약. 시각은 한국 시간 "2026-12-20T10:30:00" */
+export type ScheduledReservation = {
+  id: string
+  /** 반려동물을 골라 예약했으면 그 id, 이름만 적었으면 null */
+  petId: string | null
+  petName: string | null
+  businessName: string
+  placeId: string | null
+  category: string
+  serviceName: string | null
+  startsAt: string
+  endsAt: string | null
+}
+
+export type Notebook = { pets: Pet[]; entries: NotebookEntry[]; reservations: ScheduledReservation[] }
 
 export function petPhotoUrl(pet: Pet) {
   return pet.photoVersion ? `${notebookEndpoint}/pets/${pet.id}/photo?v=${pet.photoVersion}` : null
@@ -68,6 +82,19 @@ export function postNotebook(path: string, data: object) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
+}
+
+/** 기록·일정을 고친다(종류와 반려동물은 그대로). */
+export function updateEntry(id: string, data: object) {
+  return apiFetch(`${notebookEndpoint}/entries/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+export function deleteEntry(id: string) {
+  return apiFetch(`${notebookEndpoint}/entries/${id}`, { method: 'DELETE' })
 }
 
 export function localDate() {

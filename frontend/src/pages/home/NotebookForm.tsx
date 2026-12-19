@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { localDate, neuterOption, parseNeutered, postNotebook, sexLabels, categoryOptions, neuterOptions } from '../../api/petNotebook'
+import { localDate, neuterOption, parseNeutered, postNotebook, sexLabels, categoryOptions, neuterOptions, updateEntry } from '../../api/petNotebook'
 import type { NotebookEntry, Pet, RegistryAnimal } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
 import Select from '../../components/Select'
@@ -16,9 +16,11 @@ type Props = {
   variant?: 'inline' | 'dialog'
   /** 저장 중인지 알린다. 모달은 저장 중에 Esc와 바깥 클릭으로 닫히지 않게 한다. */
   onBusyChange?: (busy: boolean) => void
+  /** 고칠 기록·일정. 있으면 그 값으로 채우고 저장하면 고친다. */
+  entry?: NotebookEntry
 }
 
-export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant = 'inline', onBusyChange }: Props) {
+export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant = 'inline', onBusyChange, entry }: Props) {
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -31,8 +33,11 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
   useEffect(() => () => onBusyChange?.(false), [onBusyChange])
   const isPet = mode === 'pet'
   const isSchedule = mode === 'schedule'
-  const title = isPet ? '반려동물 추가하기' : isSchedule ? '일정 추가' : '기록 추가'
+  const title = isPet ? '반려동물 추가하기' : `${isSchedule ? '일정' : '기록'} ${entry ? '수정' : '추가'}`
   const today = localDate()
+  // 지난 일정의 메모만 고칠 때는 원래 날짜를 그대로 둘 수 있다.
+  const minDate = isSchedule ? (entry && entry.date < today ? entry.date : today) : undefined
+  const maxDate = isSchedule ? undefined : (entry && entry.date > today ? entry.date : today)
 
   async function verifyNumber() {
     if (checking) return
@@ -83,7 +88,8 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
       const response = await (isPet
         ? postNotebook('/pets', { ...data, species: 'dog', birthDate: data.birthDate || null,
           registrationNumber: number, neutered: parseNeutered(data.neutered ?? null) })
-        : postNotebook(`/pets/${pet?.id}/entries`, { ...data, kind: mode }))
+        : entry ? updateEntry(entry.id, data)
+          : postNotebook(`/pets/${pet?.id}/entries`, { ...data, kind: mode }))
       if (response.status === 401) {
         navigate('/', { replace: true })
         return
@@ -149,13 +155,14 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
         </>
       ) : (
         <>
-          <label>제목<input name="title" required maxLength={100} autoFocus /></label>
+          <label>제목<input name="title" required maxLength={100} autoFocus defaultValue={entry?.title} /></label>
           <div className={styles.formGrid}>
-            <label>분류<Select name="category" options={categoryOptions} defaultValue={categoryOptions[0].value} /></label>
-            <label>날짜<input name="date" type="date" required defaultValue={today}
-              min={isSchedule ? today : undefined} max={isSchedule ? undefined : today} /></label>
+            <label>분류<Select name="category" options={categoryOptions}
+              defaultValue={entry?.category ?? categoryOptions[0].value} /></label>
+            <label>날짜<input name="date" type="date" required defaultValue={entry?.date ?? today}
+              min={minDate} max={maxDate} /></label>
           </div>
-          <label>메모 (선택)<textarea name="notes" rows={3} maxLength={1000} /></label>
+          <label>메모 (선택)<textarea name="notes" rows={3} maxLength={1000} defaultValue={entry?.notes} /></label>
         </>
       )}
       <div className={styles.buttons}>

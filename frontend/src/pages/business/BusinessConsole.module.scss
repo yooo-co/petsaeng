@@ -527,6 +527,22 @@
   }
 }
 
+.changeTag {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px colors.$color-attention;
+  color: colors.$color-attention;
+}
+
+/* 시각을 바꾸기 전 시각(줄 그어 보여 준다) */
+.previousTime {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.82rem;
+}
+
 .source {
   box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
   color: colors.$color-text-secondary;

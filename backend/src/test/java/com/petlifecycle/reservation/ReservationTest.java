@@ -140,6 +140,46 @@ class ReservationTest {
     }
 
     @Test
+    void guardianChangesGoBackToTheBusinessAndBusinessChangesAreConfirmed() {
+        var owner = member("owner6@example.test", "김원장");
+        var placeId = place();
+        business("0000000506", owner, placeId, "hospital");
+        var guardianId = member("guardian6@example.test", "이보호");
+        var made = guardian.request(placeId, new GuardianReservationController.ReservationRequest(null, "콩이",
+                tomorrowAt(10), null, null, null), principal(guardianId));
+        business.confirm("0000000506", made.id(), null, principal(owner));
+        assertNull(reservations("0000000506", owner).changedBy(), "같은 시각으로 확정하면 바꾼 것이 아니다");
+
+        var moved = guardian.reschedule(made.id(), new GuardianReservationController.Reschedule(tomorrowAt(15), null,
+                null, "오후로 바꿀게요"), principal(guardianId));
+        assertEquals("requested", moved.status(), "보호자가 바꾸면 업체가 다시 확인한다");
+        assertEquals("guardian", moved.changedBy());
+        assertEquals(tomorrowAt(10), moved.previousStartsAt());
+        assertEquals("오후로 바꿀게요", moved.requestNote());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> guardian.reschedule(
+                made.id(), new GuardianReservationController.Reschedule(tomorrowAt(16), null, null, null),
+                principal(owner))).getStatusCode(), "남의 예약");
+
+        var byBusiness = business.reschedule("0000000506", made.id(),
+                new BusinessReservationController.Decision(tomorrowAt(17), null, "5시에 와 주세요"), principal(owner));
+        assertEquals("confirmed", byBusiness.status(), "업체가 바꾸면 바로 확정");
+        assertEquals("business", byBusiness.changedBy());
+        assertEquals(tomorrowAt(15), byBusiness.previousStartsAt());
+
+        guardian.cancel(made.id(), principal(guardianId));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> guardian.reschedule(
+                made.id(), new GuardianReservationController.Reschedule(tomorrowAt(16), null, null, null),
+                principal(guardianId))).getStatusCode(), "취소한 예약은 바꿀 수 없다");
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> business.reschedule(
+                "0000000506", made.id(), new BusinessReservationController.Decision(tomorrowAt(16), null, null),
+                principal(owner))).getStatusCode());
+    }
+
+    private Reservation reservations(String businessNumber, UUID owner) {
+        return business.list(businessNumber, "upcoming", null, principal(owner)).getFirst();
+    }
+
+    @Test
     void hotelsNeedACheckOutDay() {
         var owner = member("owner5@example.test", "김호텔");
         business("0000000505", owner, null, "hotel");

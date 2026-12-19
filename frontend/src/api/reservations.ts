@@ -23,6 +23,11 @@ export type Reservation = {
   requestNote: string | null
   businessNote: string | null
   canceledBy: 'guardian' | 'business' | null
+  /** 마지막으로 시각을 바꾼 쪽. 바꾼 적 없으면 null */
+  changedBy: 'guardian' | 'business' | null
+  /** 마지막으로 바꾸기 전 시각 */
+  previousStartsAt: string | null
+  previousEndsAt: string | null
   createdAt: string
 }
 
@@ -90,6 +95,12 @@ export function formatDateTime(value: string) {
   return `${month}월 ${day}일 (${weekday}) ${half} ${shown}:${String(minute).padStart(2, '0')}`
 }
 
+/** "오전 10:30" */
+export function formatTime(value: string) {
+  const formatted = formatDateTime(value)
+  return formatted.slice(formatted.indexOf(')') + 2)
+}
+
 /** 시작~끝. 끝이 같은 날이면 시각만 붙인다. */
 export function formatPeriod(reservation: Pick<Reservation, 'startsAt' | 'endsAt'>) {
   if (!reservation.endsAt) return formatDateTime(reservation.startsAt)
@@ -153,6 +164,29 @@ export function cancelMyReservation(id: string) {
   return send<Reservation>(`/api/me/reservations/${id}/cancel`, 'POST', {}, '취소하지 못했어요.')
 }
 
+/** 시각을 바꾼다. 업체가 다시 확인해야 해서 '확인 중'으로 돌아간다. */
+export function rescheduleMyReservation(id: string, change: {
+  startsAt: string
+  endsAt: string | null
+  serviceName: string | null
+  note: string | null
+}) {
+  return send<Reservation>(`/api/me/reservations/${id}/reschedule`, 'POST', change, '예약을 바꾸지 못했어요.')
+}
+
+/** 지금 바꾸거나 취소할 수 있는 예약(확인 중·확정이면서 아직 오지 않은 것) */
+export function isActive(reservation: Reservation, now = koreanNow()) {
+  return (reservation.status === 'requested' || reservation.status === 'confirmed') && reservation.startsAt > now
+}
+
+/** 시각 칸 값으로 바꾼다(변경 폼의 처음 값). */
+export function timesOf(reservation: Pick<Reservation, 'startsAt' | 'endsAt'>): ReservationTimes {
+  return {
+    startDate: reservation.startsAt.slice(0, 10), startTime: reservation.startsAt.slice(11, 16),
+    endDate: reservation.endsAt?.slice(0, 10) ?? '', endTime: reservation.endsAt?.slice(11, 16) ?? '',
+  }
+}
+
 // 업체
 
 export type ReservationView = 'requested' | 'upcoming' | 'past'
@@ -188,7 +222,8 @@ export function addReservation(businessNumber: string, input: ManualReservation)
 
 export type ReservationDecision = { startsAt?: string | null; endsAt?: string | null; note?: string | null }
 
-export function decideReservation(businessNumber: string, id: string, action: 'confirm' | 'decline' | 'cancel',
+export function decideReservation(businessNumber: string, id: string,
+  action: 'confirm' | 'decline' | 'cancel' | 'reschedule',
   decision: ReservationDecision = {}) {
   return send<Reservation>(`${businessPath(businessNumber)}/${id}/${action}`, 'POST', decision, '처리하지 못했어요.')
 }

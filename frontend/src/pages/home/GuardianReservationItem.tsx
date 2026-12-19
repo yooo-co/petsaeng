@@ -1,0 +1,151 @@
+import { useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { MessageSquareText } from 'lucide-react'
+import {
+  type Reservation, type ReservationTimes, cancelMyReservation, formatDateTime, formatPeriod,
+  isActive, koreanDate, koreanNow, reservationKinds, rescheduleMyReservation, statusLabels, timesOf, toDateTimes,
+} from '../../api/reservations'
+import Modal from '../../components/Modal'
+import ReservationTimeFields from '../../components/ReservationTimeFields'
+import formStyles from '../../components/ReservationForm.module.scss'
+import styles from './PetNotebook.module.scss'
+
+/**
+ * 보호자가 보는 예약 한 건. 상태와 병원이 남긴 말, 시각이 바뀐 경우 바뀌기 전 시각을 보여 주고
+ * 아직 오지 않은 예약은 바꾸거나 취소할 수 있다.
+ */
+export default function GuardianReservationItem({ reservation, onChanged }: {
+  reservation: Reservation
+  onChanged: (changed: Reservation) => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const [canceling, setCanceling] = useState(false)
+  const [rescheduling, setRescheduling] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const now = koreanNow()
+  const active = isActive(reservation, now)
+  const moved = reservation.previousStartsAt && active
+
+  async function cancel() {
+    setCanceling(true)
+    setError('')
+    try {
+      onChanged(await cancelMyReservation(reservation.id))
+      setConfirming(false)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '취소하지 못했어요.')
+    } finally {
+      setCanceling(false)
+    }
+  }
+
+  return (
+    <li data-status={reservation.status} data-past={reservation.startsAt < now || undefined}>
+      <div className={styles.reservationTop}>
+        <strong>{reservation.businessName}</strong>
+        <span className={styles.reservationStatus} data-status={reservation.status}>
+          {statusLabels[reservation.status]}
+          {reservation.status === 'canceled' && reservation.canceledBy === 'business' && ' (병원)'}
+        </span>
+      </div>
+      <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>
+      {moved && (
+        <p className={styles.reservationMoved} data-by={reservation.changedBy}>
+          {reservation.changedBy === 'business' ? '병원이 시간을 바꿨어요' : '시간 변경을 요청했어요'}
+          {' · 원래 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
+        </p>
+      )}
+      <small>{[reservation.petName, reservation.serviceName].filter(Boolean).join(' · ')}</small>
+      {reservation.businessNote && (
+        <p className={styles.reservationNote}>
+          <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}
+        </p>
+      )}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {active && (confirming ? (
+        <span className={styles.reservationConfirm}>
+          예약을 취소할까요?
+          <button type="button" onClick={() => setConfirming(false)} disabled={canceling}>아니요</button>
+          <button type="button" className={styles.dangerButton} onClick={() => void cancel()}
+            disabled={canceling}>{canceling ? '취소 중' : '취소하기'}</button>
+        </span>
+      ) : (
+        <span className={styles.reservationActions}>
+          <button type="button" className={styles.textButton} onClick={() => setRescheduling(true)}>예약 변경</button>
+          <button type="button" className={`${styles.textButton} ${styles.textDanger}`}
+            onClick={() => setConfirming(true)}>예약 취소</button>
+        </span>
+      ))}
+      {/* 수첩 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
+      {createPortal(<Modal open={rescheduling} title="예약 변경" dismissible={!busy} onClose={() => setRescheduling(false)}>
+        {rescheduling && (
+          <RescheduleForm reservation={reservation} onBusy={setBusy} onClose={() => setRescheduling(false)}
+            onDone={(changed) => {
+              setRescheduling(false)
+              onChanged(changed)
+            }} />
+        )}
+      </Modal>, document.body)}
+    </li>
+  )
+}
+
+/** 시각(과 서비스·남길 말)을 바꾼다. 병원이 다시 확인해야 해서 확정됐던 예약도 '확인 중'이 된다. */
+function RescheduleForm({ reservation, onBusy, onClose, onDone }: {
+  reservation: Reservation
+  onBusy: (busy: boolean) => void
+  onClose: () => void
+  onDone: (changed: Reservation) => void
+}) {
+  const kind = reservationKinds[reservation.category] ?? reservationKinds.hospital
+  const [times, setTimes] = useState<ReservationTimes>(timesOf(reservation))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const text = (name: string) => String(form.get(name) ?? '').trim() || null
+    setSaving(true)
+    onBusy(true)
+    setError('')
+    try {
+      onDone(await rescheduleMyReservation(reservation.id, {
+        ...toDateTimes(times), serviceName: text('serviceName'), note: text('note'),
+      }))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '예약을 바꾸지 못했어요.')
+    } finally {
+      setSaving(false)
+      onBusy(false)
+    }
+  }
+
+  return (
+    <form className={formStyles.form} onSubmit={(event) => void submit(event)}>
+      <p className={formStyles.hint}>
+        <strong>{reservation.businessName}</strong> · 지금 {formatPeriod(reservation)}
+      </p>
+      <ReservationTimeFields category={reservation.category} times={times} onChange={setTimes} minDate={koreanDate()} />
+      {kind.service && (
+        <label className={formStyles.field}><span>원하는 서비스 <small>(선택)</small></span>
+          <input name="serviceName" maxLength={50} defaultValue={reservation.serviceName ?? ''}
+            placeholder={kind.servicePlaceholder} />
+        </label>
+      )}
+      <label className={formStyles.field}><span>병원에 남길 말 <small>(선택)</small></span>
+        <textarea name="note" maxLength={500} defaultValue={reservation.requestNote ?? ''}
+          placeholder="예: 오후로 바꾸고 싶어요" />
+      </label>
+      <p className={formStyles.hint}>
+        바꾸면 병원이 다시 확인해요. 확정될 때까지 &lsquo;확인 중&rsquo;으로 보여요.
+      </p>
+      {error && <p className={formStyles.error} role="alert">{error}</p>}
+      <div className={formStyles.actions}>
+        <button type="button" onClick={onClose} disabled={saving}>닫기</button>
+        <button type="submit" disabled={saving}>{saving ? '보내는 중' : '변경 요청'}</button>
+      </div>
+    </form>
+  )
+}

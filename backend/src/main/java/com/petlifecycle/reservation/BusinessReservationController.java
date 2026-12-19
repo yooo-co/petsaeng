@@ -135,10 +135,31 @@ class BusinessReservationController {
         LocalDateTime[] reschedule = null;
         if (decision != null && decision.startsAt() != null) {
             kind.checkTimes(decision.startsAt(), decision.endsAt());
-            reschedule = new LocalDateTime[] {decision.startsAt(), decision.endsAt()};
+            var current = reservations.find(id);
+            if (!decision.startsAt().equals(current.startsAt())
+                    || !java.util.Objects.equals(decision.endsAt(), current.endsAt())) {
+                reschedule = new LocalDateTime[] {decision.startsAt(), decision.endsAt()};
+            }
         }
         reservations.transition(id, businessNumber, List.of("requested"), "confirmed",
                 note(decision, false), null, reschedule);
+        return reservations.find(id);
+    }
+
+    /**
+     * 확인 중이거나 확정된 예약의 시각을 업체가 바꾼다(보호자와 통화해 정한 경우 등). 업체가 정한 것이라 바로 확정된다.
+     */
+    @PostMapping("/{id}/reschedule")
+    Reservation reschedule(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
+            @RequestBody Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
+        var kind = owned(businessNumber, member);
+        if (decision == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        kind.checkTimes(decision.startsAt(), decision.endsAt());
+        if (!decision.startsAt().isAfter(ReservationRepository.now())) {
+            throw ReservationKind.invalid("지난 시각으로는 바꿀 수 없어요.");
+        }
+        reservations.transition(id, businessNumber, List.of("requested", "confirmed"), "confirmed",
+                note(decision, false), null, new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
         return reservations.find(id);
     }
 

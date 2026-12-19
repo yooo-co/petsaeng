@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
   addReservation, decideReservation, koreanDate, koreanNow, listReservations, manualSources, reservationKinds, sourceLabels,
-  toDateTimes,
+  timesOf, toDateTimes,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
@@ -141,8 +141,12 @@ export function Component() {
                           onClick={() => setDialog({ kind: 'decline', reservation: item })}>거절</button>
                       </>
                     ) : item.status === 'confirmed' && item.startsAt > nowText ? (
-                      <button type="button" className={styles.dangerSmall} disabled={!!busy}
-                        onClick={() => setDialog({ kind: 'cancel', reservation: item })}>예약 취소</button>
+                      <>
+                        <button type="button" disabled={!!busy}
+                          onClick={() => setDialog({ kind: 'reschedule', reservation: item })}>시간 변경</button>
+                        <button type="button" className={styles.dangerSmall} disabled={!!busy}
+                          onClick={() => setDialog({ kind: 'cancel', reservation: item })}>예약 취소</button>
+                      </>
                     ) : undefined
                   } />
                 ))}
@@ -160,7 +164,9 @@ export function Component() {
           }} />
       </Modal>
       <Modal open={!!dialog && dialog.kind !== 'add'} dismissible={!busy} onClose={() => setDialog(null)}
-        title={dialog?.kind === 'reschedule' ? '다른 시각으로 확정' : dialog?.kind === 'decline' ? '예약 거절' : '예약 취소'}>
+        title={dialog?.kind === 'reschedule'
+          ? (dialog.reservation.status === 'confirmed' ? '예약 시간 변경' : '다른 시각으로 확정')
+          : dialog?.kind === 'decline' ? '예약 거절' : '예약 취소'}>
         {dialog && dialog.kind !== 'add' && (
           <DecisionForm kind={dialog.kind} category={category} reservation={dialog.reservation}
             businessNumber={business.businessNumber} onBusy={(value) => setBusy(value ? dialog.reservation.id : '')}
@@ -263,10 +269,8 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
   onClose: () => void
   onDone: (message: string) => void
 }) {
-  const [times, setTimes] = useState<ReservationTimes>({
-    startDate: reservation.startsAt.slice(0, 10), startTime: reservation.startsAt.slice(11, 16),
-    endDate: reservation.endsAt?.slice(0, 10) ?? '', endTime: reservation.endsAt?.slice(11, 16) ?? '',
-  })
+  const [times, setTimes] = useState<ReservationTimes>(timesOf(reservation))
+  const confirmed = reservation.status === 'confirmed'
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -278,8 +282,8 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
     setError('')
     try {
       if (kind === 'reschedule') {
-        await decideReservation(businessNumber, reservation.id, 'confirm', { ...toDateTimes(times), note: note || null })
-        onDone(`${reservation.customerName}님 예약을 바꾼 시각으로 확정했어요.`)
+        await decideReservation(businessNumber, reservation.id, 'reschedule', { ...toDateTimes(times), note: note || null })
+        onDone(`${reservation.customerName}님 예약을 바꾼 시각으로 ${confirmed ? '변경' : '확정'}했어요.`)
       } else {
         await decideReservation(businessNumber, reservation.id, kind === 'decline' ? 'decline' : 'cancel',
           { note: note || null })
@@ -300,8 +304,11 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
       </p>
       {kind === 'reschedule' && (
         <>
-          <p className={formStyles.hint}>보호자와 통화해 정한 시각으로 바꿔 확정해요.</p>
-          <ReservationTimeFields category={category} times={times} onChange={setTimes} />
+          <p className={formStyles.hint}>
+            {confirmed ? '보호자와 통화해 정한 시각으로 바꿔요. 바뀐 시각은 보호자 화면에 바로 보여요.'
+              : '보호자와 통화해 정한 시각으로 바꿔 확정해요.'}
+          </p>
+          <ReservationTimeFields category={category} times={times} onChange={setTimes} minDate={koreanDate()} />
         </>
       )}
       <label className={formStyles.field}>
@@ -318,7 +325,8 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
       <div className={formStyles.actions}>
         <button type="button" onClick={onClose} disabled={saving}>닫기</button>
         <button type="submit" disabled={saving}>
-          {saving ? '처리 중' : kind === 'reschedule' ? '이 시각으로 확정' : kind === 'decline' ? '거절하기' : '예약 취소'}
+          {saving ? '처리 중' : kind === 'reschedule' ? (confirmed ? '이 시각으로 변경' : '이 시각으로 확정')
+            : kind === 'decline' ? '거절하기' : '예약 취소'}
         </button>
       </div>
     </form>

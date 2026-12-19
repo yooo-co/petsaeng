@@ -584,11 +584,42 @@
   padding: 0;
   border: 0;
   background: none;
-  color: colors.$color-danger;
+  color: colors.$color-accent;
   font: inherit;
   font-size: 0.85rem;
   text-decoration: underline;
   cursor: pointer;
+
+  &.textDanger { color: colors.$color-danger; }
+}
+
+.reservationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+/* 시각이 바뀐 예약: 병원이 바꿨으면 눈에 띄게(벽돌색), 내가 요청했으면 차분하게 */
+.reservationMoved {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+
+  &[data-by="business"] {
+    color: colors.$color-attention;
+    font-weight: 650;
+  }
+
+  s { font-weight: 450; }
+}
+
+.moreLink {
+  display: block;
+  inline-size: fit-content;
+  margin: 0.8rem 0 0 auto;
+  color: colors.$color-accent;
+  font-size: 0.88rem;
+  font-weight: 650;
 }
 
 .reservationConfirm {
@@ -611,4 +642,105 @@
     border-color: colors.$color-danger-border;
     color: colors.$color-danger;
   }
+}
+
+// 전체 예약 페이지
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-end: 1rem;
+
+  button[aria-selected="true"] {
+    border-color: colors.$color-selected-border;
+    background: colors.$color-selected-background;
+    color: colors.$color-text-primary;
+  }
+
+  span {
+    margin-inline-start: 0.15rem;
+    color: colors.$color-text-secondary;
+    font-weight: 500;
+  }
+}
+
+.narrow {
+  inline-size: min(100%, 48rem);
+}
+
+// 기록·일정 수정·삭제
+.page .entryActions {
+  display: flex;
+  gap: 0.8rem;
+  margin-block-start: 0.35rem;
+
+  button {
+    min-block-size: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: colors.$color-text-secondary;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: underline;
+
+    &:hover { color: colors.$color-accent; }
+    &.textDanger:hover { color: colors.$color-danger; }
+  }
+}
+
+.page .entryConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.4rem;
+  font-size: 0.85rem;
+
+  button {
+    min-block-size: 0;
+    padding: 0.3rem 0.7rem;
+    border-color: colors.$color-input-border;
+    background: colors.$color-white;
+    color: colors.$color-text-primary;
+    font-size: 0.82rem;
+  }
+
+  .dangerButton {
+    border-color: colors.$color-danger-border;
+    color: colors.$color-danger;
+  }
+}
+
+.entries li.entryEditing {
+  grid-template-columns: minmax(0, 1fr);
+
+  .editor { margin: 0; }
+}
+
+// 다가오는 일정 속 확정 예약
+.scheduleReservation strong {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reservationTag {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-accent;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.page .scheduleReservation a {
+  display: inline-block;
+  margin-block-start: 0.35rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &:hover { color: colors.$color-accent; }
 }

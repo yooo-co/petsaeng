@@ -170,8 +170,18 @@ class PetNotebookControllerTest {
         var familyId = sharing.listFamily(first.id(), family.member()).getFirst().id();
         var record = new PetNotebookController.EntryInput("record", "medical", "검진", "", LocalDate.now());
         var schedule = new PetNotebookController.EntryInput("schedule", "medical", "다음 검진", "", LocalDate.now());
+        var ownersEntry = notebook.addEntry(first.id(), record, owner.member());
         notebook.addEntry(first.id(), record, family.member());
-        notebook.addEntry(first.id(), schedule, family.member());
+        var familysEntry = notebook.addEntry(first.id(), schedule, family.member());
+        // 관리 권한이 있으면 누가 적었든 고칠 수 있다.
+        var fixed = notebook.updateEntry(ownersEntry.id(), new PetNotebookController.EntryInput(null, "vaccine",
+                " 접종 ", "메모", LocalDate.now()), family.member());
+        assertEquals("접종", fixed.title());
+        assertEquals("record", fixed.kind(), "종류는 바뀌지 않는다");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> notebook.updateEntry(familysEntry.id(), new PetNotebookController.EntryInput(null, "medical",
+                        "다음 검진", "", LocalDate.now().minusDays(1)), owner.member())).getStatusCode(),
+                "일정을 지난 날로 옮길 수 없다");
         var edited = profile.update(first.id(), new PetProfileController.ProfileInput(true, false), null, family.member());
         assertEquals(true, edited.neutered());
         assertFalse(edited.owned());
@@ -189,6 +199,45 @@ class PetNotebookControllerTest {
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> sharing.createInvite(first.id(), edit, family.member())).getStatusCode());
         assertEquals(note, notebook.updateCareNote(first.id(), note, owner.member()));
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> notebook.deleteEntry(familysEntry.id(), family.member())).getStatusCode(), "읽기 권한");
+        notebook.deleteEntry(familysEntry.id(), owner.member());
+        assertFalse(notebook.list(owner.member()).entries().stream().anyMatch(e -> e.id().equals(familysEntry.id())));
+    }
+
+    @Test
+    void upcomingScheduleShowsOnlyConfirmedReservationsOfMyPets() {
+        var owner = member("reserve-owner@example.test", 'r');
+        var stranger = member("reserve-stranger@example.test", 's');
+        var petId = UUID.randomUUID();
+        database.update("INSERT INTO pets (id, owner_id, name, species) VALUES (?, ?, '콩이', 'dog')",
+                petId, owner.member().id());
+        database.update("""
+                INSERT INTO businesses (business_number, applicant_id, name, representative_name, opening_date,
+                    contact_phone, address, categories, registration_status)
+                VALUES ('0000000601', ?, '콩이 병원', '대표', ?, '02-000-0000', '주소', 'hospital', 'approved')
+                """, stranger.member().id(), LocalDate.of(2020, 1, 1));
+        var tomorrow = LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).plusDays(1);
+        var confirmed = reservation(owner, petId, "confirmed", tomorrow.atTime(10, 0));
+        reservation(owner, petId, "requested", tomorrow.atTime(11, 0));
+        reservation(owner, petId, "canceled", tomorrow.atTime(12, 0));
+        reservation(owner, petId, "confirmed", tomorrow.minusDays(3).atTime(9, 0));
+
+        var shown = notebook.list(owner.member()).reservations();
+        assertEquals(List.of(confirmed), shown.stream().map(PetNotebookController.ScheduledReservation::id).toList());
+        assertEquals("콩이 병원", shown.getFirst().businessName());
+        assertEquals(List.of(), notebook.list(stranger.member()).reservations(), "남의 예약");
+    }
+
+    private UUID reservation(Actor guardian, UUID petId, String status, java.time.LocalDateTime startsAt) {
+        var id = UUID.randomUUID();
+        database.update("""
+                INSERT INTO reservations (id, business_number, category, source, status, starts_at, guardian_id, pet_id,
+                    customer_name, pet_name, created_at, updated_at)
+                VALUES (?, '0000000601', 'hospital', 'petsaeng', ?, ?, ?, ?, '보호자', '콩이', CURRENT_TIMESTAMP,
+                    CURRENT_TIMESTAMP)
+                """, id, status, startsAt, guardian.member().id(), petId);
+        return id;
     }
 
     /** 로그인한 회원과 그 회원의 세션. */

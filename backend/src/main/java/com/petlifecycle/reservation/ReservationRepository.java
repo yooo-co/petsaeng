@@ -24,7 +24,8 @@ class ReservationRepository {
     static final String SELECT = """
             SELECT r.id, r.business_number, b.name AS business_name, b.place_id, r.category, r.source, r.status,
                    r.starts_at, r.ends_at, r.service_name, r.customer_name, r.customer_phone, r.pet_id, r.pet_name,
-                   r.request_note, r.business_note, r.canceled_by, r.created_at
+                   r.request_note, r.business_note, r.canceled_by, r.changed_by,
+                   r.previous_starts_at, r.previous_ends_at, r.created_at
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
             """;
 
@@ -34,7 +35,9 @@ class ReservationRepository {
             row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class),
             row.getString("service_name"), row.getString("customer_name"), row.getString("customer_phone"),
             row.getObject("pet_id", UUID.class), row.getString("pet_name"), row.getString("request_note"),
-            row.getString("business_note"), row.getString("canceled_by"),
+            row.getString("business_note"), row.getString("canceled_by"), row.getString("changed_by"),
+            row.getObject("previous_starts_at", LocalDateTime.class),
+            row.getObject("previous_ends_at", LocalDateTime.class),
             row.getObject("created_at", OffsetDateTime.class));
 
     private final JdbcTemplate database;
@@ -88,7 +91,9 @@ class ReservationRepository {
         args.add(canceledBy);
         args.add(Timestamp.from(Instant.now()));
         if (reschedule != null) {
-            set.append(", starts_at = ?, ends_at = ?");
+            // 바꾸기 전 시각을 남긴다(SET의 오른쪽은 바꾸기 전 값을 읽는다).
+            set.append(", previous_starts_at = starts_at, previous_ends_at = ends_at, changed_by = 'business'"
+                    + ", starts_at = ?, ends_at = ?");
             args.add(reschedule[0]);
             args.add(reschedule[1]);
         }
