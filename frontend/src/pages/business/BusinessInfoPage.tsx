@@ -34,7 +34,6 @@ export function Component() {
           <h2 id="contact-title">업체 연락처</h2>
           <button type="button" className={styles.editButton} onClick={() => setEditing(true)}>수정하기</button>
         </div>
-        {notice && <p className={styles.notice} role="status">{notice}</p>}
         <dl className={accountStyles.rows}>
           <div>
             <dt>업체 전화번호</dt>
@@ -51,6 +50,11 @@ export function Component() {
             ? '전화번호는 업체 찾기에도 바로 반영돼요. 업체 찾기의 주소·지도 위치는 공공데이터를 따라서, 이전했다면 운영팀에 알려 주세요.'
             : '바꾸면 업체 찾기에도 바로 반영돼요.'}
         </p>
+        {notice && (
+          <p className={`${styles.hint} ${styles.hintAttention}`} role="status">
+            <Info size={15} aria-hidden="true" /> {notice}
+          </p>
+        )}
       </section>
       <section className={styles.panel} aria-labelledby="business-facts-title">
         <h2 id="business-facts-title">사업자 정보</h2>
@@ -103,9 +107,9 @@ function ContactForm({ business, onBusy, onClose, onSaved }: {
         contactPhone: String(form.get('contactPhone') ?? '').trim(), address,
         latitude: point?.latitude ?? null, longitude: point?.longitude ?? null,
       })
+      // 저장이 잘 되면 따로 알리지 않는다(바뀐 값이 바로 보인다). 지도 위치를 못 찾았을 때만 알린다.
       onSaved(changed, moved && !point
-        ? '바꿨어요. 새 주소로 지도 위치를 찾지 못해 업체 찾기의 지역·이름 검색에만 나와요.'
-        : '업체 연락처를 바꿨어요.')
+        ? '새 주소로 지도 위치를 찾지 못해 업체 찾기의 지역·이름 검색에만 나와요.' : '')
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '저장하지 못했어요.')
     } finally {
