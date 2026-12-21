@@ -31,10 +31,12 @@ class GuardianReservationController {
 
     private final JdbcTemplate database;
     private final ReservationRepository reservations;
+    private final ReservationEvents events;
 
-    GuardianReservationController(JdbcTemplate database, ReservationRepository reservations) {
+    GuardianReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events) {
         this.database = database;
         this.reservations = reservations;
+        this.events = events;
     }
 
     /**
@@ -73,10 +75,12 @@ class GuardianReservationController {
         if (duplicate != null && duplicate > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 시각에 이미 요청한 예약이 있어요.");
         }
-        return reservations.insert(new ReservationRepository.NewReservation(business[0], kind.category(), "petsaeng",
+        var made = reservations.insert(new ReservationRepository.NewReservation(business[0], kind.category(), "petsaeng",
                 "requested", request.startsAt(), request.endsAt(), kind.service(request.serviceName()), member.id(),
                 request.petId(), (String) customer.get("full_name"), (String) customer.get("phone_number"), petName,
                 clean(request.note(), 500)));
+        events.publish(business[0], "requested");
+        return made;
     }
 
     /** 다가오는 예약을 먼저, 지난 예약은 최근 것부터 */
@@ -104,7 +108,9 @@ class GuardianReservationController {
             if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 지났거나 처리된 예약이라 취소할 수 없어요.");
         }
-        return reservations.find(id);
+        var changed = reservations.find(id);
+        events.publish(changed.businessNumber(), "canceled");
+        return changed;
     }
 
     /**
@@ -153,7 +159,9 @@ class GuardianReservationController {
                 WHERE id = ?
                 """, input.startsAt(), input.endsAt(), service, clean(input.note(), 500),
                 Timestamp.from(Instant.now()), id);
-        return reservations.find(id);
+        var changed = reservations.find(id);
+        events.publish(changed.businessNumber(), "rescheduled");
+        return changed;
     }
 
     /** 반려동물을 고르면 그 이름을, 아니면 직접 쓴 이름을 쓴다. 남의 반려동물은 고를 수 없다(404). */

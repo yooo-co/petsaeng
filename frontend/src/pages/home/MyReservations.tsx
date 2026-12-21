@@ -24,7 +24,8 @@ export default function MyReservations({ pet, onChanged }: {
   }
   const now = koreanNow()
   const mine = pet ? items?.filter((item) => item.petId === pet.id) : items
-  const upcoming = mine?.filter((item) => item.startsAt >= now) ?? []
+  // 수첩에는 다가오는 예약만: 취소한 것은 빼고(전체 예약의 거절·취소에서 본다), 거절은 알 수 있게 남긴다.
+  const upcoming = mine?.filter((item) => item.startsAt >= now && item.status !== 'canceled') ?? []
 
   return (
     <section className={styles.panel} aria-labelledby="my-reservations">

@@ -1,12 +1,13 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarCheck, House, LogOut, ReceiptText, Store, Stethoscope, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarCheck, House, LogOut, ReceiptText, Store, Stethoscope, type LucideIcon } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
 import { getReservationSummary } from '../../api/reservations'
 import { businessHome } from '../../api/session'
 import Select from '../../components/Select'
 import { type BusinessContext, reservationCategory } from './businessContext'
+import useReservationEvents, { useNotificationPermission } from './useReservationEvents'
 import styles from './BusinessConsole.module.scss'
 
 const currentKey = 'petsaeng.business.current'
@@ -62,12 +63,17 @@ export default function BusinessLayout() {
     return () => controller.abort()
   }, [business, category, summaryVersion])
 
-  // 보호자가 새로 요청하거나 취소한 것을 놓치지 않게 1분마다, 그리고 창으로 돌아올 때 다시 센다.
+  // 보호자가 요청·변경·취소하면 서버가 바로 알려 준다(SSE). 그때 요약과 예약 목록을 다시 불러온다.
+  const onReservationEvent = useCallback(() => setSummaryVersion((previous) => previous + 1), [])
+  useReservationEvents(category ? business?.businessNumber ?? null : null, business?.name ?? '펫생', onReservationEvent)
+  const notifications = useNotificationPermission()
+
+  // 연결이 잠깐 끊겨 놓친 소식에 대비해 5분마다, 그리고 창으로 돌아올 때도 다시 센다.
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === 'visible') setSummaryVersion((previous) => previous + 1)
     }
-    const timer = window.setInterval(refresh, 60_000)
+    const timer = window.setInterval(refresh, 5 * 60_000)
     document.addEventListener('visibilitychange', refresh)
     return () => {
       window.clearInterval(timer)
@@ -141,6 +147,11 @@ export default function BusinessLayout() {
               )}
               <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="로그인 계정·사업자 정보" /></li>
             </ul>
+            {category && notifications.permission === 'default' && (
+              <button type="button" className={styles.notifyButton} onClick={() => void notifications.ask()}>
+                <Bell size={16} aria-hidden="true" /> 새 예약 알림 켜기
+              </button>
+            )}
           </nav>
         )}
         <main className={styles.main}>

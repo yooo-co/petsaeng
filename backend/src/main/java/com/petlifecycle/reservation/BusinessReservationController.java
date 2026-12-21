@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.petlifecycle.security.MemberPrincipal;
 
@@ -31,10 +33,12 @@ class BusinessReservationController {
 
     private final JdbcTemplate database;
     private final ReservationRepository reservations;
+    private final ReservationEvents events;
 
-    BusinessReservationController(JdbcTemplate database, ReservationRepository reservations) {
+    BusinessReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events) {
         this.database = database;
         this.reservations = reservations;
+        this.events = events;
     }
 
     /**
@@ -82,6 +86,17 @@ class BusinessReservationController {
      */
     record Summary(int requested, List<Reservation> today, int upcoming, int recentGuardianCancels) {}
 
+    /**
+     * 예약 소식 연결(SSE). 보호자가 요청·변경·취소하면 'reservation' 이벤트가 온다.
+     * 같은 업체 화면을 여러 개 열었을 때 한쪽에서 처리한 것도 다른 화면에 알린다.
+     */
+    @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    SseEmitter events(@PathVariable("businessNumber") String businessNumber,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        return events.subscribe(businessNumber);
+    }
+
     @GetMapping("/summary")
     Summary summary(@PathVariable("businessNumber") String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
@@ -125,12 +140,14 @@ class BusinessReservationController {
         }
         var name = GuardianReservationController.clean(input.customerName(), 50);
         if (name == null) throw ReservationKind.invalid("보호자 이름을 넣어 주세요.");
-        return reservations.insert(new ReservationRepository.NewReservation(businessNumber, kind.category(),
+        var made = reservations.insert(new ReservationRepository.NewReservation(businessNumber, kind.category(),
                 input.source(), "confirmed", input.startsAt(), input.endsAt(),
                 kind.service(input.serviceName()), null, null, name,
                 GuardianReservationController.clean(input.customerPhone(), 30),
                 GuardianReservationController.clean(input.petName(), 60),
                 GuardianReservationController.clean(input.note(), 500)));
+        events.publish(businessNumber, "updated");
+        return made;
     }
 
     /**
@@ -154,6 +171,7 @@ class BusinessReservationController {
         }
         reservations.transition(id, businessNumber, List.of("requested"), "confirmed",
                 note(decision, false), null, reschedule);
+        events.publish(businessNumber, "updated");
         return reservations.find(id);
     }
 
@@ -171,6 +189,7 @@ class BusinessReservationController {
         }
         reservations.transition(id, businessNumber, List.of("requested", "confirmed"), "confirmed",
                 note(decision, false), null, new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
+        events.publish(businessNumber, "updated");
         return reservations.find(id);
     }
 
@@ -179,6 +198,7 @@ class BusinessReservationController {
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         reservations.transition(id, businessNumber, List.of("requested"), "declined", note(decision, true), null, null);
+        events.publish(businessNumber, "updated");
         return reservations.find(id);
     }
 
@@ -189,6 +209,7 @@ class BusinessReservationController {
         owned(businessNumber, member);
         reservations.transition(id, businessNumber, List.of("confirmed"), "canceled", note(decision, false),
                 "business", null);
+        events.publish(businessNumber, "updated");
         return reservations.find(id);
     }
 

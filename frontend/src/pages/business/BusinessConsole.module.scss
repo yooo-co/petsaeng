@@ -712,3 +712,22 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+// 브라우저 알림 허락 받기(아직 묻지 않았을 때만)
+.page .notifyButton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  inline-size: 100%;
+  margin-block-start: 0.8rem;
+  padding: 0.6rem;
+  border: 1px dashed colors.$color-selected-border;
+  border-radius: 0.8rem;
+  background: none;
+  color: colors.$color-accent;
+  font-size: 0.88rem;
+  font-weight: 650;
+
+  &:hover { background: colors.$color-selected-background; }
+}

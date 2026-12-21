@@ -1,5 +1,6 @@
 package com.petlifecycle.security;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
@@ -44,6 +45,8 @@ class SecurityConfig {
             OperatorDetailsService operators) throws Exception {
         http
                 .authorizeHttpRequests(requests -> requests
+                        // SSE(예약 알림)처럼 비동기로 이어지는 응답과 오류 화면은 처음 요청에서 이미 권한을 확인했다.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/health", "/api/csrf", "/api/login", "/api/signup",
                                 "/api/identity-verifications/**", "/api/businesses/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**").permitAll()
