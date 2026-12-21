@@ -558,7 +558,7 @@
   font-size: 0.75rem;
   font-weight: 700;
 
-  &[data-status="requested"] { background: colors.$color-waiting-background; color: colors.$color-waiting-text; }
+  &[data-status="requested"] { background: colors.$color-unlisted-background; color: colors.$color-unlisted-accent; }
   &[data-status="confirmed"] { background: colors.$color-picked-background; color: colors.$color-picked-accent; }
   &[data-status="declined"], &[data-status="canceled"], &[data-expired] {
     background: colors.$color-status-neutral-background;
@@ -656,10 +656,10 @@
   font-size: 0.84rem;
   font-weight: 600;
 
-  // 내가 요청해 병원이 확인 중: '확인 중' 배지와 같은 차분한 파랑
+  // 내가 요청해 병원이 확인 중: '확인 중' 배지와 같은 노란빛
   &[data-by="guardian"] {
-    background: colors.$color-waiting-background;
-    color: colors.$color-waiting-text;
+    background: colors.$color-unlisted-background;
+    color: colors.$color-unlisted-accent;
   }
 
   // 병원이 바꿔 확정: 놓치지 않게 벽돌색
