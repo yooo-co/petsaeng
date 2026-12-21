@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { type Account, changePassword, formatPhone, getAccount } from '../api/account'
 import Modal from './Modal'
 import formStyles from './ReservationForm.module.scss'
@@ -49,12 +50,13 @@ export default function AccountSettings() {
         </div>
       </dl>
 
-      <Modal open={editing} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(false)}>
+      {/* 둘러싼 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
+      {createPortal(<Modal open={editing} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(false)}>
         <PasswordForm onBusy={setBusy} onClose={() => setEditing(false)} onChanged={() => {
           setEditing(false)
           setNotice('비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 써 주세요.')
         }} />
-      </Modal>
+      </Modal>, document.body)}
     </>
   )
 }

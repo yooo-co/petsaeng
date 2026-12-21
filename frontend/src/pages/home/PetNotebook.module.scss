@@ -649,7 +649,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-block-end: 1rem;
 
   button[aria-selected="true"] {
     border-color: colors.$color-selected-border;
@@ -662,10 +661,6 @@
     color: colors.$color-text-secondary;
     font-weight: 500;
   }
-}
-
-.narrow {
-  inline-size: min(100%, 48rem);
 }
 
 // 기록·일정 수정·삭제: 줄 오른쪽 끝의 편집 아이콘을 누르면 수정·삭제 메뉴가 열린다.
@@ -783,4 +778,73 @@
   font-weight: 600;
 
   &:hover { color: colors.$color-accent; }
+}
+
+// 왼쪽 서랍: 반려동물 목록(수첩에서만) 아래 메뉴
+.side {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.menuItems {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.9rem;
+  color: colors.$color-text-primary;
+  text-decoration: none;
+
+  strong { font-size: 0.95rem; }
+
+  &:hover {
+    background: colors.$color-lavender-tint;
+  }
+
+  &[aria-current="page"] {
+    border-color: colors.$color-selected-border;
+    background: colors.$color-selected-background;
+  }
+}
+
+.menuIcon {
+  display: inline-grid;
+  flex: none;
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+}
+
+@media (max-width: 45rem) {
+  // 좁은 화면에서는 메뉴를 가로로 나란히(아이콘 위, 글씨 아래)
+  .menuItems {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .menuItem {
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.5rem 0.2rem;
+    word-break: keep-all;
+    text-align: center;
+
+    strong { font-size: 0.82rem; }
+  }
+}
+
+.accountBody {
+  margin-block-start: 0.8rem;
 }

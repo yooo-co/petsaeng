@@ -16,6 +16,7 @@ const router = createBrowserRouter([
   { path: '/home', element: <GuardianHomePage /> },
   { path: '/family-invite', element: <FamilyInvitePage /> },
   { path: '/reservations', lazy: () => import('./pages/home/MyReservationsPage') },
+  { path: '/me', lazy: () => import('./pages/home/MyAccountPage') },
   {
     path: '/business',
     element: <BusinessLayout />,
