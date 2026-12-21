@@ -84,7 +84,7 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
       {moved && (
         <p className={styles.reservationMoved} data-by={reservation.changedBy}>
           {reservation.changedBy === 'business' ? '병원에서 시간 변경을 요청했어요. 수락하면 확정돼요'
-            : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
+            : '예약 변경을 요청했어요'}
           {' · 기존 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
         </p>
       )}
