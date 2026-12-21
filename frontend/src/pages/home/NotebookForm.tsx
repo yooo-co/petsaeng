@@ -167,7 +167,9 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
         </>
       )}
       <div className={styles.buttons}>
-        <button type="button" onClick={close} disabled={saving}>{variant === 'dialog' ? '취소' : '닫기'}</button>
+        <button type="button" className="cancel-button" onClick={close} disabled={saving}>
+          {variant === 'dialog' ? '취소' : '닫기'}
+        </button>
         {(!isPet || registryAnimal) && <button className={styles.primary} type="submit" disabled={saving}>
           {saving ? '저장 중' : isPet ? '반려동물 등록' : '저장'}
         </button>}

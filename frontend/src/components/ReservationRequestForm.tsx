@@ -116,7 +116,7 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
         noteLabel={place.category === 'hospital' ? '병원에 남길 말' : '업체에 남길 말'} />
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}>
-        <button type="button" onClick={onClose} disabled={saving}>취소</button>
+        <button type="button" className="cancel-button" onClick={onClose} disabled={saving}>취소</button>
         <button type="submit" disabled={saving}>{saving ? '요청 중' : '예약 요청'}</button>
       </div>
     </form>

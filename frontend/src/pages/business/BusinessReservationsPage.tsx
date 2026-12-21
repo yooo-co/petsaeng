@@ -167,7 +167,7 @@ export function Component() {
                       <>
                         <button type="button" disabled={!!busy}
                           onClick={() => setDialog({ kind: 'reschedule', reservation: item })}>시간 변경</button>
-                        <button type="button" className={styles.dangerSmall} disabled={!!busy}
+                        <button type="button" className="cancel-button" disabled={!!busy}
                           onClick={() => setDialog({ kind: 'cancel', reservation: item })}>예약 취소</button>
                       </>
                     ) : undefined
@@ -274,7 +274,7 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
       <ReservationServiceFields category={category} noteLabel="메모" />
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>
-        <button type="button" onClick={onClose} disabled={saving}>취소</button>
+        <button type="button" className="cancel-button" onClick={onClose} disabled={saving}>취소</button>
         <button type="submit" disabled={saving}>{saving ? '추가 중' : '예약 추가'}</button>
       </div>
     </form>

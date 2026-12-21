@@ -600,7 +600,7 @@
     font-weight: 650;
   }
 
-  // 변경: 초록(보라 일색인 화면에 포인트), 취소: 회색. 둘 다 같은 크기의 둥근 테두리 버튼
+  // 변경: 초록(보라 일색인 화면에 포인트), 취소: 회색(전역 .cancel-button). 둘 다 같은 크기의 둥근 테두리 버튼
   // 병원이 바꾼 시각 수락: 가장 먼저 누를 버튼이라 채워서
   .acceptButton {
     border-color: colors.$color-picked-accent;
@@ -620,17 +620,6 @@
     }
   }
 
-  .cancelButton {
-    border-color: colors.$color-neutral-border;
-    background: colors.$color-white;
-    color: colors.$color-text-secondary;
-
-    &:hover {
-      border-color: colors.$color-danger-border;
-      background: colors.$color-danger-soft;
-      color: colors.$color-danger;
-    }
-  }
 }
 
 .page .reservations .reservationConfirm {
@@ -698,11 +687,6 @@
     background: colors.$color-white;
     font: inherit;
     cursor: pointer;
-  }
-
-  .dangerButton {
-    border-color: colors.$color-danger-border;
-    color: colors.$color-danger;
   }
 }
 

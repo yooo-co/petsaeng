@@ -126,7 +126,7 @@ function ContactForm({ business, onBusy, onClose, onSaved }: {
       <BusinessAddressFields initialAddress={business.address} />
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>
-        <button type="button" onClick={onClose} disabled={saving}>취소</button>
+        <button type="button" className="cancel-button" onClick={onClose} disabled={saving}>취소</button>
         <button type="submit" disabled={saving}>{saving ? '저장 중' : '저장'}</button>
       </div>
     </form>

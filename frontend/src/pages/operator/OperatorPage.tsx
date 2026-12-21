@@ -163,7 +163,7 @@ function ApplicationReview({ detail, onDecide, busy }: {
                 value={reason} onChange={(event) => setReason(event.target.value)} />
               <small>이 내용은 신청자의 신청 내역에 표시돼요.</small>
               <div className={styles.buttons}>
-                <button type="button" onClick={() => setShowRejection(false)} disabled={busy}>취소</button>
+                <button type="button" className="cancel-button" onClick={() => setShowRejection(false)} disabled={busy}>취소</button>
                 <button className={styles.reject} type="submit" disabled={busy || !reason.trim()}>반려 확정</button>
               </div>
             </form>

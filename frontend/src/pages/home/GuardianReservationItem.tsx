@@ -93,7 +93,7 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
         <span className={styles.reservationConfirm}>
           예약을 취소할까요?
           <button type="button" onClick={() => setConfirming(false)} disabled={canceling}>아니요</button>
-          <button type="button" className={styles.dangerButton} onClick={() => void cancel()}
+          <button type="button" className="cancel-button" onClick={() => void cancel()}
             disabled={canceling}>{canceling ? '취소 중' : '취소하기'}</button>
         </span>
       ) : (
@@ -105,7 +105,7 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
           )}
           <button type="button" className={styles.changeButton} aria-label="예약 변경"
             onClick={() => setRescheduling(true)}>변경</button>
-          <button type="button" className={styles.cancelButton} aria-label="예약 취소"
+          <button type="button" className="cancel-button" aria-label="예약 취소"
             onClick={() => setConfirming(true)}>취소</button>
         </span>
       ))}

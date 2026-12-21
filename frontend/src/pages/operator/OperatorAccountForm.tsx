@@ -195,7 +195,7 @@ export default function OperatorAccountForm({ account, grantable, saving, error,
 
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}>
-        <button type="button" onClick={onCancel} disabled={saving}>취소</button>
+        <button type="button" className="cancel-button" onClick={onCancel} disabled={saving}>취소</button>
         <button type="submit" className={styles.primary} disabled={saving}>
           {saving ? '저장 중' : creating ? '운영자 만들기' : '저장'}
         </button>

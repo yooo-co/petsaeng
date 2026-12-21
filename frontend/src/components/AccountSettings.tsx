@@ -147,7 +147,7 @@ function PasswordForm({ onBusy, onClose, onChanged }: {
       </label>
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>
-        <button type="button" onClick={onClose} disabled={saving}>취소</button>
+        <button type="button" className="cancel-button" onClick={onClose} disabled={saving}>취소</button>
         <button type="submit" disabled={saving}>{saving ? '바꾸는 중' : '비밀번호 바꾸기'}</button>
       </div>
     </form>

@@ -257,7 +257,7 @@ function Accounts() {
             </p>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <div className={styles.actions}>
-              <button type="button" onClick={close} disabled={saving}>취소</button>
+              <button type="button" className="cancel-button" onClick={close} disabled={saving}>취소</button>
               <button type="button" className={styles.primary} onClick={() => void reset(dialog.account)} disabled={saving}>
                 {saving ? '만드는 중' : '발급하기'}
               </button>
@@ -275,7 +275,7 @@ function Accounts() {
             </p>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <div className={styles.actions}>
-              <button type="button" onClick={close} disabled={saving}>취소</button>
+              <button type="button" className="cancel-button" onClick={close} disabled={saving}>취소</button>
               <button type="button" className={`${styles.primary} ${styles.danger}`}
                 onClick={() => void remove(dialog.account)} disabled={saving}>
                 {saving ? '삭제 중' : '삭제하기'}
