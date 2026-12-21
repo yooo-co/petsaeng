@@ -38,6 +38,11 @@ $color-unlisted-border: #e2c88f;
 $color-unlisted-accent: #94660f;
 $color-unlisted-title: #5b4108;
 $color-unlisted-text: #76643f;
+// 보조색(로고 하트의 금색). 하트·반짝이 같은 작은 포인트에만 쓴다. 상태 표시에는 쓰지 않는다.
+// 금색 위 글자는 흰색 대신 $color-secondary-ink를 쓴다.
+$color-secondary: #ecbd64;
+$color-secondary-soft: #fcf3e0;
+$color-secondary-ink: #3b2458;
 // 눈여겨봐 달라는 강조(벽돌색). 오류·위험이 아니라 "확인해 주세요"에 쓴다. 오류는 $color-error, 삭제 같은 위험은 $color-danger.
 $color-attention: #b0473b;
 
