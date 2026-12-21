@@ -2,23 +2,25 @@ import { NavLink } from 'react-router'
 import { CalendarCheck, CircleUserRound, Stethoscope, type LucideIcon } from 'lucide-react'
 import styles from './PetNotebook.module.scss'
 
-/** 보호자 화면 왼쪽의 메뉴 서랍 */
-export default function GuardianMenu() {
+/** 보호자 메뉴 항목. 넓은 화면은 왼쪽 서랍, 좁은 화면은 햄버거로 여는 메뉴에 들어간다. */
+export default function GuardianMenuItems({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav className={`${styles.panel} ${styles.menuPanel}`} aria-label="보호자 메뉴">
-      <h2>메뉴</h2>
-      <ul className={styles.menuItems}>
-        <li><MenuLink to="/reservations" icon={CalendarCheck} label="내 예약" /></li>
-        <li><MenuLink to="/places" icon={Stethoscope} label="병원 찾기" /></li>
-        <li><MenuLink to="/me" icon={CircleUserRound} label="내 정보" /></li>
-      </ul>
-    </nav>
+    <ul className={styles.menuItems}>
+      <li><MenuLink to="/reservations" icon={CalendarCheck} label="내 예약" onNavigate={onNavigate} /></li>
+      <li><MenuLink to="/places" icon={Stethoscope} label="병원 찾기" onNavigate={onNavigate} /></li>
+      <li><MenuLink to="/me" icon={CircleUserRound} label="내 정보" onNavigate={onNavigate} /></li>
+    </ul>
   )
 }
 
-function MenuLink({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label: string }) {
+function MenuLink({ to, icon: Icon, label, onNavigate }: {
+  to: string
+  icon: LucideIcon
+  label: string
+  onNavigate?: () => void
+}) {
   return (
-    <NavLink to={to} end className={styles.menuItem}>
+    <NavLink to={to} end className={styles.menuItem} onClick={onNavigate}>
       <span className={styles.menuIcon}><Icon size={18} aria-hidden="true" /></span>
       <strong>{label}</strong>
     </NavLink>

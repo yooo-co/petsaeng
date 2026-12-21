@@ -829,23 +829,116 @@
   color: colors.$color-accent;
 }
 
-@media (max-width: 45rem) {
-  // 좁은 화면에서는 메뉴를 가로로 나란히(아이콘 위, 글씨 아래)
-  .menuItems {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .menuItem {
-    flex-direction: column;
-    gap: 0.3rem;
-    padding: 0.5rem 0.2rem;
-    word-break: keep-all;
-    text-align: center;
-
-    strong { font-size: 0.82rem; }
-  }
-}
 
 .accountBody {
   margin-block-start: 0.8rem;
+}
+
+// 좁은 화면: 왼쪽 메뉴를 숨기고 오른쪽 위 햄버거로 여닫는 메뉴를 쓴다.
+.menuToggle, .drawerLayer {
+  display: none;
+}
+
+.page .headerActions .menuToggle {
+  display: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  min-block-size: 0;
+  padding: 0;
+}
+
+@media (max-width: 45rem) {
+  .menuPanel, .desktopOnly {
+    display: none !important;
+  }
+
+  .page .headerActions .menuToggle {
+    display: grid;
+  }
+
+  .drawerLayer {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+
+    &[data-open] { pointer-events: auto; }
+  }
+}
+
+.drawerBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(48 38 64 / 0.32);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+
+  [data-open] > & { opacity: 1; }
+}
+
+.drawer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  inline-size: min(80vw, 18rem);
+  padding: 1rem;
+  background: colors.$color-surface;
+  transform: translateX(100%);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+
+  [data-open] > & {
+    box-shadow: -12px 0 32px rgb(55 36 82 / 0.16);
+    transform: none;
+  }
+
+  .menuItems { margin: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.drawerTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline-start: 0.4rem;
+
+  strong { font-size: 1.05rem; }
+}
+
+.drawerClose, .drawerLogout {
+  border: 0;
+  background: none;
+  color: colors.$color-text-secondary;
+  font: inherit;
+  cursor: pointer;
+}
+
+.drawerClose {
+  display: grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 0.7rem;
+
+  &:hover { background: colors.$color-lavender-tint; }
+}
+
+.drawerLogout {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-block-start: auto;
+  padding: 0.75rem 0.7rem;
+  border-block-start: 1px solid colors.$color-lavender-line;
+  font-size: 0.92rem;
+  font-weight: 600;
+
+  &:hover { color: colors.$color-accent; }
 }
