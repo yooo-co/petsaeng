@@ -150,8 +150,12 @@ class ReservationTest {
         business.confirm("0000000506", made.id(), null, principal(owner));
         assertNull(reservations("0000000506", owner).changedBy(), "같은 시각으로 확정하면 바꾼 것이 아니다");
 
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> guardian.reschedule(
+                made.id(), new GuardianReservationController.Reschedule(tomorrowAt(15), null, "목욕", null),
+                principal(guardianId))).getStatusCode(), "병원은 진료·건강검진·예방접종 중에서 고른다");
         var moved = guardian.reschedule(made.id(), new GuardianReservationController.Reschedule(tomorrowAt(15), null,
-                null, "오후로 바꿀게요"), principal(guardianId));
+                "예방접종", "오후로 바꿀게요"), principal(guardianId));
+        assertEquals("예방접종", moved.serviceName());
         assertEquals("requested", moved.status(), "보호자가 바꾸면 업체가 다시 확인한다");
         assertEquals("guardian", moved.changedBy());
         assertEquals(tomorrowAt(10), moved.previousStartsAt());

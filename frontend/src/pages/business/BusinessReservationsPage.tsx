@@ -3,10 +3,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
-  addReservation, decideReservation, koreanDate, koreanNow, listReservations, manualSources, reservationKinds, sourceLabels,
+  addReservation, decideReservation, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
   timesOf, toDateTimes,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
+import ReservationServiceFields from '../../components/ReservationServiceFields'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import ReservationItem from './ReservationItem'
@@ -188,7 +189,6 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
   onClose: () => void
   onAdded: (added: Reservation) => void
 }) {
-  const kind = reservationKinds[category] ?? reservationKinds.hospital
   const [source, setSource] = useState<ReservationSource>('phone')
   const [times, setTimes] = useState<ReservationTimes>({ ...emptyTimes, startDate: koreanDate() })
   const [saving, setSaving] = useState(false)
@@ -241,15 +241,8 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
         <label className={formStyles.field}><span>반려동물 이름 <small>(선택)</small></span>
           <input name="petName" maxLength={60} autoComplete="off" />
         </label>
-        {kind.service && (
-          <label className={formStyles.field}><span>서비스 <small>(선택)</small></span>
-            <input name="serviceName" maxLength={50} placeholder={kind.servicePlaceholder} />
-          </label>
-        )}
       </div>
-      <label className={formStyles.field}><span>메모 <small>(선택)</small></span>
-        <textarea name="note" maxLength={500} placeholder={kind.notePlaceholder} />
-      </label>
+      <ReservationServiceFields category={category} noteLabel="메모" />
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>
         <button type="button" onClick={onClose} disabled={saving}>취소</button>

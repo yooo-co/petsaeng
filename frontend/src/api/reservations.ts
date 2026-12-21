@@ -59,10 +59,13 @@ export const reservationKinds: Record<string, {
   end: 'none' | 'optional' | 'required'
   endLabel: string
   service: boolean
+  /** 고를 수 있는 예약 종류. 있으면 이 중에서 고른다(백엔드 ReservationKind와 같게) */
+  serviceChoices?: string[]
   servicePlaceholder: string
   notePlaceholder: string
 }> = {
-  hospital: { startLabel: '방문 시각', end: 'none', endLabel: '', service: false, servicePlaceholder: '',
+  hospital: { startLabel: '방문 시각', end: 'none', endLabel: '', service: true,
+    serviceChoices: ['진료', '건강검진', '예방접종'], servicePlaceholder: '',
     notePlaceholder: '예: 며칠째 밥을 잘 안 먹어요' },
   grooming: { startLabel: '방문 시각', end: 'optional', endLabel: '끝나는 시각', service: true,
     servicePlaceholder: '예: 목욕, 전체 미용', notePlaceholder: '예: 피부가 예민해요' },

@@ -1020,3 +1020,24 @@
 .petFilter {
   inline-size: min(100%, 13rem);
 }
+
+// 예약 종류(진료·건강검진·예방접종 등)
+.serviceTag {
+  margin-inline-start: 0.45rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: 0.1em;
+}
+
+// 보호자가 남긴 증상·말
+.reservationRequest {
+  margin: 0.15rem 0 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

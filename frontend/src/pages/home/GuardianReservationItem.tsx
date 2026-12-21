@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom'
 import { MessageSquareText } from 'lucide-react'
 import {
   type Reservation, type ReservationTimes, cancelMyReservation, formatDateTime, formatPeriod,
-  isActive, koreanDate, koreanNow, reservationKinds, rescheduleMyReservation, statusLabels, timesOf, toDateTimes,
+  isActive, koreanDate, koreanNow, rescheduleMyReservation, statusLabels, timesOf, toDateTimes,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
+import ReservationServiceFields from '../../components/ReservationServiceFields'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import styles from './PetNotebook.module.scss'
@@ -43,7 +44,10 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   return (
     <li data-status={reservation.status} data-past={reservation.startsAt < now || undefined}>
       <div className={styles.reservationTop}>
-        <strong>{reservation.businessName}</strong>
+        <strong>
+          {reservation.businessName}
+          {reservation.serviceName && <span className={styles.serviceTag}>{reservation.serviceName}</span>}
+        </strong>
         <span className={styles.reservationStatus} data-status={reservation.status}>
           {statusLabels[reservation.status]}
           {reservation.status === 'canceled' && reservation.canceledBy === 'business' && ' (병원)'}
@@ -56,7 +60,12 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
           {' · 원래 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
         </p>
       )}
-      <small>{[reservation.petName, reservation.serviceName].filter(Boolean).join(' · ')}</small>
+      {reservation.petName && <small>{reservation.petName}</small>}
+      {reservation.requestNote && (
+        <p className={styles.reservationRequest}>
+          {reservation.serviceName === '진료' ? '증상' : '남긴 말'} · {reservation.requestNote}
+        </p>
+      )}
       {reservation.businessNote && (
         <p className={styles.reservationNote}>
           <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}
@@ -99,7 +108,6 @@ function RescheduleForm({ reservation, onBusy, onClose, onDone }: {
   onClose: () => void
   onDone: (changed: Reservation) => void
 }) {
-  const kind = reservationKinds[reservation.category] ?? reservationKinds.hospital
   const [times, setTimes] = useState<ReservationTimes>(timesOf(reservation))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -129,16 +137,9 @@ function RescheduleForm({ reservation, onBusy, onClose, onDone }: {
         <strong>{reservation.businessName}</strong> · 지금 {formatPeriod(reservation)}
       </p>
       <ReservationTimeFields category={reservation.category} times={times} onChange={setTimes} minDate={koreanDate()} />
-      {kind.service && (
-        <label className={formStyles.field}><span>원하는 서비스 <small>(선택)</small></span>
-          <input name="serviceName" maxLength={50} defaultValue={reservation.serviceName ?? ''}
-            placeholder={kind.servicePlaceholder} />
-        </label>
-      )}
-      <label className={formStyles.field}><span>병원에 남길 말 <small>(선택)</small></span>
-        <textarea name="note" maxLength={500} defaultValue={reservation.requestNote ?? ''}
-          placeholder="예: 오후로 바꾸고 싶어요" />
-      </label>
+      <ReservationServiceFields category={reservation.category} defaultService={reservation.serviceName}
+        defaultNote={reservation.requestNote}
+        noteLabel={reservation.category === 'hospital' ? '병원에 남길 말' : '업체에 남길 말'} />
       <p className={formStyles.hint}>
         바꾸면 병원이 다시 확인해요. 확정될 때까지 &lsquo;확인 중&rsquo;으로 보여요.
       </p>

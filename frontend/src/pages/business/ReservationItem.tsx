@@ -40,7 +40,11 @@ export default function ReservationItem({ reservation, compact = false, actions 
           <a href={`tel:${reservation.customerPhone}`}><Phone size={13} aria-hidden="true" /> {reservation.customerPhone}</a>
         )}
       </p>
-      {!compact && reservation.requestNote && <p className={styles.requestNote}>{reservation.requestNote}</p>}
+      {!compact && reservation.requestNote && (
+        <p className={styles.requestNote}>
+          {reservation.serviceName === '진료' && <strong>증상 </strong>}{reservation.requestNote}
+        </p>
+      )}
       {!compact && reservation.businessNote && (
         <p className={styles.businessNote}>
           <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}

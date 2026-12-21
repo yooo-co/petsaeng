@@ -4,8 +4,9 @@ import { type Notebook, notebookEndpoint } from '../api/petNotebook'
 import { apiFetch } from '../api/http'
 import type { Place } from '../api/places'
 import {
-  type Reservation, type ReservationTimes, koreanDate, requestReservation, reservationKinds, toDateTimes,
+  type Reservation, type ReservationTimes, koreanDate, requestReservation, toDateTimes,
 } from '../api/reservations'
+import ReservationServiceFields from './ReservationServiceFields'
 import ReservationTimeFields from './ReservationTimeFields'
 import styles from './ReservationForm.module.scss'
 
@@ -20,7 +21,6 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
   onClose: () => void
   onRequested: (reservation: Reservation) => void
 }) {
-  const kind = reservationKinds[place.category] ?? reservationKinds.hospital
   const [state, setState] = useState<'loading' | 'ready' | 'signedOut' | 'error'>('loading')
   const [pets, setPets] = useState<Notebook['pets']>([])
   const [petChoice, setPetChoice] = useState('')
@@ -109,14 +109,8 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
         </label>
       )}
       <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()} />
-      {kind.service && (
-        <label className={styles.field}><span>원하는 서비스 <small>(선택)</small></span>
-          <input name="serviceName" maxLength={50} placeholder={kind.servicePlaceholder} />
-        </label>
-      )}
-      <label className={styles.field}><span>병원에 남길 말 <small>(선택)</small></span>
-        <textarea name="note" maxLength={500} placeholder={kind.notePlaceholder} />
-      </label>
+      <ReservationServiceFields category={place.category}
+        noteLabel={place.category === 'hospital' ? '병원에 남길 말' : '업체에 남길 말'} />
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}>
         <button type="button" onClick={onClose} disabled={saving}>취소</button>

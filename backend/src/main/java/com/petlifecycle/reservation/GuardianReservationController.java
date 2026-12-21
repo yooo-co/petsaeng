@@ -74,7 +74,7 @@ class GuardianReservationController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 시각에 이미 요청한 예약이 있어요.");
         }
         return reservations.insert(new ReservationRepository.NewReservation(business[0], kind.category(), "petsaeng",
-                "requested", request.startsAt(), request.endsAt(), clean(request.serviceName(), 50), member.id(),
+                "requested", request.startsAt(), request.endsAt(), kind.service(request.serviceName()), member.id(),
                 request.petId(), (String) customer.get("full_name"), (String) customer.get("phone_number"), petName,
                 clean(request.note(), 500)));
     }
@@ -131,7 +131,9 @@ class GuardianReservationController {
         if (!("requested".equals(status) || "confirmed".equals(status)) || !((LocalDateTime) current[3]).isAfter(now)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 지났거나 처리된 예약이라 바꿀 수 없어요.");
         }
-        ReservationKind.of(List.of((String) current[1])).checkTimes(input.startsAt(), input.endsAt());
+        var kind = ReservationKind.of(List.of((String) current[1]));
+        kind.checkTimes(input.startsAt(), input.endsAt());
+        var service = kind.service(input.serviceName());
         if (!input.startsAt().isAfter(now)) throw ReservationKind.invalid("지난 시각으로는 바꿀 수 없어요.");
         if (input.startsAt().isAfter(now.plusDays(MAX_DAYS_AHEAD))) {
             throw ReservationKind.invalid("예약은 " + MAX_DAYS_AHEAD + "일 안으로만 요청할 수 있어요.");
@@ -149,7 +151,7 @@ class GuardianReservationController {
                     previous_starts_at = starts_at, previous_ends_at = ends_at, starts_at = ?, ends_at = ?,
                     service_name = COALESCE(?, service_name), request_note = COALESCE(?, request_note), updated_at = ?
                 WHERE id = ?
-                """, input.startsAt(), input.endsAt(), clean(input.serviceName(), 50), clean(input.note(), 500),
+                """, input.startsAt(), input.endsAt(), service, clean(input.note(), 500),
                 Timestamp.from(Instant.now()), id);
         return reservations.find(id);
     }

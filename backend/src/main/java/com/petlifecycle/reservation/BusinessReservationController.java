@@ -116,7 +116,7 @@ class BusinessReservationController {
         if (name == null) throw ReservationKind.invalid("보호자 이름을 넣어 주세요.");
         return reservations.insert(new ReservationRepository.NewReservation(businessNumber, kind.category(),
                 input.source(), "confirmed", input.startsAt(), input.endsAt(),
-                GuardianReservationController.clean(input.serviceName(), 50), null, null, name,
+                kind.service(input.serviceName()), null, null, name,
                 GuardianReservationController.clean(input.customerPhone(), 30),
                 GuardianReservationController.clean(input.petName(), 60),
                 GuardianReservationController.clean(input.note(), 500)));
