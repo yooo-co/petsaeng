@@ -63,7 +63,7 @@ backend/src/main/java/com/petlifecycle/
 ├── reservation/ 예약 요청·변경·취소, 업체 예약 관리, 업체 화면 실시간 알림(SSE)
 ├── ai/         생성형 AI 호출(AiClient, Gemini 구현)
 ├── pet/        반려동물 등록·수첩(기록·일정 수정·삭제)·가족 공유·프로필 사진·기록에 물어보기
-├── dev/        로컬 bootRun에서만 켜지는 데모 데이터(데모 동물병원과 예약)
+├── dev/        로컬 bootRun에서만 켜지는 데모 데이터(데모 동물병원 두 곳과 예약)
 └── common/     헬스 체크, 정기 작업 설정, 공용 유틸
 backend/src/main/resources/db/migration/   Flyway 마이그레이션(DB 공통)
 backend/src/main/resources/db/vendor/      DB마다 문법이 다른 마이그레이션(postgresql, 테스트용 h2)

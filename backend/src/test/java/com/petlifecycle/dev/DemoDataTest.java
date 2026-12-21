@@ -66,5 +66,18 @@ class DemoDataTest {
                 String.class, pending), "긴 테스트 아이디를 짧게 바꾼다");
         assertEquals(3, database.queryForObject("SELECT COUNT(*) FROM reservations WHERE business_number = ?",
                 Integer.class, DemoData.DEMO_BUSINESS_NUMBER), "예약은 처음 한 번만 넣는다");
+
+        var second = database.queryForMap("""
+                SELECT d.open_24_hours, s.capacity, m.password_hash
+                FROM businesses b JOIN place_details d ON d.place_id = b.place_id
+                JOIN reservation_settings s ON s.business_number = b.business_number
+                JOIN members m ON m.id = b.applicant_id
+                WHERE b.business_number = ? AND b.registration_status = 'approved'
+                """, DemoData.SECOND_BUSINESS_NUMBER);
+        assertEquals(true, second.get("open_24_hours"), "두 번째 병원은 24시간");
+        assertEquals(2, ((Number) second.get("capacity")).intValue(), "의사 2명이라 한 칸에 2건");
+        assertTrue(passwords.matches(DemoData.DEMO_PASSWORD, (String) second.get("password_hash")));
+        assertEquals(2, database.queryForObject("SELECT COUNT(*) FROM reservations WHERE business_number = ?",
+                Integer.class, DemoData.SECOND_BUSINESS_NUMBER));
     }
 }
