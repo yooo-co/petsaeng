@@ -26,7 +26,9 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   const [error, setError] = useState('')
   const now = koreanNow()
   const active = isActive(reservation, now)
+  // 시간 변경 안내는 진행 중인 상태일 때만: 내가 요청하고 병원이 아직 확인 중이거나, 병원이 바꿔 확정했을 때
   const moved = reservation.previousStartsAt && active
+    && (reservation.changedBy === 'guardian' ? reservation.status === 'requested' : reservation.status === 'confirmed')
 
   async function cancel() {
     setCanceling(true)
@@ -54,12 +56,6 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
         </span>
       </div>
       <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>
-      {moved && (
-        <p className={styles.reservationMoved} data-by={reservation.changedBy}>
-          {reservation.changedBy === 'business' ? '병원이 시간을 바꿨어요' : '시간 변경을 요청했어요'}
-          {' · 원래 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
-        </p>
-      )}
       {reservation.petName && <small>{reservation.petName}</small>}
       {reservation.requestNote && (
         <p className={styles.reservationRequest}>
@@ -69,6 +65,12 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
       {reservation.businessNote && (
         <p className={styles.reservationNote}>
           <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}
+        </p>
+      )}
+      {moved && (
+        <p className={styles.reservationMoved} data-by={reservation.changedBy}>
+          {reservation.changedBy === 'business' ? '병원이 시간을 바꿨어요' : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
+          {' · 원래 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
         </p>
       )}
       {error && <p className={styles.error} role="alert">{error}</p>}

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, SquarePen } from 'lucide-react'
 import { postNotebook } from '../../api/petNotebook'
 import type { Pet } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
@@ -49,13 +49,13 @@ export default function PetCareNote({ pet, onSaved }: {
       <div className={styles.sectionHeading}>
         <h2 id="notebook-care-note">특이사항</h2>
         {pet.canManagePet && !editing && (
-          <button className={pet.careNote ? undefined : styles.quickAdd} type="button"
-            aria-label={pet.careNote ? undefined : '특이사항 추가'} onClick={() => {
+          <button className={pet.careNote ? styles.entryMenuButton : styles.quickAdd} type="button"
+            aria-label={pet.careNote ? '특이사항 수정' : '특이사항 추가'} onClick={() => {
             setMessage('')
             setError('')
             setEditing(true)
           }}>
-            {pet.careNote ? '특이사항 수정' : <Plus size={19} aria-hidden="true" />}
+            {pet.careNote ? <SquarePen size={17} aria-hidden="true" /> : <Plus size={19} aria-hidden="true" />}
           </button>
         )}
       </div>

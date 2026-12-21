@@ -641,13 +641,22 @@
 
 /* 시각이 바뀐 예약: 병원이 바꿨으면 눈에 띄게(벽돌색), 내가 요청했으면 차분하게 */
 .reservationMoved {
-  margin: 0;
-  color: colors.$color-text-secondary;
-  font-size: 0.85rem;
+  margin: 0.15rem 0 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 600;
 
+  // 내가 요청해 병원이 확인 중: '확인 중' 배지와 같은 노란빛
+  &[data-by="guardian"] {
+    background: colors.$color-unlisted-background;
+    color: colors.$color-unlisted-accent;
+  }
+
+  // 병원이 바꿔 확정: 놓치지 않게 벽돌색
   &[data-by="business"] {
+    background: colors.$color-danger-soft;
     color: colors.$color-attention;
-    font-weight: 650;
   }
 
   s { font-weight: 450; }
