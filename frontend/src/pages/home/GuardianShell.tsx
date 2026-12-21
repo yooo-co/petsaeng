@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router'
 import { LogOut, Menu, PawPrint, X } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import GuardianMenuItems from './GuardianMenu'
+import useMyReservations from './useMyReservations'
+import { isActive, isProposal } from '../../api/reservations'
 import styles from './PetNotebook.module.scss'
 
 /**
@@ -20,6 +22,9 @@ export default function GuardianShell({ title, side, children }: {
   const [loggingOut, setLoggingOut] = useState(false)
   const [error, setError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  // 병원이 시각을 바꿔 내 수락을 기다리는 예약 수(메뉴에 알림으로). 업체가 처리하면 바로 다시 센다(SSE).
+  const { items } = useMyReservations()
+  const pending = items?.filter((item) => isProposal(item) && isActive(item)).length ?? 0
 
   // 메뉴가 열려 있으면 Esc로 닫고, 뒤 화면이 스크롤되지 않게 한다.
   useEffect(() => {
@@ -63,6 +68,7 @@ export default function GuardianShell({ title, side, children }: {
           <button type="button" className={styles.menuToggle} aria-label="메뉴 열기" aria-expanded={menuOpen}
             aria-controls="guardian-drawer" onClick={() => setMenuOpen(true)}>
             <Menu size={22} aria-hidden="true" />
+            {pending > 0 && <span className={styles.menuDot} aria-label={`확인할 예약 ${pending}건`} />}
           </button>
         </nav>
       </header>
@@ -75,7 +81,7 @@ export default function GuardianShell({ title, side, children }: {
           {side}
           <nav className={`${styles.panel} ${styles.menuPanel}`} aria-label="보호자 메뉴">
             <h2>메뉴</h2>
-            <GuardianMenuItems />
+            <GuardianMenuItems pendingReservations={pending} />
           </nav>
         </div>
         <div className={styles.sections}>{children}</div>
@@ -89,7 +95,7 @@ export default function GuardianShell({ title, side, children }: {
               <button type="button" className={styles.drawerClose} aria-label="메뉴 닫기"
                 onClick={() => setMenuOpen(false)}><X size={22} aria-hidden="true" /></button>
             </div>
-            <GuardianMenuItems onNavigate={() => setMenuOpen(false)} />
+            <GuardianMenuItems onNavigate={() => setMenuOpen(false)} pendingReservations={pending} />
             <button type="button" className={styles.drawerLogout} disabled={loggingOut} onClick={signOut}>
               <LogOut size={17} aria-hidden="true" /> {logoutLabel}
             </button>

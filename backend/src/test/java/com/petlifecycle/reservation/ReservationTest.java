@@ -50,8 +50,18 @@ class ReservationTest {
         assertEquals("밥을 안 먹어요", requested.requestNote());
 
         assertEquals(1, business.summary("0000000501", principal(owner)).requested());
-        var confirmed = business.confirm("0000000501", requested.id(),
+        var proposed = business.confirm("0000000501", requested.id(),
                 new BusinessReservationController.Decision(tomorrowAt(14), null, "2시에 와 주세요"), principal(owner));
+        assertEquals("requested", proposed.status(), "다른 시각이면 확정하지 않고 보호자에게 제안한다");
+        assertEquals("business", proposed.changedBy());
+        assertTrue(business.list("0000000501", "requested", null, principal(owner)).isEmpty(),
+                "보호자 답을 기다리는 제안은 업체의 확인할 요청에 없다");
+        assertEquals(0, business.summary("0000000501", principal(owner)).requested());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> business.confirm(
+                "0000000501", requested.id(), null, principal(owner))).getStatusCode(), "보호자가 수락할 차례");
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> guardian.accept(requested.id(), principal(owner))).getStatusCode(), "남의 예약");
+        var confirmed = guardian.accept(requested.id(), principal(guardianId));
         assertEquals("confirmed", confirmed.status());
         assertEquals(tomorrowAt(14), confirmed.startsAt());
         assertEquals("2시에 와 주세요", confirmed.businessNote());
@@ -170,9 +180,14 @@ class ReservationTest {
 
         var byBusiness = business.reschedule("0000000506", made.id(),
                 new BusinessReservationController.Decision(tomorrowAt(17), null, "5시에 와 주세요"), principal(owner));
-        assertEquals("confirmed", byBusiness.status(), "업체가 바꾸면 바로 확정");
+        assertEquals("requested", byBusiness.status(), "업체가 바꾸면 보호자가 수락해야 확정된다");
         assertEquals("business", byBusiness.changedBy());
         assertEquals(tomorrowAt(15), byBusiness.previousStartsAt());
+        assertTrue(business.list("0000000506", "upcoming", null, principal(owner)).stream()
+                .anyMatch(item -> item.id().equals(made.id())), "업체는 다가오는 예약에서 보호자 확인 중으로 본다");
+        assertEquals("confirmed", guardian.accept(made.id(), principal(guardianId)).status());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> guardian.accept(made.id(), principal(guardianId))).getStatusCode(), "두 번 수락할 수 없다");
 
         guardian.cancel(made.id(), principal(guardianId));
         var summary = business.summary("0000000506", principal(owner));

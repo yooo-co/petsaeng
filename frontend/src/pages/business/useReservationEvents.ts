@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 
 /** 서버가 보내는 예약 소식 종류(ReservationEvents) */
-export type ReservationEventType = 'requested' | 'rescheduled' | 'canceled' | 'updated'
+export type ReservationEventType = 'requested' | 'rescheduled' | 'canceled' | 'accepted' | 'updated'
 
 const messages: Partial<Record<ReservationEventType, string>> = {
   requested: '새 예약 요청이 들어왔어요.',
   rescheduled: '보호자가 예약 시간을 바꿨어요.',
   canceled: '보호자가 예약을 취소했어요.',
+  accepted: '보호자가 바꾼 시간을 수락했어요.',
 }
 
 const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window

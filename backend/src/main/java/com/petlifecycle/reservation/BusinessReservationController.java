@@ -42,7 +42,8 @@ class BusinessReservationController {
     }
 
     /**
-     * @param view requested(확인할 요청: 아직 시각이 오지 않은 것), upcoming(다가오는 확정 예약),
+     * @param view requested(확인할 요청: 아직 시각이 오지 않았고 업체가 답할 차례인 것),
+     *     upcoming(다가오는 확정 예약과, 업체가 시각을 바꿔 보호자 수락을 기다리는 예약),
      *     past(지난 예약, 응답 없이 시각이 지난 요청, 거절·취소)
      * @param date 이 날짜(한국)의 예약만. 없으면 전체
      */
@@ -57,11 +58,12 @@ class BusinessReservationController {
         String where = switch (view) {
             case "requested" -> {
                 args.add(now);
-                yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?";
+                yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ? AND (r.changed_by IS NULL OR r.changed_by <> 'business')";
             }
             case "upcoming" -> {
                 args.add(now.toLocalDate().atStartOfDay());
-                yield "r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ?";
+                yield "r.business_number = ? AND (r.status = 'confirmed' OR r.status = 'requested' AND r.changed_by = 'business')"
+                        + " AND r.starts_at >= ?";
             }
             case "past" -> {
                 args.add(now);
@@ -103,7 +105,8 @@ class BusinessReservationController {
         var now = ReservationRepository.now();
         var today = now.toLocalDate();
         var requested = database.queryForObject(
-                "SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'requested' AND starts_at > ?",
+                "SELECT COUNT(*) FROM reservations r WHERE r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?"
+                        + " AND (r.changed_by IS NULL OR r.changed_by <> 'business')",
                 Integer.class, businessNumber, now);
         var recentCancels = database.queryForObject("""
                 SELECT COUNT(*) FROM reservations
@@ -160,24 +163,29 @@ class BusinessReservationController {
     Reservation confirm(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
             @RequestBody(required = false) Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
         var kind = owned(businessNumber, member);
-        LocalDateTime[] reschedule = null;
+        var current = reservations.find(id);
+        if (!current.businessNumber().equals(businessNumber)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if ("requested".equals(current.status()) && "business".equals(current.changedBy())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "바꾼 시각을 보호자가 확인하고 있어요.");
+        }
         if (decision != null && decision.startsAt() != null) {
             kind.checkTimes(decision.startsAt(), decision.endsAt());
-            var current = reservations.find(id);
             if (!decision.startsAt().equals(current.startsAt())
                     || !java.util.Objects.equals(decision.endsAt(), current.endsAt())) {
-                reschedule = new LocalDateTime[] {decision.startsAt(), decision.endsAt()};
+                // 다른 시각이면 확정하지 않고 보호자에게 제안한다(보호자가 수락해야 확정).
+                return propose(businessNumber, id, decision, List.of("requested"));
             }
         }
         reservations.transition(id, businessNumber, List.of("requested"), "confirmed",
-                note(decision, false), null, reschedule);
+                note(decision, false), null, null);
         events.publish(businessNumber, "updated");
         events.publishToMembers(reservations.watchers(id), "confirmed");
         return reservations.find(id);
     }
 
     /**
-     * 확인 중이거나 확정된 예약의 시각을 업체가 바꾼다(보호자와 통화해 정한 경우 등). 업체가 정한 것이라 바로 확정된다.
+     * 확인 중이거나 확정된 예약의 시각을 업체가 바꾼다. 바로 확정하지 않고 보호자에게 제안한다:
+     * 보호자가 수락하면 확정되고, 그때까지는 '확인 중'(changed_by = business)으로 둔다.
      */
     @PostMapping("/{id}/reschedule")
     Reservation reschedule(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
@@ -188,10 +196,14 @@ class BusinessReservationController {
         if (!decision.startsAt().isAfter(ReservationRepository.now())) {
             throw ReservationKind.invalid("지난 시각으로는 바꿀 수 없어요.");
         }
-        reservations.transition(id, businessNumber, List.of("requested", "confirmed"), "confirmed",
-                note(decision, false), null, new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
+        return propose(businessNumber, id, decision, List.of("requested", "confirmed"));
+    }
+
+    private Reservation propose(String businessNumber, UUID id, Decision decision, List<String> from) {
+        reservations.transition(id, businessNumber, from, "requested", note(decision, false), null,
+                new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
         events.publish(businessNumber, "updated");
-        events.publishToMembers(reservations.watchers(id), "rescheduled");
+        events.publishToMembers(reservations.watchers(id), "proposed");
         return reservations.find(id);
     }
 

@@ -98,6 +98,25 @@ class GuardianReservationController {
     }
 
     /** 아직 오지 않은 요청·확정 예약만 취소할 수 있다. */
+    /** 병원이 바꿔 제안한 시각을 수락한다. 수락하면 확정된다. */
+    @PostMapping("/api/me/reservations/{id}/accept")
+    Reservation accept(@PathVariable("id") UUID id, @AuthenticationPrincipal MemberPrincipal member) {
+        var changed = database.update("""
+                UPDATE reservations SET status = 'confirmed', updated_at = ?
+                WHERE id = ? AND guardian_id = ? AND status = 'requested' AND changed_by = 'business' AND starts_at > ?
+                """, Timestamp.from(Instant.now()), id, member.id(), ReservationRepository.now());
+        if (changed == 0) {
+            var mine = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE id = ? AND guardian_id = ?",
+                    Integer.class, id, member.id());
+            if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리됐거나 지난 예약이에요.");
+        }
+        var accepted = reservations.find(id);
+        events.publish(accepted.businessNumber(), "accepted");
+        events.publishToMembers(reservations.watchers(id), "updated");
+        return accepted;
+    }
+
     /** 내 예약 소식 연결(SSE). 업체가 확정·거절·시각 변경·취소하면 'reservation' 이벤트가 온다. */
     @GetMapping(value = "/api/me/reservations/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     SseEmitter events(@AuthenticationPrincipal MemberPrincipal member) {

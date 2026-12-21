@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { MessageSquareText } from 'lucide-react'
 import {
   type Reservation, type ReservationTimes, cancelMyReservation, formatDateTime, formatPeriod,
-  isActive, isExpired, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
+  acceptMyReservation, isActive, isExpired, isProposal, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
@@ -26,9 +26,22 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   const [error, setError] = useState('')
   const now = koreanNow()
   const active = isActive(reservation, now)
-  // 시간 변경 안내는 진행 중인 상태일 때만: 내가 요청하고 병원이 아직 확인 중이거나, 병원이 바꿔 확정했을 때
-  const moved = reservation.previousStartsAt && active
-    && (reservation.changedBy === 'guardian' ? reservation.status === 'requested' : reservation.status === 'confirmed')
+  // 시간 변경 안내는 아직 끝나지 않았을 때만: 내가 요청해 병원이 확인 중이거나, 병원이 바꿔 내 수락을 기다릴 때
+  const proposal = isProposal(reservation) && active
+  const moved = reservation.previousStartsAt && active && reservation.status === 'requested'
+  const [accepting, setAccepting] = useState(false)
+
+  async function accept() {
+    setAccepting(true)
+    setError('')
+    try {
+      onChanged(await acceptMyReservation(reservation.id))
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '수락하지 못했어요.')
+    } finally {
+      setAccepting(false)
+    }
+  }
 
   async function cancel() {
     setCanceling(true)
@@ -44,14 +57,15 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   }
 
   return (
-    <li data-status={reservation.status} data-past={reservation.startsAt < now || undefined}>
+    <li data-status={reservation.status} data-past={reservation.startsAt < now || undefined}
+      data-attention={proposal || undefined}>
       <div className={styles.reservationTop}>
         <strong>
           {reservation.businessName}
           {reservation.serviceName && <span className={styles.serviceTag}>{reservation.serviceName}</span>}
         </strong>
         <span className={styles.reservationStatus} data-status={reservation.status}
-          data-expired={isExpired(reservation, now) || undefined}>
+          data-expired={isExpired(reservation, now) || undefined} data-attention={proposal || undefined}>
           {statusLabel(reservation, 'guardian', now)}
         </span>
       </div>
@@ -69,7 +83,8 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
       )}
       {moved && (
         <p className={styles.reservationMoved} data-by={reservation.changedBy}>
-          {reservation.changedBy === 'business' ? '병원이 시간을 바꿨어요' : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
+          {reservation.changedBy === 'business' ? '병원이 시간을 바꿔 보냈어요. 수락하면 확정돼요'
+            : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
           {' · 원래 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
         </p>
       )}
@@ -83,6 +98,11 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
         </span>
       ) : (
         <span className={styles.reservationActions}>
+          {proposal && (
+            <button type="button" className={styles.acceptButton} onClick={() => void accept()} disabled={accepting}>
+              {accepting ? '수락 중' : '수락'}
+            </button>
+          )}
           <button type="button" className={styles.changeButton} aria-label="예약 변경"
             onClick={() => setRescheduling(true)}>변경</button>
           <button type="button" className={styles.cancelButton} aria-label="예약 취소"

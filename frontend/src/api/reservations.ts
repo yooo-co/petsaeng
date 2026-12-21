@@ -44,10 +44,16 @@ const statusLabels: Record<ReservationStatus, string> = {
  */
 export function statusLabel(reservation: Reservation, by: 'guardian' | 'business', now = koreanNow()) {
   if (reservation.status === 'requested' && reservation.startsAt <= now) return '응답 없이 지남'
+  if (isProposal(reservation)) return by === 'guardian' ? '확인 필요' : '보호자 확인 중'
   if (reservation.status === 'canceled' && reservation.canceledBy && reservation.canceledBy !== by) {
     return reservation.canceledBy === 'guardian' ? '보호자 취소' : '병원 취소'
   }
   return statusLabels[reservation.status]
+}
+
+/** 병원이 시각을 바꿔 보호자 수락을 기다리는 예약(수락하면 확정) */
+export function isProposal(reservation: Reservation) {
+  return reservation.status === 'requested' && reservation.changedBy === 'business'
 }
 
 /** 응답 없이 시각이 지난 요청 */
@@ -182,6 +188,11 @@ export function getMyReservations(signal: AbortSignal) {
 
 export function cancelMyReservation(id: string) {
   return send<Reservation>(`/api/me/reservations/${id}/cancel`, 'POST', {}, '취소하지 못했어요.')
+}
+
+/** 병원이 바꿔 제안한 시각을 수락한다(확정된다). */
+export function acceptMyReservation(id: string) {
+  return send<Reservation>(`/api/me/reservations/${id}/accept`, 'POST', {}, '수락하지 못했어요.')
 }
 
 /** 시각을 바꾼다. 업체가 다시 확인해야 해서 '확인 중'으로 돌아간다. */
