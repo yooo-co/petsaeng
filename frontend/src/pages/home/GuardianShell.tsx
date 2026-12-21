@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { PawPrint } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import GuardianMenu from './GuardianMenu'
@@ -33,7 +33,8 @@ export default function GuardianShell({ title, side, children }: {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <span><PawPrint size={19} aria-hidden="true" /> 펫생</span>
+        {/* 로고를 누르면 내 수첩(홈)으로 */}
+        <Link to="/home" className={styles.homeLink}><PawPrint size={19} aria-hidden="true" /> 펫생</Link>
         <nav className={styles.headerActions} aria-label="계정">
           <button type="button" disabled={loggingOut} onClick={signOut}>{loggingOut ? '로그아웃 중' : '로그아웃'}</button>
         </nav>

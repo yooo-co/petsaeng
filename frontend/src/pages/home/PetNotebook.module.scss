@@ -55,13 +55,14 @@
 .header {
   padding-block: 1rem;
 
-  span {
+  span, .homeLink {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
     color: colors.$color-accent;
     font-size: 0.95rem;
     font-weight: 750;
+    text-decoration: none;
   }
 }
 
@@ -831,7 +832,7 @@
 @media (max-width: 45rem) {
   // 좁은 화면에서는 메뉴를 가로로 나란히(아이콘 위, 글씨 아래)
   .menuItems {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .menuItem {
