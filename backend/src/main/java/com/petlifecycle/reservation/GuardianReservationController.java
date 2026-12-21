@@ -2,10 +2,12 @@ package com.petlifecycle.reservation;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -34,11 +37,14 @@ class GuardianReservationController {
     private final JdbcTemplate database;
     private final ReservationRepository reservations;
     private final ReservationEvents events;
+    private final ReservationSlots slots;
 
-    GuardianReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events) {
+    GuardianReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events,
+            ReservationSlots slots) {
         this.database = database;
         this.reservations = reservations;
         this.events = events;
+        this.slots = slots;
     }
 
     /**
@@ -77,12 +83,41 @@ class GuardianReservationController {
         if (duplicate != null && duplicate > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 시각에 이미 요청한 예약이 있어요.");
         }
+        slots.check(business[0], kind.category(), request.startsAt(), null, true);
         var made = reservations.insert(new ReservationRepository.NewReservation(business[0], kind.category(), "petsaeng",
                 "requested", request.startsAt(), request.endsAt(), kind.service(request.serviceName()), member.id(),
                 request.petId(), (String) customer.get("full_name"), (String) customer.get("phone_number"), petName,
                 clean(request.note(), 500)));
         events.publish(business[0], "requested");
         return made;
+    }
+
+    /** 예약 요청 화면에서 고를 하루의 칸. 펫생 등록 병원만 */
+    @GetMapping("/api/places/{placeId}/availability")
+    ReservationSlots.Availability availability(@PathVariable("placeId") UUID placeId,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        var business = database.query("""
+                SELECT business_number, categories FROM businesses
+                WHERE place_id = ? AND registration_status = 'approved'
+                ORDER BY business_number LIMIT 1
+                """, (row, n) -> new String[] {row.getString("business_number"), row.getString("categories")}, placeId)
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!ReservationSlots.applies(ReservationKind.of(List.of(business[1].split(","))).category())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return slots.day(business[0], date, null);
+    }
+
+    /** 내 예약의 시각을 바꿀 때 고를 하루의 칸. 이 예약이 차지한 자리는 빈 것으로 본다 */
+    @GetMapping("/api/me/reservations/{id}/availability")
+    ReservationSlots.Availability myAvailability(@PathVariable("id") UUID id,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        var current = database.query("SELECT business_number, category FROM reservations WHERE id = ? AND guardian_id = ?",
+                (row, n) -> new String[] {row.getString(1), row.getString(2)}, id, member.id())
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!ReservationSlots.applies(current[1])) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return slots.day(current[0], date, id);
     }
 
     /** 다가오는 예약을 먼저, 지난 예약은 최근 것부터 */
@@ -180,6 +215,7 @@ class GuardianReservationController {
         if (duplicate != null && duplicate > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 시각에 이미 요청한 예약이 있어요.");
         }
+        slots.check((String) current[0], kind.category(), input.startsAt(), id, true);
         database.update("""
                 UPDATE reservations SET status = 'requested', changed_by = 'guardian',
                     previous_starts_at = starts_at, previous_ends_at = ends_at, starts_at = ?, ends_at = ?,

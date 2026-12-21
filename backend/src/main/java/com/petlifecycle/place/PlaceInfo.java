@@ -14,7 +14,7 @@ import java.util.List;
  * @param verifiedOn 마지막으로 확인한 날. 응급 정보는 틀리면 위험해서 화면에 꼭 보여 준다.
  * @param openNow 지금(한국 시간) 영업 중인지. 공휴일은 알 수 없어서 요일 기준이다.
  */
-record PlaceInfo(boolean open24Hours, boolean nightCare, boolean emergency, String note, List<Hours> hours,
+public record PlaceInfo(boolean open24Hours, boolean nightCare, boolean emergency, String note, List<Hours> hours,
         String source, LocalDate verifiedOn, boolean openNow) {
 
     /**
@@ -22,7 +22,7 @@ record PlaceInfo(boolean open24Hours, boolean nightCare, boolean emergency, Stri
      *
      * @param day ISO 요일(월=1 … 일=7)
      */
-    record Hours(int day, LocalTime opens, LocalTime closes, LocalTime breakStarts, LocalTime breakEnds) {
+    public record Hours(int day, LocalTime opens, LocalTime closes, LocalTime breakStarts, LocalTime breakEnds) {
 
         boolean overnight() {
             return !closes.isAfter(opens);
@@ -30,7 +30,7 @@ record PlaceInfo(boolean open24Hours, boolean nightCare, boolean emergency, Stri
     }
 
     /** now에 영업 중인지. 전날 밤부터 자정을 넘겨 이어지는 영업도 본다. */
-    static boolean isOpen(boolean open24Hours, List<Hours> hours, LocalDateTime now) {
+    public static boolean isOpen(boolean open24Hours, List<Hours> hours, LocalDateTime now) {
         if (open24Hours) return true;
         var today = now.getDayOfWeek().getValue();
         var yesterday = now.getDayOfWeek().minus(1).getValue();

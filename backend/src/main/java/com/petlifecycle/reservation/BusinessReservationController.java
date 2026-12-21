@@ -1,5 +1,7 @@
 package com.petlifecycle.reservation;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -10,9 +12,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,11 +39,14 @@ class BusinessReservationController {
     private final JdbcTemplate database;
     private final ReservationRepository reservations;
     private final ReservationEvents events;
+    private final ReservationSlots slots;
 
-    BusinessReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events) {
+    BusinessReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events,
+            ReservationSlots slots) {
         this.database = database;
         this.reservations = reservations;
         this.events = events;
+        this.slots = slots;
     }
 
     /**
@@ -147,6 +155,7 @@ class BusinessReservationController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Transactional
     Reservation add(@PathVariable("businessNumber") String businessNumber, @RequestBody ManualReservation input,
             @AuthenticationPrincipal MemberPrincipal member) {
         var kind = owned(businessNumber, member);
@@ -161,6 +170,8 @@ class BusinessReservationController {
         }
         var name = GuardianReservationController.clean(input.customerName(), 50);
         if (name == null) throw ReservationKind.invalid("보호자 이름을 넣어 주세요.");
+        // 업체가 직접 넣을 때는 운영시간 밖도 허용하지만, 다 찬 칸·막은 시간은 막는다.
+        slots.check(businessNumber, kind.category(), input.startsAt(), null, false);
         var made = reservations.insert(new ReservationRepository.NewReservation(businessNumber, kind.category(),
                 input.source(), "confirmed", input.startsAt(), input.endsAt(),
                 kind.service(input.serviceName()), null, null, name,
@@ -178,6 +189,7 @@ class BusinessReservationController {
     record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
 
     @PostMapping("/{id}/confirm")
+    @Transactional
     Reservation confirm(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
             @RequestBody(required = false) Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
         var kind = owned(businessNumber, member);
@@ -191,7 +203,7 @@ class BusinessReservationController {
             if (!decision.startsAt().equals(current.startsAt())
                     || !java.util.Objects.equals(decision.endsAt(), current.endsAt())) {
                 // 다른 시각이면 확정하지 않고 보호자에게 제안한다(보호자가 수락해야 확정).
-                return propose(businessNumber, id, decision, List.of("requested"));
+                return propose(businessNumber, kind, id, decision, List.of("requested"));
             }
         }
         reservations.transition(id, businessNumber, List.of("requested"), "confirmed",
@@ -206,6 +218,7 @@ class BusinessReservationController {
      * 보호자가 수락하면 확정되고, 그때까지는 '확인 중'(changed_by = business)으로 둔다.
      */
     @PostMapping("/{id}/reschedule")
+    @Transactional
     Reservation reschedule(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
             @RequestBody Decision decision, @AuthenticationPrincipal MemberPrincipal member) {
         var kind = owned(businessNumber, member);
@@ -214,10 +227,12 @@ class BusinessReservationController {
         if (!decision.startsAt().isAfter(ReservationRepository.now())) {
             throw ReservationKind.invalid("지난 시각으로는 바꿀 수 없어요.");
         }
-        return propose(businessNumber, id, decision, List.of("requested", "confirmed"));
+        return propose(businessNumber, kind, id, decision, List.of("requested", "confirmed"));
     }
 
-    private Reservation propose(String businessNumber, UUID id, Decision decision, List<String> from) {
+    private Reservation propose(String businessNumber, ReservationKind kind, UUID id, Decision decision,
+            List<String> from) {
+        slots.check(businessNumber, kind.category(), decision.startsAt(), id, false);
         reservations.transition(id, businessNumber, from, "requested", note(decision, false), null,
                 new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
         events.publish(businessNumber, "updated");
@@ -251,6 +266,113 @@ class BusinessReservationController {
         var note = decision == null ? null : GuardianReservationController.clean(decision.note(), 500);
         if (required && note == null) throw ReservationKind.invalid("보호자에게 보낼 사유를 써 주세요.");
         return note;
+    }
+
+    /**
+     * 하루의 예약 칸(예약 추가·다른 시각 제안 화면에서 고를 시각)
+     *
+     * @param exclude 시각을 바꾸는 예약. 자기 자리는 빈 것으로 본다
+     */
+    @GetMapping("/availability")
+    ReservationSlots.Availability availability(@PathVariable("businessNumber") String businessNumber,
+            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(name = "exclude", required = false) UUID exclude,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        var kind = owned(businessNumber, member);
+        if (!ReservationSlots.applies(kind.category())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return slots.day(businessNumber, date, exclude);
+    }
+
+    /**
+     * 예약 받는 틀
+     *
+     * @param slotMinutes 한 칸의 길이(15, 20, 30, 60분)
+     * @param capacity 한 칸에 받을 수 있는 예약 수(1~20)
+     */
+    record SettingsInput(int slotMinutes, int capacity) {}
+
+    @GetMapping("/settings")
+    ReservationSlots.Settings settings(@PathVariable("businessNumber") String businessNumber,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        return slots.settings(businessNumber);
+    }
+
+    @PutMapping("/settings")
+    ReservationSlots.Settings saveSettings(@PathVariable("businessNumber") String businessNumber,
+            @RequestBody SettingsInput input, @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        if (input == null || !List.of(15, 20, 30, 60).contains(input.slotMinutes())) {
+            throw ReservationKind.invalid("예약 단위를 골라 주세요.");
+        }
+        if (input.capacity() < 1 || input.capacity() > 20) throw ReservationKind.invalid("한 칸에 1~20건까지 받을 수 있어요.");
+        var now = Timestamp.from(Instant.now());
+        var updated = database.update("""
+                UPDATE reservation_settings SET slot_minutes = ?, capacity = ?, updated_at = ? WHERE business_number = ?
+                """, input.slotMinutes(), input.capacity(), now, businessNumber);
+        if (updated == 0) {
+            database.update("""
+                    INSERT INTO reservation_settings (business_number, slot_minutes, capacity, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    """, businessNumber, input.slotMinutes(), input.capacity(), now);
+        }
+        return slots.settings(businessNumber);
+    }
+
+    /** 예약을 받지 않기로 막은 시간. [startsAt, endsAt) */
+    record Block(UUID id, LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
+
+    record BlockInput(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
+
+    /** 아직 끝나지 않은 막은 시간, 가까운 것부터 */
+    @GetMapping("/blocks")
+    List<Block> blocks(@PathVariable("businessNumber") String businessNumber,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        return database.query("""
+                SELECT id, starts_at, ends_at, note FROM reservation_blocks
+                WHERE business_number = ? AND ends_at > ? ORDER BY starts_at LIMIT 100
+                """, (row, n) -> new Block(row.getObject("id", UUID.class),
+                        row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class),
+                        row.getString("note")),
+                businessNumber, ReservationRepository.now());
+    }
+
+    /** 시간을 막는다. 이미 들어온 예약은 그대로 두고, 새 요청만 받지 않는다. */
+    @PostMapping("/blocks")
+    @ResponseStatus(HttpStatus.CREATED)
+    Block addBlock(@PathVariable("businessNumber") String businessNumber, @RequestBody BlockInput input,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        if (input == null || input.startsAt() == null || input.endsAt() == null) {
+            throw ReservationKind.invalid("막을 날짜와 시간을 넣어 주세요.");
+        }
+        if (!input.endsAt().isAfter(input.startsAt())) throw ReservationKind.invalid("끝나는 시각이 시작보다 늦어야 해요.");
+        if (input.endsAt().isAfter(input.startsAt().plusDays(31))) {
+            throw ReservationKind.invalid("한 번에 31일까지 막을 수 있어요.");
+        }
+        if (!input.endsAt().isAfter(ReservationRepository.now())) throw ReservationKind.invalid("이미 지난 시간이에요.");
+        var block = new Block(UUID.randomUUID(), input.startsAt(), input.endsAt(),
+                GuardianReservationController.clean(input.note(), 100));
+        database.update("""
+                INSERT INTO reservation_blocks (id, business_number, starts_at, ends_at, note, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, block.id(), businessNumber, block.startsAt(), block.endsAt(), block.note(),
+                Timestamp.from(Instant.now()));
+        events.publish(businessNumber, "updated");
+        return block;
+    }
+
+    @DeleteMapping("/blocks/{blockId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteBlock(@PathVariable("businessNumber") String businessNumber, @PathVariable("blockId") UUID blockId,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        if (database.update("DELETE FROM reservation_blocks WHERE id = ? AND business_number = ?", blockId,
+                businessNumber) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        events.publish(businessNumber, "updated");
     }
 
     /** 내가 신청해 승인받은 업체의 예약 규칙. 아니면 404 */

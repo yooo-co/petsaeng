@@ -1,10 +1,10 @@
 import { useSearchParams } from 'react-router'
-import { useEffect, useState, type SubmitEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
+import { Plus, Settings2 } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
   addReservation, decideReservation, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
-  timesOf, toDateTimes,
+  businessAvailability, timesOf, toDateTimes, usesSlots,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
@@ -12,6 +12,7 @@ import DateField from '../../components/DateField'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import ReservationItem from './ReservationItem'
+import ReservationSettings from './ReservationSettings'
 import { reservationCategory, useBusiness } from './businessContext'
 import styles from './BusinessConsole.module.scss'
 
@@ -26,6 +27,7 @@ const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: ''
 
 type Dialog =
   | { kind: 'add' }
+  | { kind: 'settings' }
   | { kind: 'reschedule' | 'decline' | 'cancel'; reservation: Reservation }
 
 /**
@@ -95,9 +97,16 @@ export function Component() {
       <header className={styles.pageHeader}>
         <div className={styles.pageTitleRow}>
           <h1>예약 관리</h1>
-          <button type="button" className={styles.primary} onClick={() => setDialog({ kind: 'add' })}>
-            <Plus size={18} aria-hidden="true" /> 예약 추가
-          </button>
+          <div className={styles.titleButtons}>
+            {usesSlots(category) && (
+              <button type="button" className={styles.secondary} onClick={() => setDialog({ kind: 'settings' })}>
+                <Settings2 size={18} aria-hidden="true" /> 예약 설정
+              </button>
+            )}
+            <button type="button" className={styles.primary} onClick={() => setDialog({ kind: 'add' })}>
+              <Plus size={18} aria-hidden="true" /> 예약 추가
+            </button>
+          </div>
         </div>
         <p>펫생으로 들어온 요청을 확정하고, 전화·네이버로 받은 예약도 추가해 한곳에서 관리하세요.</p>
       </header>
@@ -177,11 +186,15 @@ export function Component() {
             reload(`${added.customerName}님 예약을 추가했어요.`)
           }} />
       </Modal>
-      <Modal open={!!dialog && dialog.kind !== 'add'} dismissible={!busy} onClose={() => setDialog(null)}
+      <Modal open={dialog?.kind === 'settings'} title="예약 설정" size="wide" onClose={() => setDialog(null)}>
+        <ReservationSettings businessNumber={business.businessNumber} onChanged={() => setVersion((previous) => previous + 1)} />
+      </Modal>
+      <Modal open={!!dialog && dialog.kind !== 'add' && dialog.kind !== 'settings'} dismissible={!busy}
+        onClose={() => setDialog(null)}
         title={dialog?.kind === 'reschedule'
           ? (dialog.reservation.status === 'confirmed' ? '예약 시간 변경' : '다른 시각 제안')
           : dialog?.kind === 'decline' ? '예약 거절' : '예약 취소'}>
-        {dialog && dialog.kind !== 'add' && (
+        {dialog && dialog.kind !== 'add' && dialog.kind !== 'settings' && (
           <DecisionForm kind={dialog.kind} category={category} reservation={dialog.reservation}
             businessNumber={business.businessNumber} onBusy={(value) => setBusy(value ? dialog.reservation.id : '')}
             onClose={() => setDialog(null)} onDone={(message) => {
@@ -204,6 +217,8 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
 }) {
   const [source, setSource] = useState<ReservationSource>('phone')
   const [times, setTimes] = useState<ReservationTimes>({ ...emptyTimes, startDate: koreanDate() })
+  const availability = useMemo(() => usesSlots(category) ? businessAvailability(businessNumber) : undefined,
+    [category, businessNumber])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -243,7 +258,8 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
           </label>
         ))}
       </fieldset>
-      <ReservationTimeFields category={category} times={times} onChange={setTimes} />
+      <ReservationTimeFields category={category} times={times} onChange={setTimes} availability={availability}
+        slots="mark" />
       <div className={formStyles.twoColumns}>
         <label className={formStyles.field}>보호자 이름
           <input name="customerName" required maxLength={50} autoComplete="off" />
@@ -276,6 +292,8 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
   onDone: (message: string) => void
 }) {
   const [times, setTimes] = useState<ReservationTimes>(timesOf(reservation))
+  const availability = useMemo(() => usesSlots(category) ? businessAvailability(businessNumber, reservation.id)
+    : undefined, [category, businessNumber, reservation.id])
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -312,7 +330,8 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
           <p className={formStyles.hint}>
             바꾼 시각은 보호자에게 바로 보내져요. 보호자가 수락하면 확정되고, 그때까지는 &lsquo;보호자 확인 중&rsquo;으로 보여요.
           </p>
-          <ReservationTimeFields category={category} times={times} onChange={setTimes} minDate={koreanDate()} />
+          <ReservationTimeFields category={category} times={times} onChange={setTimes} minDate={koreanDate()}
+            availability={availability} slots="mark" />
         </>
       )}
       <label className={formStyles.field}>

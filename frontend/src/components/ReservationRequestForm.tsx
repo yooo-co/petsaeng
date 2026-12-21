@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
-import { useEffect, useState, type SubmitEvent } from 'react'
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { type Notebook, notebookEndpoint } from '../api/petNotebook'
 import { apiFetch } from '../api/http'
 import type { Place } from '../api/places'
 import {
-  type Reservation, type ReservationTimes, koreanDate, requestReservation, toDateTimes,
+  type Reservation, type ReservationTimes, koreanDate, placeAvailability, requestReservation, toDateTimes, usesSlots,
 } from '../api/reservations'
 import ReservationServiceFields from './ReservationServiceFields'
 import ReservationTimeFields from './ReservationTimeFields'
@@ -25,6 +25,8 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
   const [pets, setPets] = useState<Notebook['pets']>([])
   const [petChoice, setPetChoice] = useState('')
   const [times, setTimes] = useState<ReservationTimes>({ startDate: koreanDate(1), startTime: '10:00', endDate: '', endTime: '' })
+  const availability = useMemo(() => usesSlots(place.category) ? placeAvailability(place.id) : undefined,
+    [place.category, place.id])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -108,7 +110,8 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
           <input name="petName" required maxLength={60} autoComplete="off" />
         </label>
       )}
-      <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()} />
+      <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()}
+        availability={availability} />
       <ReservationServiceFields category={place.category}
         noteLabel={place.category === 'hospital' ? '병원에 남길 말' : '업체에 남길 말'} />
       {error && <p className={styles.error} role="alert">{error}</p>}

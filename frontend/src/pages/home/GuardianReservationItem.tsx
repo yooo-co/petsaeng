@@ -1,9 +1,9 @@
-import { useState, type SubmitEvent } from 'react'
+import { useMemo, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { MessageSquareText } from 'lucide-react'
 import {
   type Reservation, type ReservationTimes, cancelMyReservation, formatDateTime, formatPeriod,
-  acceptMyReservation, isActive, isExpired, isProposal, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
+  acceptMyReservation, isActive, myAvailability, usesSlots, isExpired, isProposal, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
@@ -83,9 +83,9 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
       )}
       {moved && (
         <p className={styles.reservationMoved} data-by={reservation.changedBy}>
-          {reservation.changedBy === 'business' ? '병원이 시간을 바꿔 보냈어요. 수락하면 확정돼요'
+          {reservation.changedBy === 'business' ? '병원에서 시간 변경을 요청했어요. 수락하면 확정돼요'
             : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
-          {' · 원래 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
+          {' · 기존 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
         </p>
       )}
       {error && <p className={styles.error} role="alert">{error}</p>}
@@ -131,6 +131,8 @@ function RescheduleForm({ reservation, onBusy, onClose, onDone }: {
   onDone: (changed: Reservation) => void
 }) {
   const [times, setTimes] = useState<ReservationTimes>(timesOf(reservation))
+  const availability = useMemo(() => usesSlots(reservation.category) ? myAvailability(reservation.id) : undefined,
+    [reservation.category, reservation.id])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -158,7 +160,8 @@ function RescheduleForm({ reservation, onBusy, onClose, onDone }: {
       <p className={formStyles.hint}>
         <strong>{reservation.businessName}</strong> · 지금 {formatPeriod(reservation)}
       </p>
-      <ReservationTimeFields category={reservation.category} times={times} onChange={setTimes} minDate={koreanDate()} />
+      <ReservationTimeFields category={reservation.category} times={times} onChange={setTimes} minDate={koreanDate()}
+        availability={availability} />
       <ReservationServiceFields category={reservation.category} defaultService={reservation.serviceName}
         defaultNote={reservation.requestNote}
         noteLabel={reservation.category === 'hospital' ? '병원에 남길 말' : '업체에 남길 말'} />

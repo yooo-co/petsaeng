@@ -746,3 +746,91 @@
 
   &:hover { background: colors.$color-selected-background; }
 }
+
+// 예약 설정 모달
+.titleButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.8rem;
+  background: colors.$color-white;
+  color: colors.$color-accent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    border-color: colors.$color-accent;
+  }
+}
+
+.slotSettings {
+  display: grid;
+  gap: 1.5rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  > form + form {
+    padding-block-start: 1.25rem;
+    border-block-start: 1px solid colors.$color-lavender-line;
+  }
+}
+
+.checkLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.blockList {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid colors.$color-lavender-line;
+    border-radius: 0.7rem;
+    background: colors.$color-white;
+    font-size: 0.88rem;
+  }
+
+  small {
+    color: colors.$color-text-secondary;
+  }
+
+  button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid colors.$color-danger-border;
+    border-radius: 999px;
+    background: colors.$color-white;
+    color: colors.$color-danger;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+}

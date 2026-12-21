@@ -113,6 +113,17 @@
     color: colors.$color-accent;
     font-weight: 650;
   }
+
+  &[data-disabled] {
+    color: colors.$color-text-secondary;
+    opacity: 0.6;
+    cursor: not-allowed;
+
+    .hint {
+      color: colors.$color-attention;
+      font-weight: 650;
+    }
+  }
 }
 
 .hint {

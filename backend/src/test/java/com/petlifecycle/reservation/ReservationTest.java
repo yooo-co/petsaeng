@@ -2,6 +2,7 @@ package com.petlifecycle.reservation;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -221,6 +222,69 @@ class ReservationTest {
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> business.reschedule(
                 "0000000506", made.id(), new BusinessReservationController.Decision(tomorrowAt(16), null, null),
                 principal(owner))).getStatusCode());
+    }
+
+    @Test
+    void fullAndBlockedSlotsCannotBeBooked() {
+        var owner = member("owner7@example.test", "김원장");
+        var placeId = place();
+        business("0000000507", owner, placeId, "hospital");
+        var first = member("guardian7@example.test", "이보호");
+        var second = member("guardian8@example.test", "박보호");
+
+        guardian.request(placeId, new GuardianReservationController.ReservationRequest(null, "콩이", tomorrowAt(10),
+                null, null, null), principal(first));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
+                new GuardianReservationController.ReservationRequest(null, "나비", tomorrowAt(10).plusMinutes(10),
+                        null, null, null), principal(second))).getStatusCode(), "확인 중인 요청도 자리를 차지한다(30분 칸에 1건)");
+        var day = tomorrowAt(0).toLocalDate();
+        var slots = guardian.availability(placeId, day).slots();
+        assertEquals("full", slot(slots, 10, 0));
+        assertEquals("open", slot(slots, 10, 30));
+        assertEquals(36, slots.size(), "운영시간 정보가 없으면 06:00~23:30");
+
+        business.saveSettings("0000000507", new BusinessReservationController.SettingsInput(60, 2), principal(owner));
+        var later = guardian.request(placeId, new GuardianReservationController.ReservationRequest(null, "나비",
+                tomorrowAt(10).plusMinutes(30), null, null, null), principal(second));
+        assertEquals("requested", later.status(), "한 칸에 2건이면 같은 시간대에 하나 더 받는다");
+        assertEquals("full", slot(guardian.availability(placeId, day).slots(), 10, 0));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> business.add("0000000507",
+                new BusinessReservationController.ManualReservation("phone", tomorrowAt(10), null, null, "최", null,
+                        null, null), principal(owner))).getStatusCode(), "업체가 직접 넣어도 다 찬 칸은 막는다");
+        assertEquals("open", slot(guardian.myAvailability(later.id(), day, principal(second)).slots(), 10, 0),
+                "시각을 바꿀 때는 내 자리를 빈 것으로 본다");
+
+        var block = business.addBlock("0000000507", new BusinessReservationController.BlockInput(tomorrowAt(14),
+                tomorrowAt(16), "수술"), principal(owner));
+        assertEquals("blocked", slot(guardian.availability(placeId, day).slots(), 15, 0));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
+                new GuardianReservationController.ReservationRequest(null, "콩이", tomorrowAt(15), null, null, null),
+                principal(first))).getStatusCode(), "막은 시간");
+        assertEquals(1, business.blocks("0000000507", principal(owner)).size());
+        business.deleteBlock("0000000507", block.id(), principal(owner));
+        assertEquals("open", slot(guardian.availability(placeId, day).slots(), 15, 0));
+
+        // 운영시간이 있으면 그 밖(휴게시간 포함)은 칸이 없고 요청도 받지 않는다.
+        database.update("""
+                INSERT INTO place_details (place_id, source, verified_on, updated_by, updated_at)
+                VALUES (?, 'business', CURRENT_DATE, ?, CURRENT_TIMESTAMP)
+                """, placeId, owner);
+        database.update("""
+                INSERT INTO place_hours (place_id, day_of_week, opens, closes, break_starts, break_ends)
+                VALUES (?, ?, '09:00', '18:00', '13:00', '14:00')
+                """, placeId, day.getDayOfWeek().getValue());
+        var hours = guardian.availability(placeId, day);
+        assertEquals(List.of(day.getDayOfWeek().getValue()), hours.openDays());
+        assertEquals(8, hours.slots().size(), "09~13시, 14~18시를 1시간 칸으로");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
+                new GuardianReservationController.ReservationRequest(null, "콩이", tomorrowAt(13), null, null, null),
+                principal(first))).getStatusCode(), "휴게시간");
+        assertTrue(guardian.availability(placeId, day.plusDays(1)).slots().isEmpty(), "쉬는 요일");
+    }
+
+    private static String slot(List<ReservationSlots.Slot> slots, int hour, int minute) {
+        return slots.stream().filter(slot -> slot.time().equals(java.time.LocalTime.of(hour, minute))).findFirst()
+                .map(ReservationSlots.Slot::state).orElse("none");
     }
 
     private Reservation reservations(String businessNumber, UUID owner) {

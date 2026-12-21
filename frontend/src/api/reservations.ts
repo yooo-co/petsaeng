@@ -269,3 +269,61 @@ export function decideReservation(businessNumber: string, id: string,
   decision: ReservationDecision = {}) {
   return send<Reservation>(`${businessPath(businessNumber)}/${id}/${action}`, 'POST', decision, '처리하지 못했어요.')
 }
+
+// 예약 칸(병원): 업체가 정한 단위·한 칸 정원·운영시간·막은 시간으로 고를 수 있는 시각
+
+/** open(고를 수 있음), full(마감), blocked(병원이 막음), past(지난 시각) */
+export type SlotState = 'open' | 'full' | 'blocked' | 'past'
+
+export type Availability = {
+  date: string
+  slotMinutes: number
+  /** 문을 여는 요일(ISO 월=1 … 일=7) */
+  openDays: number[]
+  /** 운영시간 안의 칸만 온다. time은 "HH:mm" 또는 "HH:mm:ss" */
+  slots: { time: string; state: SlotState }[]
+}
+
+export type LoadAvailability = (date: string, signal: AbortSignal) => Promise<Availability>
+
+/** 칸으로 예약을 받는 업종인지(지금은 병원만) */
+export const usesSlots = (category: string) => category === 'hospital'
+
+export const placeAvailability = (placeId: string): LoadAvailability => (date, signal) =>
+  get<Availability>(`/api/places/${placeId}/availability?date=${date}`, signal, '예약 가능한 시간을 불러오지 못했어요.')
+
+export const myAvailability = (reservationId: string): LoadAvailability => (date, signal) =>
+  get<Availability>(`/api/me/reservations/${reservationId}/availability?date=${date}`, signal,
+    '예약 가능한 시간을 불러오지 못했어요.')
+
+export const businessAvailability = (businessNumber: string, exclude?: string): LoadAvailability => (date, signal) =>
+  get<Availability>(`${businessPath(businessNumber)}/availability?date=${date}${exclude ? `&exclude=${exclude}` : ''}`,
+    signal, '예약 현황을 불러오지 못했어요.')
+
+export type SlotSettings = { slotMinutes: number; capacity: number }
+
+export const slotMinuteChoices = [15, 20, 30, 60]
+
+export function getSlotSettings(businessNumber: string, signal: AbortSignal) {
+  return get<SlotSettings>(`${businessPath(businessNumber)}/settings`, signal, '예약 설정을 불러오지 못했어요.')
+}
+
+export function saveSlotSettings(businessNumber: string, settings: SlotSettings) {
+  return send<SlotSettings>(`${businessPath(businessNumber)}/settings`, 'PUT', settings, '예약 설정을 저장하지 못했어요.')
+}
+
+/** 병원이 예약을 받지 않기로 막은 시간. [startsAt, endsAt) */
+export type ReservationBlock = { id: string; startsAt: string; endsAt: string; note: string | null }
+
+export function listBlocks(businessNumber: string, signal: AbortSignal) {
+  return get<ReservationBlock[]>(`${businessPath(businessNumber)}/blocks`, signal, '막은 시간을 불러오지 못했어요.')
+}
+
+export function addBlock(businessNumber: string, block: Omit<ReservationBlock, 'id'>) {
+  return send<ReservationBlock>(`${businessPath(businessNumber)}/blocks`, 'POST', block, '시간을 막지 못했어요.')
+}
+
+export async function deleteBlock(businessNumber: string, id: string) {
+  const response = await apiFetch(`${businessPath(businessNumber)}/blocks/${id}`, { method: 'DELETE' })
+  if (!response.ok) throw await apiError(response, '막은 시간을 풀지 못했어요.')
+}

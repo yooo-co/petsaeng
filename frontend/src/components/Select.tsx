@@ -3,7 +3,8 @@ import * as RadixSelect from '@radix-ui/react-select'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import styles from './Select.module.scss'
 
-type SelectOption = { value: string; label: string; hint?: string }
+/** disabled: 보이지만 고를 수 없는 항목(예: 마감된 시각) */
+type SelectOption = { value: string; label: string; hint?: string; disabled?: boolean }
 
 type Props = {
   options: SelectOption[]
@@ -47,7 +48,8 @@ export default function Select({ options, label, placeholder, value, onChange, n
           </RadixSelect.ScrollUpButton>
           <RadixSelect.Viewport className={styles.viewport}>
             {options.map((option) => (
-              <RadixSelect.Item key={option.value} value={option.value} className={styles.item}>
+              <RadixSelect.Item key={option.value} value={option.value} className={styles.item}
+                disabled={option.disabled}>
                 <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
                 {option.hint && <span className={styles.hint}>{option.hint}</span>}
                 <RadixSelect.ItemIndicator className={styles.indicator}>
