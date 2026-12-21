@@ -566,7 +566,7 @@
 
   &[data-status="requested"] { background: colors.$color-unlisted-background; color: colors.$color-unlisted-accent; }
   &[data-status="confirmed"] { background: colors.$color-picked-background; color: colors.$color-picked-accent; }
-  &[data-status="declined"], &[data-status="canceled"] {
+  &[data-status="declined"], &[data-status="canceled"], &[data-expired] {
     background: colors.$color-status-neutral-background;
     color: colors.$color-status-neutral-text;
   }

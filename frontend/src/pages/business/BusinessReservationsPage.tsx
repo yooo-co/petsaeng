@@ -31,7 +31,7 @@ type Dialog =
  * 업종(병원·미용·호텔·유치원)에 따라 시각 칸이 달라진다.
  */
 export function Component() {
-  const { business, refreshSummary } = useBusiness()
+  const { business, refreshSummary, recentCancels, summaryVersion } = useBusiness()
   const category = reservationCategory(business) ?? 'hospital'
   const [params, setParams] = useSearchParams()
   const view = (views.some(({ id }) => id === params.get('view')) ? params.get('view') : 'requested') as ReservationView
@@ -54,7 +54,7 @@ export function Component() {
         if (!controller.signal.aborted) setLoadError(true)
       })
     return () => controller.abort()
-  }, [business, view, date, version])
+  }, [business, view, date, version, summaryVersion])
 
   function changeView(next: ReservationView) {
     setItems(null)
@@ -116,6 +116,12 @@ export function Component() {
         </div>
       )}
 
+      {view !== 'past' && recentCancels > 0 && (
+        <p className={styles.cancelNotice} role="status">
+          최근 하루 동안 보호자가 취소한 예약이 {recentCancels}건 있어요.
+          <button type="button" className={styles.cancelNoticeLink} onClick={() => changeView('past')}>지난·취소에서 보기</button>
+        </p>
+      )}
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
 
@@ -132,7 +138,7 @@ export function Component() {
               <ul className={styles.reservations}>
                 {items.map((item) => (
                   <ReservationItem key={item.id} reservation={item} actions={
-                    item.status === 'requested' ? (
+                    item.status === 'requested' && item.startsAt > nowText ? (
                       <>
                         <button type="button" className={styles.primarySmall} disabled={!!busy}
                           onClick={() => void confirm(item)}>{busy === item.id ? '확정 중' : '확정'}</button>

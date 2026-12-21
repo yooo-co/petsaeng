@@ -38,7 +38,8 @@ class BusinessReservationController {
     }
 
     /**
-     * @param view requested(확인할 요청), upcoming(다가오는 확정 예약), past(지난 예약과 거절·취소)
+     * @param view requested(확인할 요청: 아직 시각이 오지 않은 것), upcoming(다가오는 확정 예약),
+     *     past(지난 예약, 응답 없이 시각이 지난 요청, 거절·취소)
      * @param date 이 날짜(한국)의 예약만. 없으면 전체
      */
     @GetMapping
@@ -50,7 +51,10 @@ class BusinessReservationController {
         var dateFilter = date == null ? "" : " AND r.starts_at >= ? AND r.starts_at < ?";
         var args = new java.util.ArrayList<Object>(List.of(businessNumber));
         String where = switch (view) {
-            case "requested" -> "r.business_number = ? AND r.status = 'requested'";
+            case "requested" -> {
+                args.add(now);
+                yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?";
+            }
             case "upcoming" -> {
                 args.add(now.toLocalDate().atStartOfDay());
                 yield "r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ?";
@@ -74,16 +78,22 @@ class BusinessReservationController {
      *
      * @param requested 확인을 기다리는 요청 수
      * @param today 오늘(한국) 확정 예약
+     * @param recentGuardianCancels 최근 하루 동안 보호자가 취소한 예약 수(업체가 놓치지 않게 알린다)
      */
-    record Summary(int requested, List<Reservation> today, int upcoming) {}
+    record Summary(int requested, List<Reservation> today, int upcoming, int recentGuardianCancels) {}
 
     @GetMapping("/summary")
     Summary summary(@PathVariable("businessNumber") String businessNumber, @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
-        var today = ReservationRepository.now().toLocalDate();
+        var now = ReservationRepository.now();
+        var today = now.toLocalDate();
         var requested = database.queryForObject(
-                "SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'requested'",
-                Integer.class, businessNumber);
+                "SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'requested' AND starts_at > ?",
+                Integer.class, businessNumber, now);
+        var recentCancels = database.queryForObject("""
+                SELECT COUNT(*) FROM reservations
+                WHERE business_number = ? AND status = 'canceled' AND canceled_by = 'guardian' AND updated_at >= ?
+                """, Integer.class, businessNumber, java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(1))));
         var upcoming = database.queryForObject("""
                 SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'confirmed' AND starts_at >= ?
                 """, Integer.class, businessNumber, today.plusDays(1).atStartOfDay());
@@ -91,7 +101,8 @@ class BusinessReservationController {
                 r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at < ?
                 ORDER BY r.starts_at
                 """, businessNumber, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
-        return new Summary(requested == null ? 0 : requested, todays, upcoming == null ? 0 : upcoming);
+        return new Summary(requested == null ? 0 : requested, todays, upcoming == null ? 0 : upcoming,
+                recentCancels == null ? 0 : recentCancels);
     }
 
     /** 전화·네이버·방문 등으로 받은 예약. 업체가 받은 것이라 바로 확정 상태다. */

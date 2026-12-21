@@ -6,8 +6,12 @@ export type BusinessContext = {
   business: MyBusiness
   /** 확인을 기다리는 예약 요청 수(메뉴 배지) */
   pendingRequests: number
+  /** 최근 하루 동안 보호자가 취소한 예약 수 */
+  recentCancels: number
   /** 예약을 처리한 뒤 메뉴 배지를 다시 센다 */
   refreshSummary: () => void
+  /** 요약을 다시 셀 때마다 바뀐다. 예약 목록도 이걸 보고 함께 새로 불러온다 */
+  summaryVersion: number
   /** 업체 연락처를 바꾼 뒤 새 정보로 바꿔 끼운다 */
   onBusinessChanged: (business: MyBusiness) => void
 }

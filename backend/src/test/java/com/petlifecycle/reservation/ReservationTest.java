@@ -171,6 +171,21 @@ class ReservationTest {
         assertEquals(tomorrowAt(15), byBusiness.previousStartsAt());
 
         guardian.cancel(made.id(), principal(guardianId));
+        var summary = business.summary("0000000506", principal(owner));
+        assertEquals(1, summary.recentGuardianCancels(), "보호자가 취소하면 업체에 알린다");
+        assertEquals(0, summary.requested());
+        assertTrue(business.list("0000000506", "past", null, principal(owner)).stream()
+                .anyMatch(item -> item.id().equals(made.id())), "보호자 취소는 지난·취소 탭으로");
+
+        // 응답 없이 시각이 지난 요청은 확인할 요청에서 빠지고 지난 예약으로 간다.
+        database.update("UPDATE reservations SET status = 'requested', starts_at = ? WHERE id = ?",
+                ReservationRepository.now().minusHours(1), made.id());
+        assertTrue(business.list("0000000506", "requested", null, principal(owner)).isEmpty());
+        assertEquals(0, business.summary("0000000506", principal(owner)).requested());
+        assertTrue(business.list("0000000506", "past", null, principal(owner)).stream()
+                .anyMatch(item -> item.id().equals(made.id())));
+        database.update("UPDATE reservations SET status = 'canceled', starts_at = ? WHERE id = ?",
+                tomorrowAt(17), made.id());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> guardian.reschedule(
                 made.id(), new GuardianReservationController.Reschedule(tomorrowAt(16), null, null, null),
                 principal(guardianId))).getStatusCode(), "취소한 예약은 바꿀 수 없다");

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { MessageSquareText } from 'lucide-react'
 import {
   type Reservation, type ReservationTimes, cancelMyReservation, formatDateTime, formatPeriod,
-  isActive, koreanDate, koreanNow, rescheduleMyReservation, statusLabels, timesOf, toDateTimes,
+  isActive, isExpired, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
@@ -48,9 +48,9 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
           {reservation.businessName}
           {reservation.serviceName && <span className={styles.serviceTag}>{reservation.serviceName}</span>}
         </strong>
-        <span className={styles.reservationStatus} data-status={reservation.status}>
-          {statusLabels[reservation.status]}
-          {reservation.status === 'canceled' && reservation.canceledBy === 'business' && ' (병원)'}
+        <span className={styles.reservationStatus} data-status={reservation.status}
+          data-expired={isExpired(reservation, now) || undefined}>
+          {statusLabel(reservation, 'guardian', now)}
         </span>
       </div>
       <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>

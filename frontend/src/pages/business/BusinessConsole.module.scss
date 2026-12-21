@@ -494,7 +494,9 @@
     background: colors.$color-unlisted-background;
   }
 
-  &[data-status="declined"], &[data-status="canceled"] {
+  &[data-status="declined"], &[data-status="canceled"], &[data-expired] {
+    border-color: colors.$color-lavender-line;
+    background: colors.$color-white;
     opacity: 0.75;
   }
 }
@@ -521,9 +523,15 @@
 .status {
   &[data-status="requested"] { background: colors.$color-white; color: colors.$color-unlisted-accent; }
   &[data-status="confirmed"] { background: colors.$color-picked-background; color: colors.$color-picked-accent; }
-  &[data-status="declined"], &[data-status="canceled"] {
+  &[data-status="declined"], &[data-status="canceled"], &[data-expired] {
     background: colors.$color-status-neutral-background;
     color: colors.$color-status-neutral-text;
+  }
+
+  // 보호자가 취소한 예약은 놓치지 않게 벽돌색으로
+  &[data-status="canceled"][data-by="guardian"] {
+    background: colors.$color-danger-soft;
+    color: colors.$color-attention;
   }
 }
 
@@ -676,4 +684,31 @@
   .stats {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+// 보호자가 취소한 예약 알림(예약 관리 위)
+.cancelNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  margin: 0 0 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid colors.$color-danger-border;
+  border-radius: 0.8rem;
+  background: colors.$color-danger-soft;
+  color: colors.$color-attention;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.cancelNotice .cancelNoticeLink {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }

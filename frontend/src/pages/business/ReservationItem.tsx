@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { MessageSquareText, Phone } from 'lucide-react'
-import { type Reservation, formatDateTime, formatPeriod, sourceLabels, statusLabels } from '../../api/reservations'
+import { type Reservation, formatDateTime, formatPeriod, isExpired, sourceLabels, statusLabel } from '../../api/reservations'
 import styles from './BusinessConsole.module.scss'
 
 /**
@@ -13,13 +13,15 @@ export default function ReservationItem({ reservation, compact = false, actions 
   actions?: ReactNode
 }) {
   return (
-    <li className={styles.reservation} data-status={reservation.status}>
+    <li className={styles.reservation} data-status={reservation.status} data-expired={isExpired(reservation) || undefined}>
       <div className={styles.reservationTop}>
         <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>
-        {!compact && <span className={styles.status} data-status={reservation.status}>
-          {statusLabels[reservation.status]}
-          {reservation.status === 'canceled' && reservation.canceledBy === 'guardian' && ' (보호자)'}
-        </span>}
+        {!compact && (
+          <span className={styles.status} data-status={reservation.status} data-expired={isExpired(reservation) || undefined}
+            data-by={reservation.canceledBy ?? undefined}>
+            {statusLabel(reservation, 'business')}
+          </span>
+        )}
         <span className={styles.source} data-source={reservation.source}>{sourceLabels[reservation.source]}</span>
         {reservation.status === 'requested' && reservation.changedBy === 'guardian' && (
           <span className={styles.changeTag}>변경 요청</span>

@@ -28,6 +28,7 @@ export default function BusinessLayout() {
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null)
   const [current, setCurrent] = useState(rememberedBusiness)
   const [pendingRequests, setPendingRequests] = useState(0)
+  const [recentCancels, setRecentCancels] = useState(0)
   const [summaryVersion, setSummaryVersion] = useState(0)
   const [error, setError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
@@ -51,10 +52,28 @@ export default function BusinessLayout() {
     if (!business || !category) return
     const controller = new AbortController()
     getReservationSummary(business.businessNumber, controller.signal)
-      .then((summary) => setPendingRequests(summary.requested))
-      .catch(() => setPendingRequests(0))
+      .then((summary) => {
+        setPendingRequests(summary.requested)
+        setRecentCancels(summary.recentGuardianCancels)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPendingRequests(0)
+      })
     return () => controller.abort()
   }, [business, category, summaryVersion])
+
+  // 보호자가 새로 요청하거나 취소한 것을 놓치지 않게 1분마다, 그리고 창으로 돌아올 때 다시 센다.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') setSummaryVersion((previous) => previous + 1)
+    }
+    const timer = window.setInterval(refresh, 60_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [])
 
   const refreshSummary = useCallback(() => setSummaryVersion((previous) => previous + 1), [])
 
@@ -84,7 +103,10 @@ export default function BusinessLayout() {
   }, [])
 
   const context: BusinessContext | null = business
-    ? { business, pendingRequests: category ? pendingRequests : 0, refreshSummary, onBusinessChanged } : null
+    ? {
+      business, pendingRequests: category ? pendingRequests : 0, recentCancels: category ? recentCancels : 0,
+      refreshSummary, onBusinessChanged, summaryVersion,
+    } : null
 
   return (
     <div className={styles.page}>
@@ -109,8 +131,9 @@ export default function BusinessLayout() {
               {category && (
                 <li>
                   <MenuLink to="/business/reservations" icon={CalendarCheck} label="예약 관리"
-                    hint={pendingRequests > 0 ? `확인할 요청 ${pendingRequests}건` : '요청 확정·예약 추가'}
-                    attention={pendingRequests > 0} />
+                    hint={pendingRequests > 0 ? `확인할 요청 ${pendingRequests}건`
+                      : recentCancels > 0 ? `보호자 취소 ${recentCancels}건` : '요청 확정·예약 추가'}
+                    attention={pendingRequests > 0 || recentCancels > 0} />
                 </li>
               )}
               {business.placeId && (

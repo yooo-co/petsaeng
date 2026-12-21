@@ -38,6 +38,23 @@ export const statusLabels: Record<ReservationStatus, string> = {
   canceled: '취소',
 }
 
+/**
+ * 화면에 보일 상태. 응답 없이 시각이 지난 요청은 '응답 없이 지남', 취소는 누가 했는지 붙인다.
+ * by: 보는 쪽(보호자 화면이면 guardian). 상대가 취소한 경우만 누가 했는지 밝힌다.
+ */
+export function statusLabel(reservation: Reservation, by: 'guardian' | 'business', now = koreanNow()) {
+  if (reservation.status === 'requested' && reservation.startsAt <= now) return '응답 없이 지남'
+  if (reservation.status === 'canceled' && reservation.canceledBy && reservation.canceledBy !== by) {
+    return reservation.canceledBy === 'guardian' ? '보호자 취소' : '병원 취소'
+  }
+  return statusLabels[reservation.status]
+}
+
+/** 응답 없이 시각이 지난 요청 */
+export function isExpired(reservation: Reservation, now = koreanNow()) {
+  return reservation.status === 'requested' && reservation.startsAt <= now
+}
+
 export const sourceLabels: Record<ReservationSource, string> = {
   petsaeng: '펫생',
   phone: '전화',
@@ -194,7 +211,13 @@ export function timesOf(reservation: Pick<Reservation, 'startsAt' | 'endsAt'>): 
 
 export type ReservationView = 'requested' | 'upcoming' | 'past'
 
-export type ReservationSummary = { requested: number; today: Reservation[]; upcoming: number }
+export type ReservationSummary = {
+  requested: number
+  today: Reservation[]
+  upcoming: number
+  /** 최근 하루 동안 보호자가 취소한 예약 수 */
+  recentGuardianCancels: number
+}
 
 const businessPath = (businessNumber: string) => `/api/me/businesses/${businessNumber}/reservations`
 
