@@ -37,48 +37,11 @@
   text-align: center;
 }
 
-.mark {
-  display: grid;
-  inline-size: 5.5rem;
-  block-size: 5.5rem;
-  margin-block-end: 0.75rem;
-  place-items: center;
-  border: 1px solid colors.$color-glass-edge;
-  border-radius: 1.9rem;
-  background: color.change(colors.$color-surface, $alpha: 0.73);
-  box-shadow: 0 12px 26px color.change(colors.$color-accent, $alpha: 0.16);
-  transform: rotate(-8deg);
-}
-
-.paw {
-  position: relative;
-  inline-size: 1.75rem;
-  block-size: 1.3rem;
-  margin-block-start: 0.85rem;
-  border-radius: 65% 65% 48% 48%;
-  background: colors.$color-accent;
-
-  &::before {
-    position: absolute;
-    inset-block-start: -0.53rem;
-    inset-inline-start: -0.26rem;
-    inline-size: 0.46rem;
-    block-size: 0.62rem;
-    border-radius: 50%;
-    background: colors.$color-accent;
-    box-shadow:
-      0.55rem -0.39rem colors.$color-accent,
-      1.15rem -0.39rem colors.$color-accent,
-      1.7rem 0 colors.$color-accent;
-    content: "";
-  }
-}
-
-.brandName {
-  font-size: clamp(1.55rem, 4vw, 2.55rem);
-  font-weight: 750;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+// 로고는 너비로 크기를 정한다(높이는 비율대로).
+.brandLogo.brandLogo {
+  inline-size: min(100%, 15rem);
+  block-size: auto;
+  margin-block-end: 0.35rem;
 }
 
 .tagline {
@@ -193,19 +156,9 @@
     padding: 0.9rem;
   }
 
-  .mark {
-    inline-size: 2.6rem;
-    block-size: 2.6rem;
+  .brandLogo.brandLogo {
+    inline-size: 9rem;
     margin: 0;
-    border-radius: 0.9rem;
-  }
-
-  .paw {
-    scale: 0.55;
-  }
-
-  .brandName {
-    font-size: 1.15rem;
   }
 
   .tagline {
@@ -411,11 +364,8 @@
     padding-block: 1.15rem;
   }
 
-  .mark {
-    inline-size: 3.75rem;
-    block-size: 3.75rem;
-    margin-block-end: 0.25rem;
-    border-radius: 1.25rem;
+  .brandLogo.brandLogo {
+    inline-size: 11rem;
   }
 }
 

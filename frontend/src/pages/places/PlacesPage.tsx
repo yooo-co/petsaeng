@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { Circle, CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
-import { CalendarPlus, List, LocateFixed, MapPinned, Navigation, PawPrint, RotateCw, Search, X } from 'lucide-react'
+import { CalendarPlus, List, LocateFixed, MapPinned, Navigation, RotateCw, Search, X } from 'lucide-react'
+import Logo from '../../components/Logo'
 import {
   type Bounds, type InfoFilters, type Nearby, type Place, type PlaceCategory, type PlaceQuery, type Province,
   formatDistance, getRegions, infoFilterLabels, noInfoFilters, placeCategories, searchPlaces, todayHours,
@@ -295,7 +296,7 @@ export function Component() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link to="/home"><PawPrint size={19} aria-hidden="true" /> 펫생</Link>
+        <Link to="/home" aria-label="펫생 홈"><Logo /></Link>
       </header>
       <h1 className={styles.title}>업체 찾기</h1>
 

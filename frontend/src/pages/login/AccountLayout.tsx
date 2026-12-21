@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Logo from '../../components/Logo'
 import styles from './LoginPage.module.scss'
 
 type AccountLayoutProps = {
@@ -15,10 +16,7 @@ export default function AccountLayout({ title, children, variant }: AccountLayou
     <main className={styles.page}>
       <div className={panelClass}>
         <div className={styles.brand}>
-          <div className={styles.mark} aria-hidden="true">
-            <span className={styles.paw} />
-          </div>
-          <span className={styles.brandName}>펫생</span>
+          <Logo className={styles.brandLogo} />
           <p className={styles.tagline}>반려동물의 생애 기록을 한곳에서</p>
         </div>
         <section className={styles.content} aria-labelledby="account-title">

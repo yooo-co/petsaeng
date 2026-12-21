@@ -1,10 +1,11 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, CalendarCheck, House, LogOut, ReceiptText, Store, Stethoscope, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarCheck, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
 import { getReservationSummary } from '../../api/reservations'
 import { businessHome } from '../../api/session'
+import Logo from '../../components/Logo'
 import Select from '../../components/Select'
 import { type BusinessContext, reservationCategory } from './businessContext'
 import useReservationEvents, { useNotificationPermission } from './useReservationEvents'
@@ -117,7 +118,7 @@ export default function BusinessLayout() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <span className={styles.brand}><Store size={19} aria-hidden="true" /> 펫생 업체</span>
+        <span className={styles.brand}><Logo /><span className={styles.brandTag}>업체</span></span>
         <div className={styles.headerActions}>
           <button type="button" onClick={() => void signOut()} disabled={loggingOut}>
             <LogOut size={16} aria-hidden="true" /> {loggingOut ? '로그아웃 중' : '로그아웃'}

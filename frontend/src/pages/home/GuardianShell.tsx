@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
-import { LogOut, Menu, PawPrint, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
+import Logo from '../../components/Logo'
 import { logout } from '../../api/businessApplications'
 import GuardianMenuItems from './GuardianMenu'
 import useMyReservations from './useMyReservations'
@@ -60,7 +61,7 @@ export default function GuardianShell({ title, side, children }: {
     <main className={styles.page}>
       <header className={styles.header}>
         {/* 로고를 누르면 내 수첩(홈)으로 */}
-        <Link to="/home" className={styles.homeLink}><PawPrint size={19} aria-hidden="true" /> 펫생</Link>
+        <Link to="/home" className={styles.homeLink} aria-label="펫생 홈"><Logo /></Link>
         <nav className={styles.headerActions} aria-label="계정">
           <button type="button" className={styles.desktopOnly} disabled={loggingOut} onClick={signOut}>
             {logoutLabel}
