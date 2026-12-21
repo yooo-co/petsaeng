@@ -71,8 +71,11 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
         }
         return
       }
+      // 저장해도 편집 칸은 그대로 두고, 버튼이 '저장 중'에서 '저장'으로 돌아오는 것으로 끝났음을 알린다.
       onSaved(await response.json())
-      close()
+      setPhoto(null)
+      setPreviewUrl('')
+      setRemovePhoto(false)
     } catch {
       setError('프로필을 저장할 수 없어요. 잠시 후 다시 시도해 주세요.')
     } finally {

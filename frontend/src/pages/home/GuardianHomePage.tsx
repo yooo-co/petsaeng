@@ -41,7 +41,6 @@ export default function GuardianHomePage() {
   const [category, setCategory] = useState('')
   const [loadError, setLoadError] = useState(false)
   const [error, setError] = useState('')
-  const [profileNotice, setProfileNotice] = useState('')
   const [familySharingPetId, setFamilySharingPetId] = useState<string | null>(null)
   const [petFormBusy, setPetFormBusy] = useState(false)
   const pet = notebook?.pets.find(({ id }) => id === selected)
@@ -101,7 +100,6 @@ export default function GuardianHomePage() {
     setFamilySharingPetId(null)
     setSearch('')
     setCategory('')
-    setProfileNotice('')
     setEditor(null)
     setError('')
   }
@@ -116,7 +114,6 @@ export default function GuardianHomePage() {
       ...previous,
       pets: previous.pets.map((item) => item.id === updated.id ? updated : item),
     })
-    setProfileNotice('반려동물 정보를 저장했어요.')
   }
 
   function addEntry(added: NotebookEntry) {
@@ -199,7 +196,6 @@ export default function GuardianHomePage() {
                 {pet.canManagePet && (
                   <div className={styles.profileActions}>
                     <button type="button" onClick={() => {
-                      setProfileNotice('')
                       setEditor('profile')
                     }}>정보 수정</button>
                     <button type="button" aria-expanded={familySharingPetId === pet.id}
@@ -211,10 +207,9 @@ export default function GuardianHomePage() {
                 )}
               </div>
               {editor === 'profile' && (
-                <PetProfileEditor key={pet.id} pet={pet} close={() => setEditor(null)} onSaved={saveProfile} />
+                <PetProfileEditor key={`profile-${pet.id}`} pet={pet} close={() => setEditor(null)} onSaved={saveProfile} />
               )}
-              {profileNotice && <p role="status" className={styles.muted}>{profileNotice}</p>}
-              {pet.canManagePet && <PetFamilySharing key={pet.id} petId={pet.id} open={familySharingPetId === pet.id}
+              {pet.canManagePet && <PetFamilySharing key={`family-${pet.id}`} petId={pet.id} open={familySharingPetId === pet.id}
                 onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
             </section>
           )}
