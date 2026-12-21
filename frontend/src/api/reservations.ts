@@ -1,6 +1,6 @@
 import { apiError, apiFetch } from './http'
 
-export type ReservationStatus = 'requested' | 'confirmed' | 'declined' | 'canceled'
+type ReservationStatus = 'requested' | 'confirmed' | 'declined' | 'canceled'
 export type ReservationSource = 'petsaeng' | 'phone' | 'naver' | 'kakao' | 'walk_in' | 'other'
 
 /** 예약 한 건. 시각은 한국 시간 "2026-12-20T10:30:00" */
@@ -31,7 +31,7 @@ export type Reservation = {
   createdAt: string
 }
 
-export const statusLabels: Record<ReservationStatus, string> = {
+const statusLabels: Record<ReservationStatus, string> = {
   requested: '확인 중',
   confirmed: '확정',
   declined: '거절',

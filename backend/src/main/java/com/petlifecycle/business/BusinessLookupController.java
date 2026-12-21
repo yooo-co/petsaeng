@@ -38,11 +38,6 @@ public class BusinessLookupController {
                 .build();
     }
 
-    @PostMapping("/api/businesses/status")
-    BusinessStatus lookup(@RequestBody LookupRequest request) {
-        return new BusinessStatus(fetchStatus(normalizeNumber(request.businessNumber())));
-    }
-
     @PostMapping("/api/businesses/verify")
     BusinessStatus verify(@RequestBody BusinessIdentity request, HttpSession session) {
         var identity = request.normalized();
@@ -153,7 +148,6 @@ public class BusinessLookupController {
     record NtsValidationResponse(List<NtsMatch> data) {}
     record NtsMatch(String b_no, String valid) {}
 
-    record LookupRequest(String businessNumber) {}
     record BusinessStatus(String status) {}
     record NtsRequest(List<String> b_no) {}
     record NtsResponse(List<NtsStatus> data) {}

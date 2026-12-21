@@ -91,9 +91,9 @@ class PetNotebookControllerTest {
         assertEquals(first.id(), notebook.list(family.member()).pets().getFirst().id());
         assertFalse(notebook.list(family.member()).pets().getFirst().owned());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.updateNeutered(first.id(), new PetNotebookController.NeuterInput(false), family.member()))
-                .getStatusCode());
-        notebook.updateNeutered(first.id(), new PetNotebookController.NeuterInput(false), owner.member());
+                () -> profile.update(first.id(), new PetProfileController.ProfileInput(false, false), null,
+                        family.member())).getStatusCode());
+        profile.update(first.id(), new PetProfileController.ProfileInput(false, false), null, owner.member());
         assertEquals(false, notebook.list(family.member()).pets().getFirst().neutered());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> notebook.addEntry(first.id(), clinic, family.member())).getStatusCode());

@@ -6,7 +6,7 @@ import {
 import styles from './PlaceCard.module.scss'
 
 /** 운영 정보 배지: 영업 중/종료, 24시간, 야간, 응급 */
-export function InfoBadges({ place }: { place: Place }) {
+function InfoBadges({ place }: { place: Place }) {
   const info = place.info
   if (!info) return <small className={styles.noInfo}>운영 정보 미확인</small>
   return (
@@ -24,7 +24,7 @@ export function InfoBadges({ place }: { place: Place }) {
 }
 
 /** 고른 업체의 요일별 운영시간, 메모, 출처·확인일 */
-export function InfoDetails({ place }: { place: Place }) {
+function InfoDetails({ place }: { place: Place }) {
   const info = place.info
   if (!info) {
     return <p className={styles.infoMissing}>아직 운영시간을 확인하지 못했어요. 방문 전에 전화로 확인해 주세요.</p>

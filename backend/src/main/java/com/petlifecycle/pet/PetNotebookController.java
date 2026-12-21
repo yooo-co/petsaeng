@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.petlifecycle.security.MemberPrincipal;
 
 /**
- * 수첩 조회와 기록·일정(추가·수정·삭제), 중성화 여부, 돌봄 메모 수정.
+ * 수첩 조회와 기록·일정(추가·수정·삭제), 돌봄 메모 수정. 중성화 여부·사진은 PetProfileController.
  * 다가오는 일정에는 업체가 확정한 예약도 함께 보여 준다(예약 표에서 바로 읽어 취소·변경이 곧바로 반영된다).
  */
 @RestController
@@ -84,15 +84,6 @@ class PetNotebookController {
                         row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class)),
                 LocalDate.now(KOREA).atStartOfDay(), memberId, memberId, memberId);
         return new Notebook(pets, entries, reservations);
-    }
-
-    @PostMapping(value = "/pets/{petId}/neutered", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Transactional
-    NeuterInput updateNeutered(@PathVariable("petId") UUID petId, @RequestBody NeuterInput input,
-            @AuthenticationPrincipal MemberPrincipal member) {
-        access.requireManager(petId, member, true);
-        database.update("UPDATE pets SET neutered = ? WHERE id = ?", input.neutered(), petId);
-        return input;
     }
 
     @PostMapping(value = "/pets/{petId}/entries", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -186,7 +177,6 @@ class PetNotebookController {
         return new CareNote(note);
     }
 
-    record NeuterInput(Boolean neutered) {}
     record EntryInput(String kind, String category, String title, String notes, LocalDate date) {}
     record Entry(UUID id, UUID petId, String kind, String category, String title, String notes, LocalDate date) {}
     /**

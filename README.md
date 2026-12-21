@@ -57,18 +57,22 @@ backend/src/main/java/com/petlifecycle/
 ├── security/   Spring Security 설정, 회원·운영자 로그인 정보, 운영자 권한, CSRF 토큰 발급
 ├── member/     회원 로그인, 회원가입, 포트원 본인확인, /api/me
 ├── operator/   운영자 로그인·비밀번호 변경, 운영자 계정 관리, 최고 관리자 생성
-├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사
-├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급)
-├── pet/        반려동물 등록·수첩·가족 공유·프로필 사진
+├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사, 업체 홈(내 업체·연락처 수정)
+├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급), 펫생 직접 등록 업체·합치기
+├── reservation/ 예약 요청·변경·취소, 업체 예약 관리, 업체 화면 실시간 알림(SSE)
+├── pet/        반려동물 등록·수첩(기록·일정 수정·삭제)·가족 공유·프로필 사진
+├── dev/        로컬 bootRun에서만 켜지는 데모 데이터(데모 동물병원과 예약)
 └── common/     헬스 체크, 정기 작업 설정, 공용 유틸
 backend/src/main/resources/db/migration/   Flyway 마이그레이션(DB 공통)
 backend/src/main/resources/db/vendor/      DB마다 문법이 다른 마이그레이션(postgresql, 테스트용 h2)
 
 frontend/src/
 ├── api/          서버 호출. http.ts의 apiFetch가 CSRF 토큰을 붙이고, ApiError가 서버의 오류 문구를 전한다
-├── components/   공용 Modal(기본 dialog + Motion), Select(Radix UI)
-├── lib/          카카오맵 불러오기
-└── pages/        login(회원 로그인·가입), home(수첩·업체 홈), places(업체 찾기), operator(운영자 콘솔)
+├── components/   공용 Modal(기본 dialog + Motion), Select(Radix UI), 업체 카드, 운영 정보·예약 폼, 계정 설정
+├── lib/          카카오맵 불러오기·주소 좌표 찾기
+├── styles/       _colors.scss(모든 색 변수), global.scss
+└── pages/        login(로그인·가입), home(보호자: 수첩·내 예약·내 정보), business(업체 콘솔),
+                  places(업체 찾기), operator(운영자 콘솔)
 ```
 
 ### 인증과 보안
@@ -87,8 +91,19 @@ Flyway 도입 전부터 쓰던 로컬 DB는 처음 실행할 때 자동으로 �
 
 ## 개발 범위(V1.0)
 
-회원 인증, 반려동물 등록·수첩·가족 공유, 업체 가입·심사, 업체 찾기(동물병원)와 운영 정보, 운영자 콘솔까지 만들었다.
-데모 모드, 디지털 신분증, 기록 타임라인, 기록 기반 AI 질의응답, 리뷰는 이어서 만든다.
+회원 인증, 반려동물 등록·수첩·가족 공유, 업체 가입·심사, 업체 찾기(동물병원)와 운영 정보, 예약(요청·확정·변경·취소),
+업체 콘솔, 운영자 콘솔까지 만들었다.
+데모 모드, 디지털 신분증, 기록 타임라인, 기록 기반 AI 질의응답, 리뷰, 문자·알림톡 알림은 이어서 만든다.
+
+### 예약
+
+- 보호자는 업체 찾기에서 펫생 인증 병원에 예약을 요청한다. 병원은 진료·건강검진·예방접종 중에서 고르고, 진료면 증상을 적는다.
+- 상태: 확인 중(requested) → 확정(confirmed) / 거절(declined) / 취소(canceled). 보호자가 시각을 바꾸면 다시 확인 중이 되고,
+  업체가 바꾸면 바로 확정된다(`changed_by`, 바꾸기 전 시각을 남긴다). 응답 없이 시각이 지난 요청은 지난 예약으로 넘어간다.
+- 업체는 전화·네이버 등으로 받은 예약도 직접 추가해 한곳에서 관리한다(`source`). 업종 규칙은 `ReservationKind`에 모여 있다.
+- 확정된 예약은 보호자 수첩의 다가오는 일정에 함께 보인다(복사하지 않고 예약 표에서 읽는다).
+- 보호자가 요청·변경·취소하면 업체 화면에 SSE(`GET /api/me/businesses/{사업자번호}/reservations/events`)로 바로 알린다.
+  연결은 서버 메모리에 있으므로 서버를 여러 대로 늘리면 Redis pub/sub 등으로 서버끼리 전달해야 한다.
 
 ## KG이니시스 본인확인 테스트
 
