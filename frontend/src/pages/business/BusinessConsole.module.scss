@@ -745,6 +745,22 @@
   font-weight: 650;
 
   &:hover { background: colors.$color-selected-background; }
+
+  // 켜져 있을 때(끄기 버튼)는 회색 실선으로 차분하게
+  &[data-on] {
+    border-style: solid;
+    border-color: colors.$color-neutral-border;
+    color: colors.$color-cancel-text;
+
+    &:hover { background: colors.$color-status-neutral-background; }
+  }
+}
+
+.notifyHint {
+  margin: 0.5rem 0 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 // 예약 설정 모달

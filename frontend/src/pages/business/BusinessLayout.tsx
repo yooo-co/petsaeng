@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, CalendarCheck, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
+import { Bell, BellOff, CalendarCheck, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
 import { getReservationSummary } from '../../api/reservations'
@@ -155,10 +155,21 @@ export default function BusinessLayout() {
               )}
               <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="로그인 계정·사업자 정보" /></li>
             </ul>
-            {category && notifications.permission === 'default' && (
-              <button type="button" className={styles.notifyButton} onClick={() => void notifications.ask()}>
-                <Bell size={16} aria-hidden="true" /> 새 예약 알림 켜기
-              </button>
+            {category && notifications.permission !== 'unsupported' && (
+              <>
+                {notifications.on ? (
+                  <button type="button" className={styles.notifyButton} data-on onClick={notifications.turnOff}>
+                    <BellOff size={16} aria-hidden="true" /> 새 예약 알림 끄기
+                  </button>
+                ) : (
+                  <button type="button" className={styles.notifyButton} onClick={() => void notifications.turnOn()}>
+                    <Bell size={16} aria-hidden="true" /> 새 예약 알림 켜기
+                  </button>
+                )}
+                {notifications.permission === 'denied' && (
+                  <p className={styles.notifyHint}>브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠를 눌러 알림을 허용해 주세요.</p>
+                )}
+              </>
             )}
           </nav>
         )}

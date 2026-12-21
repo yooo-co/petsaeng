@@ -13,6 +13,29 @@ const messages: Partial<Record<ReservationEventType, string>> = {
 const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window
 
 /**
+ * 펫생 안에서 알림을 끈 상태. 브라우저 허락은 사이트가 거둘 수 없어서(브라우저 설정에서만 바뀐다),
+ * 허락은 그대로 두고 펫생이 알림을 띄우지 않는다. 이 브라우저에만 기억한다.
+ */
+const mutedKey = 'petsaeng_business_notifications_off'
+
+function isMuted() {
+  try {
+    return localStorage.getItem(mutedKey) === '1'
+  } catch {
+    return false
+  }
+}
+
+function setMuted(muted: boolean) {
+  try {
+    if (muted) localStorage.setItem(mutedKey, '1')
+    else localStorage.removeItem(mutedKey)
+  } catch {
+    // 기억하지 못해도 이번 화면에서는 바뀐다.
+  }
+}
+
+/**
  * 업체의 예약 소식을 서버에서 바로 받는다(SSE). 소식이 오면 onEvent를 부르고,
  * 창이 뒤에 있을 때 보호자 쪽 소식(요청·변경·취소)은 브라우저 알림으로도 띄운다(허락한 경우).
  * 연결이 끊기면 EventSource가 알아서 다시 연결한다.
@@ -27,7 +50,7 @@ export default function useReservationEvents(businessNumber: string | null, busi
       onEvent(type)
       const message = messages[type]
       if (message && document.visibilityState !== 'visible' && notificationsSupported
-        && Notification.permission === 'granted') {
+        && Notification.permission === 'granted' && !isMuted()) {
         new Notification(businessName, { body: message, tag: `petsaeng-${businessNumber}` })
       }
     })
@@ -35,15 +58,27 @@ export default function useReservationEvents(businessNumber: string | null, busi
   }, [businessNumber, businessName, onEvent])
 }
 
-/** 브라우저 알림 허락 상태. 아직 묻지 않았으면 'default' */
+/**
+ * 새 예약 알림 켜기·끄기. permission은 브라우저 허락 상태(아직 묻지 않았으면 'default'),
+ * on은 실제로 알림이 뜨는지(허락했고 펫생에서 끄지 않음).
+ */
 export function useNotificationPermission() {
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(
     notificationsSupported ? Notification.permission : 'unsupported')
+  const [muted, setMutedState] = useState(isMuted)
 
-  async function ask() {
+  async function turnOn() {
     if (!notificationsSupported) return
-    setPermission(await Notification.requestPermission())
+    setMuted(false)
+    setMutedState(false)
+    if (Notification.permission === 'default') setPermission(await Notification.requestPermission())
+    else setPermission(Notification.permission)
   }
 
-  return { permission, ask }
+  function turnOff() {
+    setMuted(true)
+    setMutedState(true)
+  }
+
+  return { permission, on: permission === 'granted' && !muted, turnOn, turnOff }
 }
