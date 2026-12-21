@@ -12,20 +12,20 @@ import { reservationCategory, useBusiness } from './businessContext'
 import styles from './BusinessConsole.module.scss'
 
 const tabs = [
-  { id: 'closures', label: '휴진 달력' },
   { id: 'hours', label: '운영시간·공휴일' },
+  { id: 'closures', label: '휴진 일정' },
 ] as const
 
 /**
  * 운영 관리: 언제 문을 여는지 한곳에서 정한다.
- * - 휴진 달력: 한 달을 보며 휴진할 날·시간을 고른다(예약을 칸으로 받는 병원).
- * - 운영시간·공휴일: 업체 찾기에 보이는 진료 형태·요일별 운영시간·공휴일 운영을 고치고 미리 본다.
+ * - 운영시간·공휴일(처음 탭): 업체 찾기에 보이는 진료 형태·요일별 운영시간·공휴일 운영을 고치고 미리 본다.
+ * - 휴진 일정: 달력에서 날짜를 골라 그날 휴진할 시간을 정한다(예약을 칸으로 받는 병원).
  */
 export function Component() {
   const { business } = useBusiness()
   const [params, setParams] = useSearchParams()
   const calendar = usesSlots(reservationCategory(business) ?? '')
-  const tab = !calendar || params.get('tab') === 'hours' ? 'hours' : 'closures'
+  const tab = calendar && params.get('tab') === 'closures' ? 'closures' : 'hours'
   const [place, setPlace] = useState<Place | null>(null)
   const [placeError, setPlaceError] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -76,7 +76,7 @@ export function Component() {
         <div className={styles.tabs} role="tablist" aria-label="운영 관리">
           {tabs.map(({ id, label }) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id}
-              onClick={() => setParams(id === 'closures' ? {} : { tab: id }, { replace: true })}>
+              onClick={() => setParams(id === 'hours' ? {} : { tab: id }, { replace: true })}>
               {label}
             </button>
           ))}

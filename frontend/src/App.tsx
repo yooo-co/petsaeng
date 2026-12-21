@@ -24,7 +24,7 @@ const router = createBrowserRouter([
       { index: true, lazy: () => import('./pages/business/BusinessDashboardPage') },
       { path: 'reservations', lazy: () => import('./pages/business/BusinessReservationsPage') },
       { path: 'operations', lazy: () => import('./pages/business/BusinessPlacePage') },
-      { path: 'place', element: <Navigate to="/business/operations?tab=hours" replace /> },
+      { path: 'place', element: <Navigate to="/business/operations" replace /> },
       { path: 'info', lazy: () => import('./pages/business/BusinessInfoPage') },
     ],
   },

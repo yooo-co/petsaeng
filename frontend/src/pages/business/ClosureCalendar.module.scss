@@ -1,6 +1,6 @@
 @use "../../styles/colors";
 
-// 휴진 달력(업체 > 운영 관리). 왼쪽 달력, 오른쪽 고른 날의 시간 칸. 좁으면 위아래로.
+// 휴진 일정(업체 > 운영 관리). 왼쪽 달력, 오른쪽 고른 날의 시간 칸. 좁으면 위아래로.
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);

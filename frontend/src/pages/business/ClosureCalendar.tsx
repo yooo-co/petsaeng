@@ -56,7 +56,7 @@ function rangesOn(blocks: ReservationBlock[], date: string) {
 type DayState = { kind: 'open' | 'weekdayOff' | 'holidayOff' | 'closed' | 'partial'; label?: string }
 
 /**
- * 휴진 달력(업체 > 운영 관리). 한 달을 보며 휴진인 날·시간을 확인하고, 날짜를 누르면 그날 시간 칸을 골라 휴진을 정한다.
+ * 휴진 일정(업체 > 운영 관리). 한 달을 보며 휴진인 날·시간을 확인하고, 날짜를 누르면 그날 시간 칸을 골라 휴진을 정한다.
  * 칸을 고른 뒤 [저장]을 눌러야 보호자 예약 화면에 반영된다.
  */
 export default function ClosureCalendar({ businessNumber, info }: { businessNumber: string; info: PlaceInfo | null }) {
@@ -109,7 +109,7 @@ export default function ClosureCalendar({ businessNumber, info }: { businessNumb
 
   return (
     <div className={styles.layout}>
-      <section className={styles.calendar} aria-label="휴진 달력">
+      <section className={styles.calendar} aria-label="휴진 일정 달력">
         <header className={styles.monthBar}>
           <button type="button" aria-label="이전 달" onClick={() => move(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
           <h3>{view.year}년 {view.month + 1}월</h3>
