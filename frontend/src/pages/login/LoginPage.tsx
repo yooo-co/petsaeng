@@ -2,6 +2,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { rememberFamilyInvite, takeFamilyInvitePath } from '../../api/petNotebook'
+import { rememberLoginId, rememberedLoginId } from '../../api/rememberedLogin'
 import { getMemberProfile, login, memberHome } from '../../api/session'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
@@ -14,6 +15,7 @@ export default function LoginPage() {
   const next = params.get('next')
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [savedId] = useState(rememberedLoginId)
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -25,6 +27,7 @@ export default function LoginPage() {
     try {
       const response = await login(form.get('email'), form.get('password'))
       if (response.ok) {
+        rememberLoginId(form.get('remember') ? String(form.get('email') ?? '').trim() : null)
         if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
         const invitePath = takeFamilyInvitePath()
         if (invitePath) {
@@ -57,6 +60,7 @@ export default function LoginPage() {
             type="email"
             autoComplete="username"
             placeholder="name@example.com"
+            defaultValue={savedId}
             required
           />
         </div>
@@ -67,6 +71,10 @@ export default function LoginPage() {
           autoComplete="current-password"
           placeholder="비밀번호 입력"
         />
+        <label className={styles.remember}>
+          <input type="checkbox" name="remember" defaultChecked={!!savedId} />
+          아이디 기억하기
+        </label>
         <button className={styles.submit} type="submit" disabled={submitting}>
           {submitting ? '로그인 중' : '로그인'}
         </button>

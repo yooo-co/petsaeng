@@ -36,6 +36,12 @@ class DemoDataTest {
                 VALUES ('0000000401', ?, '옛 테스트 업체', '옛 테스트', ?, '02-000-0000', '주소', 'hospital', 'approved')
                 """, old, LocalDate.of(2020, 1, 1));
 
+        var pending = UUID.randomUUID();
+        database.update("""
+                INSERT INTO members (id, email, password_hash, ci_hash, full_name, birth_date, phone_number)
+                VALUES (?, 'business-pending@example.test', 'unused', ?, '심사 대기', ?, '01000000000')
+                """, pending, pending.toString().replace("-", "").repeat(2), LocalDate.of(1980, 1, 1));
+
         var demo = new DemoData(database, passwords, transaction);
         demo.run(null);
         demo.run(null);
@@ -56,6 +62,8 @@ class DemoDataTest {
         assertTrue(passwords.matches(DemoData.DEMO_PASSWORD, (String) business.get("password_hash")));
         assertEquals(1, database.queryForObject("SELECT COUNT(*) FROM members WHERE email = ?", Integer.class,
                 DemoData.DEMO_EMAIL));
+        assertEquals("pending@example.test", database.queryForObject("SELECT email FROM members WHERE id = ?",
+                String.class, pending), "긴 테스트 아이디를 짧게 바꾼다");
         assertEquals(3, database.queryForObject("SELECT COUNT(*) FROM reservations WHERE business_number = ?",
                 Integer.class, DemoData.DEMO_BUSINESS_NUMBER), "예약은 처음 한 번만 넣는다");
     }

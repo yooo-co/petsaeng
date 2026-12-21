@@ -1105,3 +1105,21 @@
     }
   }
 }
+
+// 로그인 '아이디 기억하기'
+.remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  justify-self: start;
+  color: colors.$color-text-secondary;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  input {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: colors.$color-accent;
+  }
+}

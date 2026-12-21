@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Map;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ import com.petlifecycle.place.PetsaengPlaces;
  *   <li>가상 동물병원 업체 하나를 승인된 상태로 만든다. 공공데이터 목록에 없던 병원이라 펫생이 직접 등록한 병원으로 올린다.</li>
  *   <li>그 병원에 예약 몇 건을 넣는다(확인할 요청 하나, 오늘·내일 확정 예약).</li>
  *   <li>예전 개발용 테스트 업체 계정(business-approved@example.test)과 그 데이터를 지운다.</li>
+ *   <li>예전 긴 테스트 아이디를 짧게 바꾼다(demo-hospital → hospital, business-pending → pending).</li>
  * </ul>
  * 여러 번 돌아도 결과가 같다.
  */
@@ -38,7 +40,11 @@ class DemoData implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoData.class);
 
-    static final String DEMO_EMAIL = "demo-hospital@example.test";
+    static final String DEMO_EMAIL = "hospital@example.test";
+    /** 예전 아이디 → 지금 아이디 */
+    static final Map<String, String> RENAMED = Map.of(
+            "demo-hospital@example.test", DEMO_EMAIL,
+            "business-pending@example.test", "pending@example.test");
     static final String DEMO_PASSWORD = "00000000";
     static final String DEMO_BUSINESS_NUMBER = "9990000001";
     static final String OLD_TEST_EMAIL = "business-approved@example.test";
@@ -57,9 +63,19 @@ class DemoData implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         transaction.executeWithoutResult(status -> {
             removeMember(OLD_TEST_EMAIL);
+            RENAMED.forEach(this::renameMember);
             createDemoHospital();
             createDemoReservations();
         });
+    }
+
+    /** 새 아이디가 아직 없을 때만 바꾼다(여러 번 돌아도 같다). */
+    private void renameMember(String from, String to) {
+        var changed = database.update("""
+                UPDATE members SET email = ? WHERE email = ?
+                  AND NOT EXISTS (SELECT 1 FROM members WHERE email = ?)
+                """, to, from, to);
+        if (changed > 0) log.info("테스트 아이디를 바꿨어요: {} → {}", from, to);
     }
 
     private void createDemoHospital() {
