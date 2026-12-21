@@ -25,11 +25,11 @@ html:has(dialog[open]) {
 button.cancel-button.cancel-button {
   border-color: colors.$color-neutral-border;
   background: colors.$color-white;
-  color: colors.$color-text-secondary;
+  color: colors.$color-cancel-text;
 
   &:hover:not(:disabled) {
     border-color: colors.$color-icon-subtle;
     background: colors.$color-status-neutral-background;
-    color: colors.$color-text-primary;
+    color: colors.$color-cancel-text-hover;
   }
 }
