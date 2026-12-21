@@ -42,7 +42,7 @@ export default function ReservationTimeFields({ category, times, onChange, minDa
     latest.current = { times, onChange }
   })
   const [loaded, setLoaded] = useState<{ date: string; data: Availability | null } | null>(null)
-  const [openDays, setOpenDays] = useState<number[] | null>(null)
+  const [openDays, setOpenDays] = useState<{ days: number[]; dates: string[] } | null>(null)
 
   useEffect(() => {
     if (!availability || !times.startDate) return
@@ -50,7 +50,7 @@ export default function ReservationTimeFields({ category, times, onChange, minDa
     const controller = new AbortController()
     availability(date, controller.signal).then((data) => {
       setLoaded({ date, data })
-      setOpenDays(data.openDays)
+      setOpenDays({ days: data.openDays, dates: data.closedDates ?? [] })
       // 고른 시각이 그날 고를 수 없는 시각이면 비운다.
       const current = latest.current.times
       const chosen = data.slots.find((slot) => shortTime(slot.time) === current.startTime)
@@ -75,7 +75,8 @@ export default function ReservationTimeFields({ category, times, onChange, minDa
   const step = ready?.data?.slotMinutes ?? 30
   // ISO(월=1 … 일=7) → 달력(일=0 … 토=6)
   const closedWeekdays = slots === 'only' && openDays
-    ? [0, 1, 2, 3, 4, 5, 6].filter((day) => !openDays.includes(day === 0 ? 7 : day)) : undefined
+    ? [0, 1, 2, 3, 4, 5, 6].filter((day) => !openDays.days.includes(day === 0 ? 7 : day)) : undefined
+  const closedDates = slots === 'only' ? openDays?.dates : undefined
   const waiting = Boolean(availability && times.startDate && !ready)
   const noSlots = slots === 'only' && ready?.data && !ready.data.slots.some((slot) => slot.state === 'open')
 
@@ -84,6 +85,7 @@ export default function ReservationTimeFields({ category, times, onChange, minDa
       <fieldset className={styles.timeRow}>
         <legend>{kind.startLabel}</legend>
         <DateField label={`${kind.startLabel} 날짜`} min={minDate} value={times.startDate} closedWeekdays={closedWeekdays}
+          closedDates={closedDates}
           onChange={(startDate) => set({ startDate })} />
         <TimeSelect label={`${kind.startLabel} 시각`} from="06:00" to="23:30" step={step} only={only} states={states}
           value={times.startTime} disabled={waiting}

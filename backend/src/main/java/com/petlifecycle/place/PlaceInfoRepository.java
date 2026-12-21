@@ -71,17 +71,29 @@ class PlaceInfoRepository {
                             time(row.getTime("break_ends"))));
         });
         var now = now();
+        // 오늘과 어제(자정을 넘겨 이어지는 영업)가 공휴일인지
+        var holidays = new HashMap<LocalDate, String>();
+        database.query("SELECT holiday_date, name FROM public_holidays WHERE holiday_date BETWEEN ? AND ?",
+                (java.sql.ResultSet row) -> {
+                    holidays.put(row.getObject("holiday_date", LocalDate.class), row.getString("name"));
+                }, now.toLocalDate().minusDays(1), now.toLocalDate());
+        var todayHoliday = holidays.get(now.toLocalDate());
         var found = new HashMap<UUID, PlaceInfo>();
         named.query("""
-                SELECT place_id, open_24_hours, night_care, emergency, note, source, verified_on FROM place_details
-                WHERE place_id IN (:ids)
+                SELECT place_id, open_24_hours, night_care, emergency, note, source, verified_on,
+                       holiday_mode, holiday_opens, holiday_closes
+                FROM place_details WHERE place_id IN (:ids)
                 """, ids, row -> {
             var id = row.getObject("place_id", UUID.class);
             var days = List.copyOf(hours.getOrDefault(id, List.of()));
             var open24 = row.getBoolean("open_24_hours");
+            var rule = new PlaceInfo.HolidayRule(row.getString("holiday_mode"), time(row.getTime("holiday_opens")),
+                    time(row.getTime("holiday_closes")));
             found.put(id, new PlaceInfo(open24, row.getBoolean("night_care"), row.getBoolean("emergency"),
                     row.getString("note"), days, row.getString("source"),
-                    row.getObject("verified_on", LocalDate.class), PlaceInfo.isOpen(open24, days, now)));
+                    row.getObject("verified_on", LocalDate.class),
+                    PlaceInfo.isOpen(open24, days, rule, holidays::containsKey, now), rule.mode(), rule.opens(),
+                    rule.closes(), todayHoliday));
         });
         return found;
     }
@@ -101,17 +113,21 @@ class PlaceInfoRepository {
         var now = Timestamp.from(Instant.now(clock));
         var changed = database.update("""
                 UPDATE place_details SET open_24_hours = ?, night_care = ?, emergency = ?, note = ?, source = ?,
-                    verified_on = ?, updated_by = ?, updated_by_member = ?, updated_at = ?
+                    verified_on = ?, updated_by = ?, updated_by_member = ?, updated_at = ?,
+                    holiday_mode = ?, holiday_opens = ?, holiday_closes = ?
                 WHERE place_id = ?
                 """, input.open24Hours(), input.nightCare(), input.emergency(), input.note(), source,
-                input.verifiedOn(), operatorId, memberId, now, placeId);
+                input.verifiedOn(), operatorId, memberId, now, mode(input), sqlTime(input.holidayOpens()),
+                sqlTime(input.holidayCloses()), placeId);
         if (changed == 0) {
             database.update("""
                     INSERT INTO place_details (place_id, open_24_hours, night_care, emergency, note, source,
-                        verified_on, updated_by, updated_by_member, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        verified_on, updated_by, updated_by_member, updated_at, holiday_mode, holiday_opens,
+                        holiday_closes)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, placeId, input.open24Hours(), input.nightCare(), input.emergency(), input.note(), source,
-                    input.verifiedOn(), operatorId, memberId, now);
+                    input.verifiedOn(), operatorId, memberId, now, mode(input), sqlTime(input.holidayOpens()),
+                    sqlTime(input.holidayCloses()));
         }
         database.update("DELETE FROM place_hours WHERE place_id = ?", placeId);
         database.batchUpdate("""
@@ -126,6 +142,14 @@ class PlaceInfoRepository {
     boolean delete(UUID placeId) {
         database.update("DELETE FROM place_hours WHERE place_id = ?", placeId);
         return database.update("DELETE FROM place_details WHERE place_id = ?", placeId) > 0;
+    }
+
+    private static String mode(PlaceInfoInput input) {
+        return input.holidayMode() == null ? "open" : input.holidayMode();
+    }
+
+    private static Time sqlTime(LocalTime value) {
+        return value == null ? null : Time.valueOf(value);
     }
 
     private static LocalTime time(Time value) {

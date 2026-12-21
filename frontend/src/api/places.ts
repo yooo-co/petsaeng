@@ -46,8 +46,29 @@ export type PlaceInfo = {
   hours: PlaceHours[]
   source: 'operator' | 'business'
   verifiedOn: string
-  /** 지금(한국 시간) 영업 중인지. 공휴일은 반영하지 못한다 */
+  /** 지금(한국 시간) 영업 중인지. 공휴일 운영까지 반영한다 */
   openNow: boolean
+  /** 공휴일 운영: open(평소대로), closed(휴진), hours(holidayOpens~holidayCloses만) */
+  holidayMode: HolidayMode
+  holidayOpens: string | null
+  holidayCloses: string | null
+  /** 오늘이 공휴일이면 그 이름(예: 기독탄신일) */
+  todayHoliday: string | null
+}
+
+export type HolidayMode = 'open' | 'closed' | 'hours'
+
+export const holidayModeLabels: Record<HolidayMode, string> = {
+  open: '평소대로 진료', closed: '휴진', hours: '시간 따로',
+}
+
+/** "공휴일 휴진", "공휴일 10:00–14:00". 평소대로면 null */
+export function formatHolidayRule(info: PlaceInfo) {
+  if (info.holidayMode === 'closed') return '공휴일 휴진'
+  if (info.holidayMode === 'hours' && info.holidayOpens && info.holidayCloses) {
+    return `공휴일 ${shortTime(info.holidayOpens)}–${shortTime(info.holidayCloses)}`
+  }
+  return null
 }
 
 export const dayNames = ['', '월', '화', '수', '목', '금', '토', '일']
@@ -77,6 +98,11 @@ export function koreanToday() {
 }
 
 export function todayHours(info: PlaceInfo) {
+  // 오늘이 공휴일이면 공휴일 운영을 먼저 알린다.
+  if (info.todayHoliday && info.holidayMode === 'closed') return `오늘 ${info.todayHoliday} 휴진`
+  if (info.todayHoliday && info.holidayMode === 'hours' && info.holidayOpens && info.holidayCloses) {
+    return `오늘 ${info.todayHoliday} ${shortTime(info.holidayOpens)}–${shortTime(info.holidayCloses)}`
+  }
   if (info.open24Hours) return '24시간 운영'
   const today = info.hours.find((hours) => hours.day === koreanToday())
   return today ? `오늘 ${formatHours(today)}` : '오늘 휴무'

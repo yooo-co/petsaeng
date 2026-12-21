@@ -21,6 +21,8 @@ type Props = {
   disabled?: boolean
   /** 고를 수 없는 요일(JS 기준 일=0 … 토=6). 예: 병원 휴무 요일 */
   closedWeekdays?: number[]
+  /** 고를 수 없는 날('YYYY-MM-DD'). 예: 공휴일 휴진 */
+  closedDates?: string[]
 }
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
@@ -47,7 +49,7 @@ function formatDateLabel(value: string) {
  * 모달(<dialog>) 안에서 열릴 때는 그 모달 안에 붙여 모달 뒤로 숨지 않게 한다.
  */
 export default function DateField({ value, onChange, label, placeholder = '날짜 선택', min, max, name, disabled,
-  closedWeekdays }: Props) {
+  closedWeekdays, closedDates }: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [container, setContainer] = useState<HTMLElement | null>(null)
@@ -58,6 +60,7 @@ export default function DateField({ value, onChange, label, placeholder = '날�
     ...(minDate ? [{ before: minDate }] : []),
     ...(maxDate ? [{ after: maxDate }] : []),
     ...(closedWeekdays?.length ? [{ dayOfWeek: closedWeekdays }] : []),
+    ...(closedDates ?? []).map((date) => toDate(date)!),
   ]
 
   return (

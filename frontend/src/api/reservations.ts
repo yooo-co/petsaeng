@@ -280,6 +280,8 @@ export type Availability = {
   slotMinutes: number
   /** 문을 여는 요일(ISO 월=1 … 일=7) */
   openDays: number[]
+  /** 공휴일 휴진하는 날('YYYY-MM-DD') */
+  closedDates: string[]
   /** 운영시간 안의 칸만 온다. time은 "HH:mm" 또는 "HH:mm:ss" */
   slots: { time: string; state: SlotState }[]
 }

@@ -1,5 +1,5 @@
 import { apiError, apiFetch } from './http'
-import type { PlaceHours, PlaceInfo } from './places'
+import type { HolidayMode, PlaceHours, PlaceInfo } from './places'
 
 type OperatorPlace = {
   id: string
@@ -53,6 +53,9 @@ export type PlaceInfoInput = {
   note: string | null
   hours: PlaceHours[]
   verifiedOn: string
+  holidayMode: HolidayMode
+  holidayOpens: string | null
+  holidayCloses: string | null
 }
 
 const endpoint = '/api/operator/places'

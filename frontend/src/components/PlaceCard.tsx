@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { BadgeCheck, Phone } from 'lucide-react'
 import {
-  type Place, dayNames, formatDistance, formatHours, koreanToday, todayHours,
+  type Place, dayNames, formatDistance, formatHolidayRule, formatHours, koreanToday, todayHours,
 } from '../api/places'
 import styles from './PlaceCard.module.scss'
 
@@ -17,8 +17,9 @@ function InfoBadges({ place }: { place: Place }) {
       {info.open24Hours && <span className={styles.badge} data-tone="accent">24시간</span>}
       {info.nightCare && !info.open24Hours && <span className={styles.badge} data-tone="accent">야간 진료</span>}
       {info.emergency && <span className={styles.badge} data-tone="alert">응급 진료</span>}
-      {/* 24시간이면 배지로 충분해서 "24시간 운영"을 또 쓰지 않는다. */}
-      {!info.open24Hours && <span className={styles.today}>{todayHours(info)}</span>}
+      {/* 24시간이면 배지로 충분해서 "24시간 운영"을 또 쓰지 않는다. 다만 오늘 공휴일이라 다르게 열면 알린다. */}
+      {(!info.open24Hours || (info.todayHoliday && info.holidayMode !== 'open'))
+        && <span className={styles.today}>{todayHours(info)}</span>}
     </span>
   )
 }
@@ -45,6 +46,7 @@ function InfoDetails({ place }: { place: Place }) {
           })}
         </dl>
       )}
+      {formatHolidayRule(info) && <p className={styles.infoNote}>{formatHolidayRule(info)}</p>}
       {info.note && <p className={styles.infoNote}>{info.note}</p>}
     </div>
   )

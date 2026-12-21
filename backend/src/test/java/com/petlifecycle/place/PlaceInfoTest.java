@@ -37,6 +37,50 @@ class PlaceInfoTest {
     }
 
     @Test
+    void followsTheHolidayRuleOnPublicHolidays() {
+        var weekday = List.of(hours(1, "09:00", "19:00"), hours(2, "09:00", "19:00"));
+        java.util.function.Predicate<LocalDate> mondayOff = MONDAY::equals;
+        var noon = LocalDateTime.of(MONDAY, LocalTime.NOON);
+        assertTrue(PlaceInfo.isOpen(false, weekday, PlaceInfo.HolidayRule.USUAL, mondayOff, noon), "평소대로");
+        var closed = new PlaceInfo.HolidayRule("closed", null, null);
+        assertFalse(PlaceInfo.isOpen(false, weekday, closed, mondayOff, noon), "공휴일 휴진");
+        assertTrue(PlaceInfo.isOpen(false, weekday, closed, mondayOff, noon.plusDays(1)), "다음 날은 평소대로");
+        var shortDay = new PlaceInfo.HolidayRule("hours", LocalTime.of(10, 0), LocalTime.of(14, 0));
+        assertTrue(PlaceInfo.isOpen(false, weekday, shortDay, mondayOff, noon), "공휴일에 따로 정한 시간");
+        assertFalse(PlaceInfo.isOpen(false, weekday, shortDay, mondayOff, noon.plusHours(3)));
+        assertFalse(PlaceInfo.isOpen(true, List.of(), closed, mondayOff, noon), "24시간이어도 공휴일 휴진이면 닫는다");
+        assertTrue(PlaceInfo.isOpen(true, List.of(), closed, mondayOff, noon.plusDays(1)));
+        var night = List.of(hours(7, "18:00", "02:00"));
+        java.util.function.Predicate<LocalDate> sundayOff = MONDAY.minusDays(1)::equals;
+        assertFalse(PlaceInfo.isOpen(false, night, closed, sundayOff, LocalDateTime.of(MONDAY, LocalTime.of(1, 0))),
+                "공휴일 밤 영업이 없으면 다음 날 새벽도 닫혀 있다");
+    }
+
+    @Test
+    void readsHolidaysFromTheSpecialDayApi() throws Exception {
+        var json = tools.jackson.databind.json.JsonMapper.builder().build().readTree("""
+                {"response":{"header":{"resultCode":"00","resultMsg":"NORMAL SERVICE."},"body":{"items":{"item":[
+                  {"dateKind":"01","dateName":"설날","isHoliday":"Y","locdate":20270207,"seq":1},
+                  {"dateKind":"01","dateName":"대체공휴일","isHoliday":"Y","locdate":20270209,"seq":1},
+                  {"dateKind":"01","dateName":"제헌절","isHoliday":"N","locdate":20270717,"seq":1}
+                ]},"numOfRows":100,"pageNo":1,"totalCount":3}}}
+                """);
+        var holidays = Holidays.parse(json);
+        assertEquals(2, holidays.size(), "쉬는 날(isHoliday=Y)만");
+        assertEquals(LocalDate.of(2027, 2, 9), holidays.get(1).date());
+        assertEquals("대체공휴일", holidays.get(1).name());
+        var single = tools.jackson.databind.json.JsonMapper.builder().build().readTree("""
+                {"response":{"header":{"resultCode":"00"},"body":{"items":{"item":
+                  {"dateName":"기독탄신일","isHoliday":"Y","locdate":20271225}}}}}
+                """);
+        assertEquals(1, Holidays.parse(single).size(), "결과가 하나면 배열이 아니라 객체로 온다");
+        var empty = tools.jackson.databind.json.JsonMapper.builder().build().readTree("""
+                {"response":{"header":{"resultCode":"00"},"body":{"items":"","totalCount":0}}}
+                """);
+        assertTrue(Holidays.parse(empty).isEmpty());
+    }
+
+    @Test
     void closesDuringTheBreak() {
         var lunch = List.of(new PlaceInfo.Hours(1, LocalTime.of(9, 0), LocalTime.of(19, 0),
                 LocalTime.of(13, 0), LocalTime.of(14, 0)));

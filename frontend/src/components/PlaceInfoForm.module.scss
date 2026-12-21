@@ -53,6 +53,16 @@
   }
 }
 
+.holiday {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+
+  .help {
+    margin: 0;
+  }
+}
+
 .help {
   margin: 0 0 0.6rem;
   color: var(--muted, #{colors.$color-text-secondary});

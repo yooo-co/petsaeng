@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.place.Holidays;
 import com.petlifecycle.place.PlaceInfo;
 
 /**
@@ -36,9 +38,11 @@ class ReservationSlots {
             WHERE business_number = ? AND status IN ('requested', 'confirmed') AND starts_at >= ? AND starts_at < ?""";
 
     private final JdbcTemplate database;
+    private final Holidays holidays;
 
-    ReservationSlots(JdbcTemplate database) {
+    ReservationSlots(JdbcTemplate database, Holidays holidays) {
         this.database = database;
+        this.holidays = holidays;
     }
 
     /** 칸을 쓰는 업종인지 */
@@ -63,12 +67,18 @@ class ReservationSlots {
      * 하루의 칸. 운영시간 밖의 시각은 아예 넣지 않는다.
      *
      * @param openDays 문을 여는 요일(ISO 월=1 … 일=7). 달력에서 휴무 요일을 막는 데 쓴다
+     * @param closedDates 공휴일 휴진하는 날(오늘부터 예약받는 기간까지). 달력에서 막는다
      */
-    record Availability(LocalDate date, int slotMinutes, List<Integer> openDays, List<Slot> slots) {}
+    record Availability(LocalDate date, int slotMinutes, List<Integer> openDays, List<LocalDate> closedDates,
+            List<Slot> slots) {}
 
     Availability day(String businessNumber, LocalDate date, UUID exclude) {
         var settings = settings(businessNumber);
-        var hours = hours(businessNumber);
+        var today = ReservationRepository.now().toLocalDate();
+        // 그날과 전날(자정을 넘긴 영업), 그리고 달력에서 막을 앞으로의 공휴일까지
+        var hours = hours(businessNumber, date.minusDays(1).isBefore(today) ? date.minusDays(1) : today,
+                today.plusDays(GuardianReservationController.MAX_DAYS_AHEAD).isAfter(date)
+                        ? today.plusDays(GuardianReservationController.MAX_DAYS_AHEAD) : date);
         var start = date.atStartOfDay();
         var end = date.plusDays(1).atStartOfDay();
         var taken = database.query(TAKEN.replace("COUNT(*)", "starts_at") + (exclude == null ? "" : " AND id <> ?"),
@@ -92,7 +102,8 @@ class ReservationSlots {
             else state = "open";
             slots.add(new Slot(at.toLocalTime(), state));
         }
-        return new Availability(date, settings.slotMinutes(), hours.openDays(), slots);
+        return new Availability(date, settings.slotMinutes(), hours.openDays(),
+                hours.closedDates().stream().filter(day -> !day.isBefore(today)).toList(), slots);
     }
 
     /**
@@ -111,7 +122,8 @@ class ReservationSlots {
         var offset = java.time.Duration.between(dayStart, startsAt).toMinutes();
         var slotStart = dayStart.plusMinutes(offset - offset % minutes);
         var slotEnd = slotStart.plusMinutes(minutes);
-        if (checkHours && !hours(businessNumber).open(slotStart, slotEnd)) {
+        if (checkHours && !hours(businessNumber, slotStart.toLocalDate().minusDays(1), slotEnd.toLocalDate())
+                .open(slotStart, slotEnd)) {
             throw ReservationKind.invalid("예약을 받지 않는 시간이에요. 다른 시간을 골라 주세요.");
         }
         var blocked = database.queryForObject("""
@@ -131,18 +143,23 @@ class ReservationSlots {
         return exclude == null ? new Object[] {businessNumber, from, to} : new Object[] {businessNumber, from, to, exclude};
     }
 
-    /** 업체 운영시간. 운영 정보가 없으면 06:00~24:00을 연 것으로 본다. */
-    private record OpeningHours(boolean known, boolean open24Hours, List<PlaceInfo.Hours> days) {
+    /**
+     * 업체 운영시간. 운영 정보가 없으면 06:00~24:00을 연 것으로 본다(공휴일도 모른다).
+     *
+     * @param holidays 볼 날짜 앞뒤의 공휴일
+     */
+    private record OpeningHours(boolean known, boolean open24Hours, List<PlaceInfo.Hours> days,
+            PlaceInfo.HolidayRule rule, Set<LocalDate> holidays) {
 
         /** [from, to) 전체가 운영시간 안인지(휴게시간에 걸치면 안 된다) */
         boolean open(LocalDateTime from, LocalDateTime to) {
             if (!known) {
                 var time = from.toLocalTime();
-                return !time.isBefore(FALLBACK_OPENS) && !time.isAfter(FALLBACK_LAST) && from.toLocalDate().equals(to.minusMinutes(1).toLocalDate());
+                return !time.isBefore(FALLBACK_OPENS) && !time.isAfter(FALLBACK_LAST)
+                        && from.toLocalDate().equals(to.minusMinutes(1).toLocalDate());
             }
-            if (open24Hours) return true;
             for (var at = from; at.isBefore(to); at = at.plusMinutes(5)) {
-                if (!PlaceInfo.isOpen(false, days, at)) return false;
+                if (!PlaceInfo.isOpen(open24Hours, days, rule, holidays::contains, at)) return false;
             }
             return true;
         }
@@ -151,21 +168,32 @@ class ReservationSlots {
             if (!known || open24Hours) return List.of(1, 2, 3, 4, 5, 6, 7);
             return days.stream().map(PlaceInfo.Hours::day).sorted().toList();
         }
+
+        /** 공휴일 휴진이면 그 공휴일들(달력에서 막는다) */
+        List<LocalDate> closedDates() {
+            if (!known || !"closed".equals(rule.mode())) return List.of();
+            return holidays.stream().sorted().toList();
+        }
     }
 
-    private OpeningHours hours(String businessNumber) {
+    /** from~to(둘 다 포함) 사이 공휴일을 함께 읽는다. */
+    private OpeningHours hours(String businessNumber, LocalDate from, LocalDate to) {
         var detail = database.query("""
-                SELECT d.place_id, d.open_24_hours FROM businesses b JOIN place_details d ON d.place_id = b.place_id
+                SELECT d.place_id, d.open_24_hours, d.holiday_mode, d.holiday_opens, d.holiday_closes
+                FROM businesses b JOIN place_details d ON d.place_id = b.place_id
                 WHERE b.business_number = ?
-                """, (row, n) -> new Object[] {row.getObject("place_id", UUID.class), row.getBoolean("open_24_hours")},
+                """, (row, n) -> new Object[] {row.getObject("place_id", UUID.class), row.getBoolean("open_24_hours"),
+                        new PlaceInfo.HolidayRule(row.getString("holiday_mode"), time(row.getTime("holiday_opens")),
+                                time(row.getTime("holiday_closes")))},
                 businessNumber).stream().findFirst().orElse(null);
-        if (detail == null) return new OpeningHours(false, false, List.of());
+        if (detail == null) return new OpeningHours(false, false, List.of(), PlaceInfo.HolidayRule.USUAL, Set.of());
         var days = database.query("""
                 SELECT day_of_week, opens, closes, break_starts, break_ends FROM place_hours WHERE place_id = ?
                 """, (row, n) -> new PlaceInfo.Hours(row.getInt("day_of_week"), time(row.getTime("opens")),
                         time(row.getTime("closes")), time(row.getTime("break_starts")), time(row.getTime("break_ends"))),
                 detail[0]);
-        return new OpeningHours(true, (Boolean) detail[1], days);
+        return new OpeningHours(true, (Boolean) detail[1], days, (PlaceInfo.HolidayRule) detail[2],
+                holidays.between(from, to).keySet());
     }
 
     private static LocalTime time(Time value) {

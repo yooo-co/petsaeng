@@ -1,6 +1,8 @@
 import { useState, type SubmitEvent } from 'react'
 import { Copy, Trash2 } from 'lucide-react'
-import { dayNames, formatVerifiedOn, infoSourceLabels, shortTime, type PlaceInfo } from '../api/places'
+import {
+  type HolidayMode, type PlaceInfo, dayNames, formatVerifiedOn, holidayModeLabels, infoSourceLabels, shortTime,
+} from '../api/places'
 import type { PlaceInfoInput } from '../api/operatorPlaces'
 import TimeSelect from './TimeSelect'
 import styles from './PlaceInfoForm.module.scss'
@@ -59,6 +61,10 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
   const [note, setNote] = useState(info?.note ?? '')
   const [verifiedOn, setVerifiedOn] = useState(koreanDate())
   const [rows, setRows] = useState(() => initialRows(info))
+  // 새로 넣을 때는 공휴일 휴진으로 시작한다(동물병원은 대부분 공휴일에 쉰다).
+  const [holidayMode, setHolidayMode] = useState<HolidayMode>(info?.holidayMode ?? 'closed')
+  const [holidayOpens, setHolidayOpens] = useState(info?.holidayOpens ? shortTime(info.holidayOpens) : '10:00')
+  const [holidayCloses, setHolidayCloses] = useState(info?.holidayCloses ? shortTime(info.holidayCloses) : '14:00')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   function update(day: number, change: Partial<DayRow>) {
@@ -79,6 +85,9 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
       open24Hours, nightCare, emergency,
       note: note.trim() || null,
       verifiedOn: by === 'business' ? koreanDate() : verifiedOn,
+      holidayMode,
+      holidayOpens: holidayMode === 'hours' ? holidayOpens : null,
+      holidayCloses: holidayMode === 'hours' ? holidayCloses : null,
       hours: open24Hours ? [] : days.filter((day) => rows[day].open).map((day) => {
         const row = rows[day]
         return {
@@ -161,9 +170,29 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
         </fieldset>
       )}
 
+      <fieldset className={styles.holiday}>
+        <legend>공휴일</legend>
+        <p className={styles.help}>설·추석 연휴와 대체공휴일까지 대한민국 공휴일에 자동으로 적용돼요. 업체 찾기와 예약 가능한 시간에 반영돼요.</p>
+        <div className={styles.flags}>
+          {(Object.keys(holidayModeLabels) as HolidayMode[]).map((mode) => (
+            <label key={mode}>
+              <input type="radio" name="holidayMode" checked={holidayMode === mode} onChange={() => setHolidayMode(mode)} />
+              {holidayModeLabels[mode]}
+            </label>
+          ))}
+        </div>
+        {holidayMode === 'hours' && (
+          <span className={styles.range}>
+            <TimeSelect label="공휴일 여는 시간" value={holidayOpens} onChange={setHolidayOpens} />
+            <span aria-hidden="true">~</span>
+            <TimeSelect label="공휴일 닫는 시간" value={holidayCloses} onChange={setHolidayCloses} />
+          </span>
+        )}
+      </fieldset>
+
       <label className={styles.field}>안내 메모 (선택)
         <textarea rows={3} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)}
-          placeholder="예: 공휴일 휴진, 응급은 전화 후 방문" />
+          placeholder="예: 응급은 전화 후 방문, 주차 2대 가능" />
       </label>
       {by === 'operator' && (
         <label className={styles.field}>확인한 날

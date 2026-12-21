@@ -64,7 +64,7 @@ class DemoData implements ApplicationRunner {
     static final java.util.List<DemoHospital> HOSPITALS = java.util.List.of(
             new DemoHospital(DEMO_EMAIL, DEMO_BUSINESS_NUMBER, "펫생 데모 동물병원", "김펫생", LocalDate.of(1988, 3, 15),
                     "01000000001", "서울특별시 마포구 월드컵북로 400 1층", "02-6000-0000", 37.5794, 126.8894,
-                    false, false, false, "공휴일은 휴진해요. 첫 방문은 전화로 예약해 주세요.", 1),
+                    false, false, false, "첫 방문은 전화로 예약해 주세요.", 1),
             new DemoHospital(SECOND_EMAIL, SECOND_BUSINESS_NUMBER, "펫생 24시 동물메디컬센터", "이하늘",
                     LocalDate.of(1985, 7, 9), "01000000002", "서울특별시 강남구 테헤란로 152 2층", "02-6000-0002",
                     37.5003, 127.0365, true, true, true, "24시간 응급 진료해요. 밤에는 오기 전에 전화 주세요.", 2));
@@ -86,6 +86,11 @@ class DemoData implements ApplicationRunner {
             removeMember(OLD_TEST_EMAIL);
             RENAMED.forEach(this::renameMember);
             HOSPITALS.forEach(this::createHospital);
+            // 예전 데모 병원은 '공휴일은 휴진해요'를 메모로만 적었다. 공휴일 휴진 설정으로 옮긴다.
+            database.update("""
+                    UPDATE place_details SET holiday_mode = 'closed', note = ?
+                    WHERE note = ? AND holiday_mode = 'open'
+                    """, "첫 방문은 전화로 예약해 주세요.", "공휴일은 휴진해요. 첫 방문은 전화로 예약해 주세요.");
             createDemoReservations();
         });
     }
@@ -134,6 +139,9 @@ class DemoData implements ApplicationRunner {
                 VALUES (?, ?, ?, ?, ?, 'business', ?, ?, ?)
                 """, placeId, hospital.open24Hours(), hospital.nightCare(), hospital.emergency(), hospital.note(),
                 LocalDate.now(ZoneId.of("Asia/Seoul")), memberId, now);
+        // 24시간 병원은 공휴일에도 평소대로, 아니면 공휴일 휴진
+        database.update("UPDATE place_details SET holiday_mode = ? WHERE place_id = ?",
+                hospital.open24Hours() ? "open" : "closed", placeId);
         if (!hospital.open24Hours()) {
             // 평일 09–19(점심 13–14), 토 09–15, 일 휴무
             for (var day = 1; day <= 6; day++) {
