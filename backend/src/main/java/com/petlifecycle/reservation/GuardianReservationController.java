@@ -108,9 +108,9 @@ class GuardianReservationController {
             if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 지났거나 처리된 예약이라 취소할 수 없어요.");
         }
-        var changed = reservations.find(id);
-        events.publish(changed.businessNumber(), "canceled");
-        return changed;
+        var canceled = reservations.find(id);
+        events.publish(canceled.businessNumber(), "canceled");
+        return canceled;
     }
 
     /**
@@ -159,9 +159,9 @@ class GuardianReservationController {
                 WHERE id = ?
                 """, input.startsAt(), input.endsAt(), service, clean(input.note(), 500),
                 Timestamp.from(Instant.now()), id);
-        var changed = reservations.find(id);
-        events.publish(changed.businessNumber(), "rescheduled");
-        return changed;
+        var moved = reservations.find(id);
+        events.publish(moved.businessNumber(), "rescheduled");
+        return moved;
     }
 
     /** 반려동물을 고르면 그 이름을, 아니면 직접 쓴 이름을 쓴다. 남의 반려동물은 고를 수 없다(404). */
