@@ -688,7 +688,7 @@
   border: 0;
   border-radius: 0.55rem;
   background: none;
-  color: colors.$color-text-secondary;
+  color: colors.$color-icon-subtle;
 
   &:hover, &[aria-expanded="true"] {
     background: colors.$color-selected-background;
