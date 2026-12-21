@@ -22,6 +22,17 @@ class PetAccess {
         this.database = database;
     }
 
+    /** 읽기 권한: 소유자이거나 공유받은 가족(읽기·관리 권한 모두). 아니면 404 */
+    void requireViewer(UUID petId, MemberPrincipal member) {
+        if (database.query("""
+                SELECT p.id FROM pets p
+                LEFT JOIN pet_family_members f ON f.pet_id = p.id AND f.member_id = ?
+                WHERE p.id = ? AND (p.owner_id = ? OR f.member_id IS NOT NULL)
+                """, (row, index) -> row.getObject("id", UUID.class), member.id(), petId, member.id()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
     /**
      * @param lockPet 수정 요청이면 true. 같은 반려동물에 대한 동시 수정을 막도록 행을 잠근다.
      */

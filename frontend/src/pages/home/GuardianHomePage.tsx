@@ -6,6 +6,7 @@ import type { Notebook, NotebookEntry, Pet, ScheduledReservation } from '../../a
 import { formatTime } from '../../api/reservations'
 import NotebookEntryRow from './NotebookEntryRow'
 import GuardianShell from './GuardianShell'
+import PetQuestions from './PetQuestions'
 import NotebookForm from './NotebookForm'
 import Modal from '../../components/Modal'
 import PetProfileEditor from './PetProfileEditor'
@@ -215,6 +216,7 @@ export default function GuardianHomePage() {
           )}
           {pet && <MyReservations pet={pet} onChanged={reloadNotebook} />}
           {pet && <PetCareNote key={pet.id} pet={pet} onSaved={saveCareNote} />}
+          {pet && <PetQuestions key={pet.id} pet={pet} />}
           <section className={styles.panel} aria-labelledby="notebook-upcoming">
             <div className={styles.sectionHeading}>
               <h2 id="notebook-upcoming"><CalendarDays size={19} aria-hidden="true" /> 다가오는 일정</h2>
