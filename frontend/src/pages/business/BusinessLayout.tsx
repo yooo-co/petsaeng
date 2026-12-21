@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, BellOff, CalendarCheck, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
+import { Bell, BellOff, CalendarCheck, X, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
 import { getReservationSummary } from '../../api/reservations'
@@ -8,7 +8,9 @@ import { businessHome } from '../../api/session'
 import Logo from '../../components/Logo'
 import Select from '../../components/Select'
 import { type BusinessContext, reservationCategory } from './businessContext'
-import useReservationEvents, { useNotificationPermission } from './useReservationEvents'
+import useReservationEvents, {
+  type ReservationEventType, reservationMessages, useNotificationPermission,
+} from './useReservationEvents'
 import styles from './BusinessConsole.module.scss'
 
 const currentKey = 'petsaeng.business.current'
@@ -69,7 +71,18 @@ export default function BusinessLayout() {
   }, [business, category, summaryVersion])
 
   // 보호자가 요청·변경·취소하면 서버가 바로 알려 준다(SSE). 그때 요약과 예약 목록을 다시 불러온다.
-  const onReservationEvent = useCallback(() => setSummaryVersion((previous) => previous + 1), [])
+  // 창을 보고 있을 때는 브라우저 알림 대신 화면 위에 잠깐 안내를 띄운다.
+  const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
+  const onReservationEvent = useCallback((type: ReservationEventType) => {
+    setSummaryVersion((previous) => previous + 1)
+    const message = reservationMessages[type]
+    if (message && document.visibilityState === 'visible') setToast({ id: Date.now(), message })
+  }, [])
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
   useReservationEvents(category ? business?.businessNumber ?? null : null, business?.name ?? '펫생', onReservationEvent)
   const notifications = useNotificationPermission()
 
@@ -159,11 +172,11 @@ export default function BusinessLayout() {
               <>
                 {notifications.on ? (
                   <button type="button" className={styles.notifyButton} data-on onClick={notifications.turnOff}>
-                    <BellOff size={16} aria-hidden="true" /> 새 예약 알림 끄기
+                    <BellOff size={16} aria-hidden="true" /> 예약 알림 끄기
                   </button>
                 ) : (
                   <button type="button" className={styles.notifyButton} onClick={() => void notifications.turnOn()}>
-                    <Bell size={16} aria-hidden="true" /> 새 예약 알림 켜기
+                    <Bell size={16} aria-hidden="true" /> 예약 알림 켜기
                   </button>
                 )}
                 {notifications.permission === 'denied' && (
@@ -174,6 +187,13 @@ export default function BusinessLayout() {
           </nav>
         )}
         <main className={styles.main}>
+          {toast && (
+            <div key={toast.id} className={styles.toast} role="status">
+              <Bell size={16} aria-hidden="true" />
+              <NavLink to="/business/reservations" onClick={() => setToast(null)}>{toast.message}</NavLink>
+              <button type="button" aria-label="안내 닫기" onClick={() => setToast(null)}><X size={15} aria-hidden="true" /></button>
+            </div>
+          )}
           {error && <p role="alert" className={styles.error}>{error}</p>}
           {context ? <Outlet context={context} />
             : !error && <p role="status" className={styles.muted}>업체 정보를 불러오는 중이에요.</p>}

@@ -756,6 +756,55 @@
   }
 }
 
+// 예약 소식 안내(창을 보고 있을 때). 화면 오른쪽 위에 잠깐 떴다 사라진다.
+.toast {
+  position: fixed;
+  z-index: 60;
+  // 머리줄(로그아웃 버튼)을 가리지 않게 그 아래에
+  inset-block-start: 4.25rem;
+  inset-inline-end: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-inline-size: min(26rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.8rem 0.75rem 1rem;
+  border: 1px solid colors.$color-selected-border;
+  border-radius: 0.9rem;
+  background: colors.$color-surface;
+  box-shadow: 0 10px 28px rgb(48 38 64 / 0.18);
+  color: colors.$color-accent;
+  font-weight: 650;
+  animation: toast-in 180ms ease-out;
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+
+  button {
+    display: grid;
+    margin-inline-start: auto;
+    padding: 0.2rem;
+    border: 0;
+    background: none;
+    color: colors.$color-text-secondary;
+    cursor: pointer;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}
+
 .notifyHint {
   margin: 0.5rem 0 0;
   color: colors.$color-text-secondary;
