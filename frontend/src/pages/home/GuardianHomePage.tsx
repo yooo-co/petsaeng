@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, UserRoundPlus } from 'lucide-react'
 import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels, categoryOptions } from '../../api/petNotebook'
@@ -239,7 +239,6 @@ export default function GuardianHomePage() {
                       <strong>{item.reservation.businessName}<span className={styles.reservationTag}>예약 확정</span></strong>
                       <small>{[formatTime(item.reservation.startsAt), item.reservation.petName,
                         item.reservation.serviceName].filter(Boolean).join(' · ')}</small>
-                      <Link to="/reservations">예약 변경·취소</Link>
                     </div>
                   </li>
                 ))}

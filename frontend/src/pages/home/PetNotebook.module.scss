@@ -813,15 +813,6 @@
   font-weight: 700;
 }
 
-.page .scheduleReservation a {
-  display: inline-block;
-  margin-block-start: 0.35rem;
-  color: colors.$color-text-secondary;
-  font-size: 0.8rem;
-  font-weight: 600;
-
-  &:hover { color: colors.$color-accent; }
-}
 
 // 왼쪽 서랍: 반려동물 목록(수첩에서만) 아래 메뉴
 .side {
