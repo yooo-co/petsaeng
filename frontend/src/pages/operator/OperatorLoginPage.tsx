@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Building2 } from 'lucide-react'
 import { operatorLogin } from '../../api/operatorAuth'
@@ -13,7 +13,7 @@ export function Component() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (submitting) return
     setSubmitting(true)

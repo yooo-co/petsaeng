@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Info } from 'lucide-react'
 import { businessCategories } from '../../api/businessApplications'
 import { type MyBusiness, changeBusinessContact, formatBusinessNumber } from '../../api/businessHome'
@@ -91,7 +91,7 @@ function ContactForm({ business, onBusy, onClose, onSaved }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const address = ['businessAddress', 'businessAddressDetail']

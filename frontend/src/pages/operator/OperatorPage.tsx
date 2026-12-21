@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
 import { applicationStatusLabels, businessCategories } from '../../api/businessApplications'
 import OperatorLayout from './OperatorLayout'
@@ -114,7 +114,7 @@ function ApplicationReview({ detail, onDecide, busy }: {
   const [showRejection, setShowRejection] = useState(false)
   const [reason, setReason] = useState('')
 
-  function submitRejection(event: FormEvent<HTMLFormElement>) {
+  function submitRejection(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (reason.trim()) onDecide('rejected', reason.trim())
   }

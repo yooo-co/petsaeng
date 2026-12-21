@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { MessageSquareText } from 'lucide-react'
 import {
@@ -112,7 +112,7 @@ function RescheduleForm({ reservation, onBusy, onClose, onDone }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '').trim() || null

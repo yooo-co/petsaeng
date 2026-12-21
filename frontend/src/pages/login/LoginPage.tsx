@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { rememberFamilyInvite, takeFamilyInvitePath } from '../../api/petNotebook'
 import { getMemberProfile, login, memberHome } from '../../api/session'
 import AccountLayout from './AccountLayout'
@@ -15,7 +15,7 @@ export default function LoginPage() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting) return
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import AccountLayout from './AccountLayout'
 import styles from './LoginPage.module.scss'
 
@@ -14,7 +14,7 @@ type AccountAction = keyof typeof accountActions
 export default function AccountPage({ action }: { action: AccountAction }) {
   const [message, setMessage] = useState('')
 
-  function requestVerification(event: FormEvent<HTMLFormElement>) {
+  function requestVerification(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setMessage('휴대폰 인증을 준비 중이에요. 인증번호는 아직 발송되지 않아요.')
   }

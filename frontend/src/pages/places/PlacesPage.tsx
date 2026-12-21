@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { Circle, CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
 import { CalendarPlus, List, LocateFixed, MapPinned, Navigation, PawPrint, RotateCw, Search, X } from 'lucide-react'
@@ -197,7 +197,7 @@ export function Component() {
     if (mode.kind === 'map') void run(mode, category, created)
   }
 
-  function submitSearch(event: FormEvent) {
+  function submitSearch(event: SubmitEvent) {
     event.preventDefault()
     const value = keyword.trim()
     if (value) void run({ kind: 'keyword', keyword: value })

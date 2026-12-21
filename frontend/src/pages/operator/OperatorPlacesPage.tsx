@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import {
@@ -84,7 +84,7 @@ export function Component() {
     setQuery((previous) => ({ ...previous, page: 0, ...next }))
   }
 
-  function submitSearch(event: FormEvent) {
+  function submitSearch(event: SubmitEvent) {
     event.preventDefault()
     change({ q: keyword.trim() })
   }

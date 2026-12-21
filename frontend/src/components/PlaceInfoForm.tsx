@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Copy, Trash2 } from 'lucide-react'
 import { dayNames, formatVerifiedOn, infoSourceLabels, shortTime, type PlaceInfo } from '../api/places'
 import type { PlaceInfoInput } from '../api/operatorPlaces'
@@ -72,7 +72,7 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
     })
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     onSave({
       open24Hours, nightCare, emergency,

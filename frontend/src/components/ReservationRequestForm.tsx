@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { type Notebook, notebookEndpoint } from '../api/petNotebook'
 import { apiFetch } from '../api/http'
 import type { Place } from '../api/places'
@@ -46,7 +46,7 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
     return () => controller.abort()
   }, [])
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const text = (name: string) => String(form.get(name) ?? '').trim() || null

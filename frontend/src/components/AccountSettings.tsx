@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { type Account, changePassword, formatPhone, getAccount } from '../api/account'
 import Modal from './Modal'
@@ -69,7 +69,7 @@ function PasswordForm({ onBusy, onClose, onChanged }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const next = String(form.get('newPassword') ?? '')

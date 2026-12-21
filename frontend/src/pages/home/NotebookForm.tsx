@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { localDate, neuterOption, parseNeutered, postNotebook, sexLabels, categoryOptions, neuterOptions, updateEntry } from '../../api/petNotebook'
 import type { NotebookEntry, Pet, RegistryAnimal } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
@@ -73,7 +73,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
     }
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving || (!isPet && !pet)) return
     if (isPet && !registryAnimal) {

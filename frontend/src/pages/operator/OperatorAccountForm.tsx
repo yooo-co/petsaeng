@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent, type ReactNode } from 'react'
 import { Check, Copy, RefreshCw } from 'lucide-react'
 import {
   type OperatorAccount, type OperatorPermission, type OperatorProfile, emptyProfile, formatPhone,
@@ -78,7 +78,7 @@ export default function OperatorAccountForm({ account, grantable, saving, error,
     setProfile((previous) => ({ ...previous, ...change }))
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: SubmitEvent) {
     event.preventDefault()
     const clean = (value: string | null) => value?.trim() || null
     onSubmit({

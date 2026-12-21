@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronRight, PawPrint, Store } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import { createAccount } from '../../api/signup'
@@ -158,7 +158,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
       .finally(() => setVerifying(false))
   }, [])
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (verifying || registering || registered) return
 

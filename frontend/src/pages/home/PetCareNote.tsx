@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { postNotebook } from '../../api/petNotebook'
 import type { Pet } from '../../api/petNotebook'
@@ -16,7 +16,7 @@ export default function PetCareNote({ pet, onSaved }: {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     const note = String(new FormData(event.currentTarget).get('note') ?? '').trim()

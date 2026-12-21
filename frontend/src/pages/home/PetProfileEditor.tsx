@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router'
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { SubmitEvent } from 'react'
 import { Camera, PawPrint } from 'lucide-react'
 import { neuterOption, notebookEndpoint, parseNeutered, petPhotoUrl, neuterOptions } from '../../api/petNotebook'
 import type { Pet } from '../../api/petNotebook'
@@ -42,7 +42,7 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
     setError('')
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
 

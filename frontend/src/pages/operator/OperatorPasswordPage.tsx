@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { changeOperatorPassword } from '../../api/operatorAuth'
 import OperatorLayout from './OperatorLayout'
@@ -16,7 +16,7 @@ function PasswordForm() {
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
 
-  async function submit(event: FormEvent) {
+  async function submit(event: SubmitEvent) {
     event.preventDefault()
     if (next !== confirm) {
       setError('새 비밀번호 두 칸이 서로 달라요.')

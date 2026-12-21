@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { GitMerge, Search } from 'lucide-react'
 import { type OperatorPlaceDetail, type OperatorPlacePage, mergePlace, searchOperatorPlaces } from '../../api/operatorPlaces'
 import styles from './OperatorPlaces.module.scss'
@@ -17,7 +17,7 @@ export default function PlaceMergePanel({ place, onMerged }: {
   const [confirming, setConfirming] = useState('')
   const [error, setError] = useState('')
 
-  async function search(event: FormEvent) {
+  async function search(event: SubmitEvent) {
     event.preventDefault()
     const q = keyword.trim()
     if (!q) return
