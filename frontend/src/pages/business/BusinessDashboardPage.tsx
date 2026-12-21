@@ -81,7 +81,7 @@ export function Component() {
       )}
 
       {business.placeId && place && !place.info && (
-        <Link to="/business/place" className={styles.alert}>
+        <Link to="/business/operations?tab=hours" className={styles.alert}>
           <AlertCircle size={18} aria-hidden="true" />
           <span>
             <strong>운영시간을 아직 넣지 않았어요.</strong>

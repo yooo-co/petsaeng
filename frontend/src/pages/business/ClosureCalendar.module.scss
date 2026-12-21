@@ -1,0 +1,319 @@
+@use "../../styles/colors";
+
+// 휴진 달력(업체 > 운영 관리). 왼쪽 달력, 오른쪽 고른 날의 시간 칸. 좁으면 위아래로.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+
+  @media (max-width: 60rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.calendar, .editor {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding: clamp(1rem, 3vw, 1.3rem);
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 1.2rem;
+  background: colors.$color-surface;
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+
+    small {
+      color: colors.$color-attention;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+.monthBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  button {
+    display: grid;
+    place-items: center;
+    inline-size: 2.2rem;
+    block-size: 2.2rem;
+    border: 1px solid colors.$color-lavender-line;
+    border-radius: 0.7rem;
+    background: colors.$color-white;
+    color: colors.$color-text-secondary;
+    cursor: pointer;
+
+    &:hover { background: colors.$color-accent-soft; }
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.78rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+
+    &::before {
+      inline-size: 0.7rem;
+      block-size: 0.7rem;
+      border-radius: 0.2rem;
+      content: "";
+    }
+
+    &[data-kind="closed"]::before { background: colors.$color-danger-soft; outline: 1px solid colors.$color-danger-border; }
+    &[data-kind="partial"]::before { background: colors.$color-unlisted-background; outline: 1px solid colors.$color-unlisted-border; }
+    &[data-kind="weekdayOff"]::before { background: colors.$color-status-neutral-background; outline: 1px solid colors.$color-neutral-border; }
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.weekday {
+  padding-block: 0.2rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-align: center;
+
+  &:first-child { color: colors.$color-attention; }
+}
+
+.day {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  min-block-size: 4.2rem;
+  min-inline-size: 0;
+  padding: 0.35rem 0.35rem 0.4rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.7rem;
+  background: colors.$color-white;
+  color: colors.$color-text-primary;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: colors.$color-selected-border; }
+
+  &[data-kind="closed"] { border-color: colors.$color-danger-border; background: colors.$color-danger-soft; }
+  &[data-kind="partial"] { border-color: colors.$color-unlisted-border; background: colors.$color-unlisted-background; }
+  &[data-kind="weekdayOff"], &[data-kind="holidayOff"] { background: colors.$color-status-neutral-background; }
+
+  &[data-outside] { opacity: 0.45; }
+  &[data-past] { opacity: 0.35; cursor: default; }
+
+  &[data-today] .number {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.5rem;
+    border-radius: 999px;
+    background: colors.$color-accent;
+    color: colors.$color-white;
+  }
+
+  &[aria-selected="true"] {
+    outline: 2px solid colors.$color-accent;
+    outline-offset: -1px;
+  }
+}
+
+.number {
+  justify-self: start;
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  &[data-holiday] { color: colors.$color-attention; }
+}
+
+.holidayName {
+  overflow: hidden;
+  color: colors.$color-attention;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  overflow: hidden;
+  color: colors.$color-text-secondary;
+  font-size: 0.68rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  .day[data-kind="closed"] & { color: colors.$color-danger; }
+  .day[data-kind="partial"] & { color: colors.$color-unlisted-accent; }
+}
+
+.wholeDay {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.8rem;
+  background: colors.$color-white;
+  font-weight: 650;
+}
+
+.switch.switch {
+  position: relative;
+  flex: none;
+  inline-size: 2.9rem;
+  block-size: 1.65rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: colors.$color-neutral-border;
+  cursor: pointer;
+  transition: background 150ms ease;
+
+  span {
+    position: absolute;
+    inset-block-start: 0.18rem;
+    inset-inline-start: 0.18rem;
+    inline-size: 1.29rem;
+    block-size: 1.29rem;
+    border-radius: 50%;
+    background: colors.$color-white;
+    box-shadow: 0 1px 3px rgb(48 38 64 / 0.25);
+    transition: transform 150ms ease;
+  }
+
+  &[aria-checked="true"] {
+    background: colors.$color-danger-strong;
+
+    span { transform: translateX(1.25rem); }
+  }
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.4rem;
+}
+
+.slot {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0.4rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.65rem;
+  background: colors.$color-white;
+  color: colors.$color-text-primary;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+
+  small {
+    color: colors.$color-accent;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  &:hover:not(:disabled) { border-color: colors.$color-selected-border; }
+
+  // 휴진으로 고른 칸
+  &[aria-pressed="true"] {
+    border-color: colors.$color-danger-border;
+    background: colors.$color-danger-soft;
+    color: colors.$color-danger;
+    text-decoration: line-through;
+
+    small { text-decoration: none; }
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.note {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+
+  input {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.65rem;
+    background: colors.$color-white;
+    font: inherit;
+    font-weight: 400;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+
+  button {
+    min-block-size: 2.6rem;
+    padding: 0.5rem 1.2rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.8rem;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
+
+.actions .save {
+  border-color: colors.$color-accent;
+  background: colors.$color-accent;
+  color: colors.$color-white;
+}
+
+.muted {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+}
+
+.warning {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.65rem;
+  background: colors.$color-unlisted-background;
+  color: colors.$color-unlisted-title;
+  font-size: 0.82rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.65rem;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-title;
+  font-size: 0.85rem;
+}
+
+.error {
+  margin: 0;
+  color: colors.$color-error;
+}

@@ -24,7 +24,7 @@ function rememberedBusiness() {
 }
 
 /**
- * 업체 화면 공통 틀: 왼쪽 메뉴(홈·예약 관리·우리 병원 정보·업체 정보)와 업체 고르기.
+ * 업체 화면 공통 틀: 왼쪽 메뉴(홈·예약 관리·운영 관리·업체 정보)와 업체 고르기.
  * 로그인하지 않았으면 로그인으로, 아직 승인된 업체가 없으면 신청 내역으로 보낸다.
  */
 export default function BusinessLayout() {
@@ -163,7 +163,7 @@ export default function BusinessLayout() {
                 </li>
               )}
               {business.placeId && (
-                <li><MenuLink to="/business/place" icon={Stethoscope} label="우리 병원 정보" hint="운영시간·업체 찾기 미리보기" /></li>
+                <li><MenuLink to="/business/operations" icon={Stethoscope} label="운영 관리" hint="운영시간·공휴일·휴진" /></li>
               )}
               <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="로그인 계정·사업자 정보" /></li>
             </ul>

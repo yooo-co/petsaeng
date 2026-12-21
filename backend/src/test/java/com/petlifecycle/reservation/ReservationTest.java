@@ -260,9 +260,27 @@ class ReservationTest {
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
                 new GuardianReservationController.ReservationRequest(null, "콩이", tomorrowAt(15), null, null, null),
                 principal(first))).getStatusCode(), "막은 시간");
-        assertEquals(1, business.blocks("0000000507", principal(owner)).size());
+        assertEquals(1, business.blocks("0000000507", null, null, principal(owner)).size());
         business.deleteBlock("0000000507", block.id(), principal(owner));
         assertEquals("open", slot(guardian.availability(placeId, day).slots(), 15, 0));
+
+        // 진료 일정 달력: 하루의 휴진을 고른 칸으로 저장한다. 이어진 칸은 한 구간으로 합친다.
+        var saved = business.saveDay("0000000507", day, new BusinessReservationController.DayClosure(false,
+                List.of(java.time.LocalTime.of(15, 0), java.time.LocalTime.of(14, 0), java.time.LocalTime.of(18, 0)),
+                " 학회 "), principal(owner));
+        assertEquals(2, saved.size(), "14~16시와 18~19시");
+        assertEquals(tomorrowAt(16), saved.getFirst().endsAt());
+        assertEquals("학회", saved.getFirst().note());
+        assertEquals("blocked", slot(guardian.availability(placeId, day).slots(), 14, 0));
+        assertEquals(2, business.blocks("0000000507", day, day, principal(owner)).size());
+        var whole = business.saveDay("0000000507", day, new BusinessReservationController.DayClosure(true, null, null),
+                principal(owner));
+        assertEquals(1, whole.size(), "하루 종일이면 그날 휴진을 하나로 바꾼다");
+        assertTrue(guardian.availability(placeId, day).slots().stream().allMatch(s -> s.state().equals("blocked")));
+        assertTrue(business.saveDay("0000000507", day, new BusinessReservationController.DayClosure(false, List.of(),
+                null), principal(owner)).isEmpty(), "고른 칸이 없으면 그날 휴진을 모두 푼다");
+        assertEquals(2, guardian.availability(placeId, day).slots().stream().filter(s -> s.time().getHour() == 10)
+                .findFirst().orElseThrow().booked(), "칸마다 들어온 예약 수");
 
         // 운영시간이 있으면 그 밖(휴게시간 포함)은 칸이 없고 요청도 받지 않는다.
         database.update("""

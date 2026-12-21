@@ -60,8 +60,9 @@ class ReservationSlots {
 
     /**
      * @param state open(고를 수 있음), full(다 참), blocked(업체가 막음), past(지난 시각)
+     * @param booked 이 칸에 들어온 예약 수(확정 + 확인 중)
      */
-    record Slot(LocalTime time, String state) {}
+    record Slot(LocalTime time, String state, int booked) {}
 
     /**
      * 하루의 칸. 운영시간 밖의 시각은 아예 넣지 않는다.
@@ -94,13 +95,13 @@ class ReservationSlots {
             var slotEnd = at.plusMinutes(settings.slotMinutes());
             if (!hours.open(at, slotEnd)) continue;
             var from = at;
+            var booked = (int) taken.stream().filter(time -> !time.isBefore(from) && time.isBefore(slotEnd)).count();
             String state;
             if (!at.isAfter(now)) state = "past";
             else if (blocks.stream().anyMatch(block -> block[0].isBefore(slotEnd) && block[1].isAfter(from))) state = "blocked";
-            else if (taken.stream().filter(time -> !time.isBefore(from) && time.isBefore(slotEnd)).count()
-                    >= settings.capacity()) state = "full";
+            else if (booked >= settings.capacity()) state = "full";
             else state = "open";
-            slots.add(new Slot(at.toLocalTime(), state));
+            slots.add(new Slot(at.toLocalTime(), state, booked));
         }
         return new Availability(date, settings.slotMinutes(), hours.openDays(),
                 hours.closedDates().stream().filter(day -> !day.isBefore(today)).toList(), slots);

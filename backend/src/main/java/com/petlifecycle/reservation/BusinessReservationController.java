@@ -324,18 +324,86 @@ class BusinessReservationController {
 
     record BlockInput(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
 
-    /** 아직 끝나지 않은 막은 시간, 가까운 것부터 */
+    /**
+     * 휴진(막은 시간), 이른 것부터.
+     *
+     * @param from 이날부터(포함). to와 함께 주면 그 기간과 겹치는 것(진료 일정 달력). 없으면 아직 끝나지 않은 것
+     * @param to 이날까지(포함)
+     */
     @GetMapping("/blocks")
     List<Block> blocks(@PathVariable("businessNumber") String businessNumber,
+            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
+        if (from != null && to != null) {
+            if (to.isBefore(from) || to.isAfter(from.plusDays(62))) throw ReservationKind.invalid("기간을 확인해 주세요.");
+            return database.query("""
+                    SELECT id, starts_at, ends_at, note FROM reservation_blocks
+                    WHERE business_number = ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at
+                    """, BLOCK, businessNumber, to.plusDays(1).atStartOfDay(), from.atStartOfDay());
+        }
         return database.query("""
                 SELECT id, starts_at, ends_at, note FROM reservation_blocks
                 WHERE business_number = ? AND ends_at > ? ORDER BY starts_at LIMIT 100
-                """, (row, n) -> new Block(row.getObject("id", UUID.class),
-                        row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class),
-                        row.getString("note")),
-                businessNumber, ReservationRepository.now());
+                """, BLOCK, businessNumber, ReservationRepository.now());
+    }
+
+    private static final org.springframework.jdbc.core.RowMapper<Block> BLOCK = (row, n) -> new Block(
+            row.getObject("id", UUID.class), row.getObject("starts_at", LocalDateTime.class),
+            row.getObject("ends_at", LocalDateTime.class), row.getString("note"));
+
+    /**
+     * 하루의 휴진을 한 번에 정한다(진료 일정 달력에서 고르고 [저장]).
+     *
+     * @param wholeDay 하루 종일 휴진
+     * @param times 휴진할 칸의 시작 시각("HH:mm"). 이어진 칸은 한 구간으로 합친다. wholeDay면 무시한다
+     * @param note 그날 메모(예: 원장님 학회)
+     */
+    record DayClosure(boolean wholeDay, List<java.time.LocalTime> times, String note) {}
+
+    @PutMapping("/blocks/days/{date}")
+    @Transactional
+    List<Block> saveDay(@PathVariable("businessNumber") String businessNumber,
+            @PathVariable("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestBody DayClosure input, @AuthenticationPrincipal MemberPrincipal member) {
+        owned(businessNumber, member);
+        if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var today = ReservationRepository.now().toLocalDate();
+        if (date.isBefore(today) || date.isAfter(today.plusDays(365))) throw ReservationKind.invalid("날짜를 확인해 주세요.");
+        var note = GuardianReservationController.clean(input.note(), 100);
+        var start = date.atStartOfDay();
+        var end = date.plusDays(1).atStartOfDay();
+        // 그날 안에 있는 휴진을 지우고 다시 넣는다. 여러 날에 걸친 휴진은 그대로 둔다.
+        database.update("DELETE FROM reservation_blocks WHERE business_number = ? AND starts_at >= ? AND ends_at <= ?",
+                businessNumber, start, end);
+        var ranges = new java.util.ArrayList<LocalDateTime[]>();
+        if (input.wholeDay()) {
+            ranges.add(new LocalDateTime[] {start, end});
+        } else if (input.times() != null) {
+            var minutes = slots.settings(businessNumber).slotMinutes();
+            var sorted = input.times().stream().filter(java.util.Objects::nonNull).distinct().sorted().toList();
+            for (var time : sorted) {
+                var from = date.atTime(time);
+                var to = from.plusMinutes(minutes);
+                if (to.isAfter(end)) to = end;
+                var last = ranges.isEmpty() ? null : ranges.getLast();
+                if (last != null && !last[1].isBefore(from)) last[1] = to.isAfter(last[1]) ? to : last[1];
+                else ranges.add(new LocalDateTime[] {from, to});
+            }
+        }
+        var now = Timestamp.from(Instant.now());
+        for (var range : ranges) {
+            database.update("""
+                    INSERT INTO reservation_blocks (id, business_number, starts_at, ends_at, note, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), businessNumber, range[0], range[1], note, now);
+        }
+        events.publish(businessNumber, "updated");
+        return database.query("""
+                SELECT id, starts_at, ends_at, note FROM reservation_blocks
+                WHERE business_number = ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at
+                """, BLOCK, businessNumber, end, start);
     }
 
     /** 시간을 막는다. 이미 들어온 예약은 그대로 두고, 새 요청만 받지 않는다. */

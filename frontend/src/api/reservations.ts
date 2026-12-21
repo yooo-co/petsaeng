@@ -283,7 +283,7 @@ export type Availability = {
   /** 공휴일 휴진하는 날('YYYY-MM-DD') */
   closedDates: string[]
   /** 운영시간 안의 칸만 온다. time은 "HH:mm" 또는 "HH:mm:ss" */
-  slots: { time: string; state: SlotState }[]
+  slots: { time: string; state: SlotState; booked: number }[]
 }
 
 export type LoadAvailability = (date: string, signal: AbortSignal) => Promise<Availability>
@@ -317,15 +317,24 @@ export function saveSlotSettings(businessNumber: string, settings: SlotSettings)
 /** 병원이 예약을 받지 않기로 막은 시간. [startsAt, endsAt) */
 export type ReservationBlock = { id: string; startsAt: string; endsAt: string; note: string | null }
 
-export function listBlocks(businessNumber: string, signal: AbortSignal) {
-  return get<ReservationBlock[]>(`${businessPath(businessNumber)}/blocks`, signal, '막은 시간을 불러오지 못했어요.')
+
+/** from~to(둘 다 포함) 기간과 겹치는 휴진(진료 일정 달력) */
+export function listBlocksBetween(businessNumber: string, from: string, to: string, signal: AbortSignal) {
+  return get<ReservationBlock[]>(`${businessPath(businessNumber)}/blocks?from=${from}&to=${to}`, signal,
+    '휴진 일정을 불러오지 못했어요.')
 }
 
-export function addBlock(businessNumber: string, block: Omit<ReservationBlock, 'id'>) {
-  return send<ReservationBlock>(`${businessPath(businessNumber)}/blocks`, 'POST', block, '시간을 막지 못했어요.')
+/** 하루의 휴진을 한 번에 정한다. times는 휴진할 칸의 시작 시각("HH:mm") */
+export function saveDayClosure(businessNumber: string, date: string,
+  closure: { wholeDay: boolean; times: string[]; note: string | null }) {
+  return send<ReservationBlock[]>(`${businessPath(businessNumber)}/blocks/days/${date}`, 'PUT', closure,
+    '휴진을 저장하지 못했어요.')
 }
 
-export async function deleteBlock(businessNumber: string, id: string) {
-  const response = await apiFetch(`${businessPath(businessNumber)}/blocks/${id}`, { method: 'DELETE' })
-  if (!response.ok) throw await apiError(response, '막은 시간을 풀지 못했어요.')
+export type Holiday = { date: string; name: string }
+
+export function listHolidays(from: string, to: string, signal: AbortSignal) {
+  return get<Holiday[]>(`/api/holidays?from=${from}&to=${to}`, signal, '공휴일을 불러오지 못했어요.')
 }
+
+

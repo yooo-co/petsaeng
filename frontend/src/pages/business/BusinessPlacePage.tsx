@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Info, MapPinOff } from 'lucide-react'
 import { getMyPlace, saveMyPlaceInfo } from '../../api/businessHome'
@@ -6,12 +6,26 @@ import type { Place } from '../../api/places'
 import type { PlaceInfoInput } from '../../api/operatorPlaces'
 import PlaceCard from '../../components/PlaceCard'
 import PlaceInfoForm from '../../components/PlaceInfoForm'
-import { useBusiness } from './businessContext'
+import { usesSlots } from '../../api/reservations'
+import ClosureCalendar from './ClosureCalendar'
+import { reservationCategory, useBusiness } from './businessContext'
 import styles from './BusinessConsole.module.scss'
 
-/** 우리 병원 정보: 업체 찾기에 보이는 운영 정보를 직접 고치고, 보호자에게 어떻게 보이는지 미리 본다. */
+const tabs = [
+  { id: 'closures', label: '휴진 달력' },
+  { id: 'hours', label: '운영시간·공휴일' },
+] as const
+
+/**
+ * 운영 관리: 언제 문을 여는지 한곳에서 정한다.
+ * - 휴진 달력: 한 달을 보며 휴진할 날·시간을 고른다(예약을 칸으로 받는 병원).
+ * - 운영시간·공휴일: 업체 찾기에 보이는 진료 형태·요일별 운영시간·공휴일 운영을 고치고 미리 본다.
+ */
 export function Component() {
   const { business } = useBusiness()
+  const [params, setParams] = useSearchParams()
+  const calendar = usesSlots(reservationCategory(business) ?? '')
+  const tab = !calendar || params.get('tab') === 'hours' ? 'hours' : 'closures'
   const [place, setPlace] = useState<Place | null>(null)
   const [placeError, setPlaceError] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -46,7 +60,7 @@ export function Component() {
   if (!business.placeId) {
     return (
       <>
-        <header className={styles.pageHeader}><h1>우리 병원 정보</h1></header>
+        <header className={styles.pageHeader}><h1>운영 관리</h1></header>
         <p className={styles.muted}>업체 찾기는 지금 동물병원만 보여 줘요.</p>
       </>
     )
@@ -55,9 +69,24 @@ export function Component() {
   return (
     <>
       <header className={styles.pageHeader}>
-        <h1>우리 병원 정보</h1>
-        <p>보호자가 업체 찾기에서 보는 진료 형태와 운영시간이에요. 저장하면 바로 반영돼요.</p>
+        <h1>운영 관리</h1>
+        <p>운영시간·공휴일·휴진을 한곳에서 정해요. 업체 찾기와 보호자 예약 화면에 바로 반영돼요.</p>
       </header>
+      {calendar && (
+        <div className={styles.tabs} role="tablist" aria-label="운영 관리">
+          {tabs.map(({ id, label }) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id}
+              onClick={() => setParams(id === 'closures' ? {} : { tab: id }, { replace: true })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab === 'closures' ? (
+        placeError ? <p role="alert" className={styles.error}>병원 정보를 불러오지 못했어요. 새로고침해 주세요.</p>
+          : place ? <ClosureCalendar businessNumber={business.businessNumber} info={place.info} />
+            : <p role="status" className={styles.muted}>불러오는 중이에요.</p>
+      ) : (
       <div className={styles.split}>
         <section className={styles.panel} aria-labelledby="hours-title">
           <h2 id="hours-title">운영 정보</h2>
@@ -94,6 +123,7 @@ export function Component() {
           </Link>
         </section>
       </div>
+      )}
     </>
   )
 }
