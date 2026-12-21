@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { CalendarCheck } from 'lucide-react'
+import { CalendarCheck, ChevronRight } from 'lucide-react'
 import { koreanNow } from '../../api/reservations'
 import GuardianReservationItem from './GuardianReservationItem'
 import useMyReservations from './useMyReservations'
@@ -25,6 +25,12 @@ export default function MyReservations({ onChanged }: { onChanged?: () => void }
     <section className={styles.panel} aria-labelledby="my-reservations">
       <div className={styles.sectionHeading}>
         <h2 id="my-reservations"><CalendarCheck size={19} aria-hidden="true" /> 내 예약</h2>
+        {!!items?.length && (
+          <Link className={styles.moreLink} to="/reservations">
+            전체 예약 보기{upcoming.length > shown && ` (${upcoming.length})`}
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        )}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!items ? !error && <p className={styles.muted} role="status">불러오는 중이에요.</p>
@@ -40,11 +46,6 @@ export default function MyReservations({ onChanged }: { onChanged?: () => void }
             ))}
           </ul>
         )}
-      {!!items?.length && (
-        <Link className={styles.moreLink} to="/reservations">
-          전체 예약 보기{upcoming.length > shown && ` (다가오는 예약 ${upcoming.length}건)`}
-        </Link>
-      )}
     </section>
   )
 }
