@@ -23,6 +23,12 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await post('/api/me/account/password', { currentPassword, newPassword }, '비밀번호를 바꾸지 못했어요.')
 }
 
+/** 본인확인을 마친 뒤 부른다. 본인확인한 번호로 바꾸고 바뀐 계정을 돌려준다. */
+export async function changePhone(): Promise<Account> {
+  const response = await post('/api/me/account/phone', {}, '휴대폰 번호를 바꾸지 못했어요. 다시 본인확인해 주세요.')
+  return response.json()
+}
+
 /** 01012345678 → 010-1234-5678 */
 export function formatPhone(value: string) {
   const digits = value.replace(/\D/g, '')

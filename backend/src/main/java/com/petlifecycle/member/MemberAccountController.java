@@ -2,6 +2,8 @@ package com.petlifecycle.member;
 
 import java.util.Map;
 
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -14,10 +16,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.common.Sha256;
 import com.petlifecycle.security.MemberPrincipal;
 
 /**
- * 내 로그인 계정: 가입 이메일(로그인 아이디라 바꾸지 않는다) 보기, 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다).
+ * 내 로그인 계정: 가입 이메일(로그인 아이디라 바꾸지 않는다) 보기, 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다),
+ * 휴대폰 번호 바꾸기(다시 본인확인해서 계정 주인과 같은 사람일 때만).
  * 업체 화면과 보호자 화면이 같이 쓴다(계정은 하나다).
  */
 @RestController
@@ -25,10 +29,13 @@ class MemberAccountController {
 
     private final JdbcTemplate database;
     private final PasswordEncoder passwords;
+    private final IdentityVerificationController identityVerification;
 
-    MemberAccountController(JdbcTemplate database, PasswordEncoder passwords) {
+    MemberAccountController(JdbcTemplate database, PasswordEncoder passwords,
+            IdentityVerificationController identityVerification) {
         this.database = database;
         this.passwords = passwords;
+        this.identityVerification = identityVerification;
     }
 
     /** @param phoneNumber 본인확인한 휴대폰 번호(바꾸려면 다시 본인확인해야 해서 여기서는 보여 주기만 한다) */
@@ -55,6 +62,24 @@ class MemberAccountController {
         if (passwords.matches(next, hash)) throw invalid("지금 비밀번호와 다른 비밀번호로 바꿔 주세요.");
         database.update("UPDATE members SET password_hash = ? WHERE id = ?", passwords.encode(next), member.id());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * 휴대폰 번호를 바꾼다. 화면이 먼저 본인확인(/api/identity-verifications/start, complete)을 마치고 부른다.
+     * 본인확인한 사람의 CI가 가입할 때와 같아야 한다(다른 사람 명의의 번호로 바꾸지 못하게).
+     */
+    @PostMapping("/api/me/account/phone")
+    Account changePhone(HttpSession session, @AuthenticationPrincipal MemberPrincipal member) {
+        var customer = identityVerification.findSignupCustomer(session);
+        var ciHash = database.query("SELECT ci_hash FROM members WHERE id = ?", (row, n) -> row.getString("ci_hash"),
+                member.id()).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        session.removeAttribute(IdentityVerificationController.VERIFIED_FOR_SIGNUP);
+        if (!Sha256.hex(customer.ci()).equals(ciHash)) {
+            throw invalid("가입한 분과 다른 사람의 본인확인이에요. 가입한 분 명의의 휴대폰으로 확인해 주세요.");
+        }
+        database.update("UPDATE members SET phone_number = ? WHERE id = ?", customer.phoneNumber(), member.id());
+        return account(member);
     }
 
     /** 지금 비밀번호가 맞는지 확인하고 저장된 해시를 돌려준다. */

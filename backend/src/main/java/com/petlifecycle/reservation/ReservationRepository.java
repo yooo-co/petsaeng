@@ -23,10 +23,13 @@ class ReservationRepository {
 
     static final String SELECT = """
             SELECT r.id, r.business_number, b.name AS business_name, b.place_id, r.category, r.source, r.status,
-                   r.starts_at, r.ends_at, r.service_name, r.customer_name, r.customer_phone, r.pet_id, r.pet_name,
+                   r.starts_at, r.ends_at, r.service_name, r.customer_name,
+                   COALESCE(guardian.phone_number, r.customer_phone) AS customer_phone, r.pet_id, r.pet_name,
                    r.request_note, r.business_note, r.canceled_by, r.changed_by,
                    r.previous_starts_at, r.previous_ends_at, r.created_at
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
+            -- 펫생 예약은 보호자가 번호를 바꿔도 업체가 지금 번호로 연락하게 회원 번호를 쓴다.
+            LEFT JOIN members guardian ON guardian.id = r.guardian_id
             """;
 
     static final RowMapper<Reservation> ROW = (row, n) -> new Reservation(row.getObject("id", UUID.class),

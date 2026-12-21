@@ -1,13 +1,14 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { type Account, changePassword, formatPhone, getAccount } from '../api/account'
+import { type Account, changePassword, changePhone, formatPhone, getAccount } from '../api/account'
+import { completeVerification, startIdentityVerification, type VerificationOutcome } from '../api/identityVerification'
 import Modal from './Modal'
 import formStyles from './ReservationForm.module.scss'
 import styles from './AccountSettings.module.scss'
 
 /**
- * 로그인 계정: 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다).
- * 가입 이메일은 로그인 아이디라, 이름·휴대폰은 본인확인한 정보라 보여 주기만 한다.
+ * 로그인 계정: 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다), 휴대폰 번호 바꾸기(다시 본인확인한다).
+ * 가입 이메일은 로그인 아이디라, 이름은 본인확인한 정보라 보여 주기만 한다.
  */
 export default function AccountSettings() {
   const [account, setAccount] = useState<Account | null>(null)
@@ -15,6 +16,42 @@ export default function AccountSettings() {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [phoneBusy, setPhoneBusy] = useState(false)
+  const [phoneError, setPhoneError] = useState('')
+
+  /** 본인확인 결과로 번호를 바꾼다(팝업으로 끝났거나, 모바일에서 돌아왔을 때) */
+  async function applyVerification(outcome: Promise<VerificationOutcome>) {
+    setPhoneBusy(true)
+    setPhoneError('')
+    setNotice('')
+    try {
+      const result = await outcome
+      if (!result.verified) throw new Error(result.warning ?? '본인확인을 마치지 못했어요.')
+      setAccount(await changePhone())
+      setNotice('휴대폰 번호를 바꿨어요. 예약한 업체에도 새 번호로 보여요.')
+    } catch (failure) {
+      setPhoneError(failure instanceof Error ? failure.message : '휴대폰 번호를 바꾸지 못했어요.')
+    } finally {
+      setPhoneBusy(false)
+    }
+  }
+
+  // 모바일 본인확인은 이 화면으로 돌아오며 주소에 결과를 붙여 준다. 한 번만 처리하고 주소에서 지운다.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const id = params.get('identityVerificationId')
+    if (!id) return
+    const failed = params.has('code')
+    for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) params.delete(key)
+    const query = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+    if (failed) {
+      queueMicrotask(() => setPhoneError('본인확인을 마치지 못했어요. 다시 시도해 주세요.'))
+      return
+    }
+    queueMicrotask(() => void applyVerification(completeVerification(id)))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -47,8 +84,13 @@ export default function AccountSettings() {
         <div>
           <dt>휴대폰</dt>
           <dd>{formatPhone(account.phoneNumber)} <small>본인확인한 번호</small></dd>
+          <button type="button" disabled={phoneBusy}
+            onClick={() => void applyVerification(startIdentityVerification(window.location.href))}>
+            {phoneBusy ? '확인 중' : '번호 바꾸기'}
+          </button>
         </div>
       </dl>
+      {phoneError && <p role="alert" className={styles.error}>{phoneError}</p>}
 
       {/* 둘러싼 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
       {createPortal(<Modal open={editing} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(false)}>

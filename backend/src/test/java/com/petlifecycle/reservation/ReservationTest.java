@@ -160,6 +160,8 @@ class ReservationTest {
         assertEquals("requested", moved.status(), "보호자가 바꾸면 업체가 다시 확인한다");
         assertEquals("guardian", moved.changedBy());
         assertEquals(java.util.List.of(guardianId), repository.watchers(made.id()), "업체가 처리하면 예약한 보호자에게 알린다");
+        database.update("UPDATE members SET phone_number = '01099998888' WHERE id = ?", guardianId);
+        assertEquals("01099998888", repository.find(made.id()).customerPhone(), "보호자가 번호를 바꾸면 업체에도 새 번호가 보인다");
         assertEquals(tomorrowAt(10), moved.previousStartsAt());
         assertEquals("오후로 바꿀게요", moved.requestNote());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> guardian.reschedule(
