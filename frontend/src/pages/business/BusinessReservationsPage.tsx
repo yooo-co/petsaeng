@@ -98,11 +98,9 @@ export function Component() {
         <div className={styles.pageTitleRow}>
           <h1>예약 관리</h1>
           <div className={styles.titleButtons}>
-            {usesSlots(category) && (
-              <button type="button" className={styles.secondary} onClick={() => setDialog({ kind: 'settings' })}>
-                <Settings2 size={18} aria-hidden="true" /> 예약 설정
-              </button>
-            )}
+            <button type="button" className={styles.secondary} onClick={() => setDialog({ kind: 'settings' })}>
+              <Settings2 size={18} aria-hidden="true" /> 예약 설정
+            </button>
             <button type="button" className={styles.primary} onClick={() => setDialog({ kind: 'add' })}>
               <Plus size={18} aria-hidden="true" /> 예약 추가
             </button>
@@ -187,7 +185,8 @@ export function Component() {
           }} />
       </Modal>
       <Modal open={dialog?.kind === 'settings'} title="예약 설정" size="wide" onClose={() => setDialog(null)}>
-        <ReservationSettings businessNumber={business.businessNumber} onChanged={() => setVersion((previous) => previous + 1)} />
+        <ReservationSettings businessNumber={business.businessNumber} slots={usesSlots(category)}
+          onChanged={() => setVersion((previous) => previous + 1)} />
       </Modal>
       <Modal open={!!dialog && dialog.kind !== 'add' && dialog.kind !== 'settings'} dismissible={!busy}
         onClose={() => setDialog(null)}

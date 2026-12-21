@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { Bell, BellOff, CalendarCheck, X, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarCheck, X, House, LogOut, ReceiptText, Stethoscope, type LucideIcon } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
 import { getReservationSummary } from '../../api/reservations'
@@ -9,7 +9,7 @@ import Logo from '../../components/Logo'
 import Select from '../../components/Select'
 import { type BusinessContext, reservationCategory } from './businessContext'
 import useReservationEvents, {
-  type ReservationEventType, reservationMessages, useNotificationPermission,
+  type ReservationEventType, reservationMessages,
 } from './useReservationEvents'
 import styles from './BusinessConsole.module.scss'
 
@@ -84,7 +84,6 @@ export default function BusinessLayout() {
     return () => window.clearTimeout(timer)
   }, [toast])
   useReservationEvents(category ? business?.businessNumber ?? null : null, business?.name ?? '펫생', onReservationEvent)
-  const notifications = useNotificationPermission()
 
   // 연결이 잠깐 끊겨 놓친 소식에 대비해 5분마다, 그리고 창으로 돌아올 때도 다시 센다.
   useEffect(() => {
@@ -168,22 +167,6 @@ export default function BusinessLayout() {
               )}
               <li><MenuLink to="/business/info" icon={ReceiptText} label="업체 정보" hint="로그인 계정·사업자 정보" /></li>
             </ul>
-            {category && notifications.permission !== 'unsupported' && (
-              <>
-                {notifications.on ? (
-                  <button type="button" className={styles.notifyButton} data-on onClick={notifications.turnOff}>
-                    <BellOff size={16} aria-hidden="true" /> 예약 알림 끄기
-                  </button>
-                ) : (
-                  <button type="button" className={styles.notifyButton} onClick={() => void notifications.turnOn()}>
-                    <Bell size={16} aria-hidden="true" /> 예약 알림 켜기
-                  </button>
-                )}
-                {notifications.permission === 'denied' && (
-                  <p className={styles.notifyHint}>브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠를 눌러 알림을 허용해 주세요.</p>
-                )}
-              </>
-            )}
           </nav>
         )}
         <main className={styles.main}>

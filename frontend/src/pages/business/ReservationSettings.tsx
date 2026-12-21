@@ -8,6 +8,7 @@ import DateField from '../../components/DateField'
 import Select from '../../components/Select'
 import TimeSelect from '../../components/TimeSelect'
 import formStyles from '../../components/ReservationForm.module.scss'
+import { useNotificationPermission } from './useReservationEvents'
 import styles from './BusinessConsole.module.scss'
 
 const capacityChoices = Array.from({ length: 10 }, (_, index) => index + 1)
@@ -34,10 +35,13 @@ function blockLabel(block: ReservationBlock) {
  * 예약 받는 틀(병원): 한 칸의 길이, 한 칸에 받는 예약 수, 예약을 받지 않을 시간.
  * 다 찬 칸과 막은 시간은 보호자가 고를 수 없다(운영시간은 '우리 병원 정보'의 운영시간을 따른다).
  */
-export default function ReservationSettings({ businessNumber, onChanged }: {
+export default function ReservationSettings({ businessNumber, slots, onChanged }: {
   businessNumber: string
+  /** 칸으로 예약을 받는 업종(병원)인지. 아니면 알림 설정만 보여 준다 */
+  slots: boolean
   onChanged: () => void
 }) {
+  const notifications = useNotificationPermission()
   const [settings, setSettings] = useState<SlotSettings | null>(null)
   const [blocks, setBlocks] = useState<ReservationBlock[] | null>(null)
   const [version, setVersion] = useState(0)
@@ -54,19 +58,21 @@ export default function ReservationSettings({ businessNumber, onChanged }: {
 
   useEffect(() => {
     const controller = new AbortController()
+    if (!slots) return
     getSlotSettings(businessNumber, controller.signal).then(setSettings).catch(() => {
       if (!controller.signal.aborted) setError('예약 설정을 불러오지 못했어요.')
     })
     return () => controller.abort()
-  }, [businessNumber])
+  }, [businessNumber, slots])
 
   useEffect(() => {
     const controller = new AbortController()
+    if (!slots) return
     listBlocks(businessNumber, controller.signal).then(setBlocks).catch(() => {
       if (!controller.signal.aborted) setBlockError('막은 시간을 불러오지 못했어요.')
     })
     return () => controller.abort()
-  }, [businessNumber, version])
+  }, [businessNumber, slots, version])
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -116,8 +122,36 @@ export default function ReservationSettings({ businessNumber, onChanged }: {
     }
   }
 
+  const alerts = (
+    <section className={formStyles.form} aria-labelledby="reservation-alerts">
+      <h3 id="reservation-alerts">예약 알림</h3>
+      <p className={formStyles.hint}>
+        신규 예약·변경 요청·보호자 취소가 오면, 펫생 창이 뒤에 있을 때 브라우저 알림으로 알려 드려요.
+        펫생 화면을 보고 있을 때는 알림을 꺼도 화면 위에 안내가 떠요. 이 브라우저에만 적용돼요.
+      </p>
+      {notifications.permission === 'unsupported' ? (
+        <p className={styles.muted}>이 브라우저는 알림을 지원하지 않아요.</p>
+      ) : (
+        <div className={styles.alertRow}>
+          <span id="reservation-alerts-label">브라우저 알림 받기</span>
+          <button type="button" role="switch" className={styles.switch} aria-checked={notifications.on}
+            aria-labelledby="reservation-alerts-label"
+            onClick={() => notifications.on ? notifications.turnOff() : void notifications.turnOn()}>
+            <span aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {notifications.permission === 'denied' && (
+        <p className={formStyles.hint}>브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠를 눌러 알림을 허용해 주세요.</p>
+      )}
+    </section>
+  )
+
+  if (!slots) return <div className={styles.slotSettings}>{alerts}</div>
+
   return (
     <div className={styles.slotSettings}>
+      {alerts}
       <form className={formStyles.form} onSubmit={(event) => void save(event)}>
         <h3>예약 받는 틀</h3>
         <p className={formStyles.hint}>
