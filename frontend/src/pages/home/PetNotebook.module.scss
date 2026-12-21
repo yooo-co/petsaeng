@@ -688,6 +688,18 @@
     font: inherit;
     cursor: pointer;
   }
+
+  // 취소하지 않기(안전한 쪽)를 메인 색으로 눈에 띄게, 취소(예)는 회색
+  .keepButton {
+    border-color: colors.$color-accent;
+    background: colors.$color-accent;
+    color: colors.$color-white;
+    font-weight: 650;
+
+    &:hover:not(:disabled) {
+      background: colors.$color-accent-hover;
+    }
+  }
 }
 
 // 전체 예약 페이지
