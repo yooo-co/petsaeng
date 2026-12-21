@@ -1,0 +1,156 @@
+@use "sass:color";
+@use "../styles/colors";
+
+// Select 버튼과 같은 모양. 화면마다 있는 "button { ... }" 공통 스타일보다 앞서도록 클래스를 두 번 쓴다.
+.trigger.trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.65rem;
+  background: colors.$color-white;
+  color: colors.$color-text-primary;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-align: start;
+  cursor: pointer;
+
+  > span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &[data-placeholder] {
+    color: colors.$color-text-secondary;
+  }
+
+  &:hover:not(:disabled),
+  &[data-state="open"] {
+    border-color: colors.$color-accent;
+  }
+
+  &:focus-visible {
+    border-color: colors.$color-accent;
+    outline: 2px solid colors.$color-accent-soft;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.icon {
+  flex: none;
+  color: colors.$color-text-secondary;
+}
+
+.content {
+  z-index: 50;
+  padding: 0.6rem 0.7rem 0.7rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 1rem;
+  background: colors.$color-surface;
+  box-shadow: 0 10px 30px color.change(colors.$color-text-primary, $alpha: 0.16), 0 2px 6px color.change(colors.$color-text-primary, $alpha: 0.08);
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: open 140ms ease-out;
+
+  :global(.rdp-root) {
+    --rdp-accent-color: #{colors.$color-accent};
+    --rdp-accent-background-color: #{colors.$color-accent-soft};
+    --rdp-day-height: 2.4rem;
+    --rdp-day-width: 2.4rem;
+    --rdp-day_button-height: 2.2rem;
+    --rdp-day_button-width: 2.2rem;
+    --rdp-day_button-border-radius: 0.7rem;
+    --rdp-selected-border: 0;
+    --rdp-nav-height: 2.4rem;
+    --rdp-nav_button-height: 2rem;
+    --rdp-nav_button-width: 2rem;
+    --rdp-outside-opacity: 0.35;
+    --rdp-disabled-opacity: 0.3;
+    --rdp-weekday-opacity: 1;
+
+    color: colors.$color-text-primary;
+    font-size: 0.875rem;
+  }
+
+  :global(.rdp-month_caption) {
+    padding-inline-start: 0.35rem;
+  }
+
+  :global(.rdp-caption_label) {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  :global(.rdp-chevron) {
+    fill: colors.$color-text-secondary;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
+  :global(.rdp-button_previous),
+  :global(.rdp-button_next) {
+    border-radius: 0.6rem;
+
+    &:hover:not(:disabled) {
+      background: colors.$color-accent-soft;
+    }
+  }
+
+  :global(.rdp-weekday) {
+    color: colors.$color-text-secondary;
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    &:first-child {
+      color: colors.$color-attention;
+    }
+  }
+
+  :global(.rdp-day_button) {
+    color: inherit;
+    font-weight: 500;
+
+    &:hover:not(:disabled) {
+      background: colors.$color-accent-soft;
+    }
+  }
+
+  :global(.rdp-today:not(.rdp-selected) .rdp-day_button) {
+    color: colors.$color-accent;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px colors.$color-selected-border;
+  }
+
+  :global(.rdp-selected) {
+    font-size: inherit;
+  }
+
+  :global(.rdp-selected .rdp-day_button) {
+    background: colors.$color-accent;
+    color: colors.$color-white;
+    font-weight: 700;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+}

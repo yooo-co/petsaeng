@@ -445,23 +445,16 @@
   align-items: center;
   gap: 0.5rem;
 
-  label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
+  .dateFilterLabel {
     color: colors.$color-text-secondary;
     font-size: 0.9rem;
   }
 
-  input {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid colors.$color-input-border;
-    border-radius: 0.6rem;
-    background: colors.$color-white;
-    font: inherit;
+  .dateFilterField {
+    inline-size: 13rem;
   }
 
-  button {
+  > button {
     padding: 0.4rem 0.75rem;
     border: 1px solid colors.$color-input-border;
     border-radius: 0.6rem;

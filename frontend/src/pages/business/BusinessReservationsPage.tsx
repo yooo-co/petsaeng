@@ -8,6 +8,7 @@ import {
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
+import DateField from '../../components/DateField'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import ReservationItem from './ReservationItem'
@@ -107,10 +108,10 @@ export function Component() {
 
       {view !== 'past' && (
         <div className={styles.dateFilter}>
-          <label>
-            날짜
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-          </label>
+          <span className={styles.dateFilterLabel}>날짜</span>
+          <span className={styles.dateFilterField}>
+            <DateField label="날짜로 보기" placeholder="전체 날짜" value={date} onChange={setDate} />
+          </span>
           {date ? <button type="button" onClick={() => setDate('')}>전체 보기</button>
             : <button type="button" onClick={() => setDate(koreanDate())}>오늘만</button>}
         </div>

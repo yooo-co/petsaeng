@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { Copy, Trash2 } from 'lucide-react'
 import { dayNames, formatVerifiedOn, infoSourceLabels, shortTime, type PlaceInfo } from '../api/places'
 import type { PlaceInfoInput } from '../api/operatorPlaces'
+import TimeSelect from './TimeSelect'
 import styles from './PlaceInfoForm.module.scss'
 
 type DayRow = {
@@ -132,11 +133,11 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
                   {row.open ? (
                     <>
                       <span className={styles.range}>
-                        <input type="time" required aria-label={`${label} 여는 시간`} value={row.opens}
-                          onChange={(event) => update(day, { opens: event.target.value })} />
+                        <TimeSelect label={`${label} 여는 시간`} value={row.opens}
+                          onChange={(opens) => update(day, { opens })} />
                         <span aria-hidden="true">~</span>
-                        <input type="time" required aria-label={`${label} 닫는 시간`} value={row.closes}
-                          onChange={(event) => update(day, { closes: event.target.value })} />
+                        <TimeSelect label={`${label} 닫는 시간`} value={row.closes}
+                          onChange={(closes) => update(day, { closes })} />
                       </span>
                       <label className={styles.breakToggle}>
                         <input type="checkbox" checked={row.hasBreak}
@@ -144,11 +145,11 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
                       </label>
                       {row.hasBreak && (
                         <span className={styles.range}>
-                          <input type="time" required aria-label={`${label} 휴게 시작`} value={row.breakStarts}
-                            onChange={(event) => update(day, { breakStarts: event.target.value })} />
+                          <TimeSelect label={`${label} 휴게 시작`} value={row.breakStarts}
+                          onChange={(breakStarts) => update(day, { breakStarts })} />
                           <span aria-hidden="true">~</span>
-                          <input type="time" required aria-label={`${label} 휴게 끝`} value={row.breakEnds}
-                            onChange={(event) => update(day, { breakEnds: event.target.value })} />
+                          <TimeSelect label={`${label} 휴게 끝`} value={row.breakEnds}
+                          onChange={(breakEnds) => update(day, { breakEnds })} />
                         </span>
                       )}
                     </>

@@ -5,6 +5,7 @@ import { localDate, neuterOption, parseNeutered, postNotebook, sexLabels, catego
 import type { NotebookEntry, Pet, RegistryAnimal } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
 import Select from '../../components/Select'
+import DateField from '../../components/DateField'
 
 type Props = {
   mode: 'pet' | 'record' | 'schedule'
@@ -38,6 +39,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
   // 지난 일정의 메모만 고칠 때는 원래 날짜를 그대로 둘 수 있다.
   const minDate = isSchedule ? (entry && entry.date < today ? entry.date : today) : undefined
   const maxDate = isSchedule ? undefined : (entry && entry.date > today ? entry.date : today)
+  const [date, setDate] = useState(entry?.date ?? today)
 
   async function verifyNumber() {
     if (checking) return
@@ -159,8 +161,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
           <div className={styles.formGrid}>
             <label>분류<Select name="category" options={categoryOptions}
               defaultValue={entry?.category ?? categoryOptions[0].value} /></label>
-            <label>날짜<input name="date" type="date" required defaultValue={entry?.date ?? today}
-              min={minDate} max={maxDate} /></label>
+            <label>날짜<DateField name="date" value={date} onChange={setDate} min={minDate} max={maxDate} /></label>
           </div>
           <label>메모 (선택)<textarea name="notes" rows={3} maxLength={1000} defaultValue={entry?.notes} /></label>
         </>

@@ -40,6 +40,7 @@
 }
 
 .timeRow {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 0.5rem;
@@ -52,6 +53,19 @@
     margin-block-end: 0.35rem;
     padding: 0;
   }
+}
+
+// 달력·시각 목록이 비었을 때 제출을 막는 숨은 칸(ReservationTimeFields). 브라우저 안내 말풍선은 칸 아래쪽에 뜬다.
+.requiredMark {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 1rem;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .twoColumns {

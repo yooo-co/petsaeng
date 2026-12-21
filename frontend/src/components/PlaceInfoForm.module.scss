@@ -122,6 +122,11 @@
   gap: 0.35rem;
 }
 
+// 시각 목록 버튼(TimeSelect)은 너비 100%라, 우선순위를 올려 칸 너비를 정한다.
+.range.range > button {
+  inline-size: 7.9rem;
+}
+
 .breakToggle {
   display: inline-flex;
   align-items: center;
