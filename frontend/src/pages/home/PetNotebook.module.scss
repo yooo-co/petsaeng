@@ -1007,3 +1007,16 @@
 
   &:hover { color: colors.$color-accent; }
 }
+
+// 전체 예약: 탭(왼쪽)과 반려동물 고르기(오른쪽)
+.reservationFilters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.petFilter {
+  inline-size: min(100%, 13rem);
+}

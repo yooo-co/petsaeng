@@ -3,9 +3,12 @@ import { type Reservation, isActive, koreanNow } from '../../api/reservations'
 import GuardianReservationItem from './GuardianReservationItem'
 import useMyReservations from './useMyReservations'
 import GuardianShell from './GuardianShell'
+import Select from '../../components/Select'
 import styles from './PetNotebook.module.scss'
 
 type View = 'upcoming' | 'past' | 'closed'
+
+const allPets = 'all'
 
 const views: { id: View; label: string; empty: string; pick: (item: Reservation, now: string) => boolean }[] = [
   { id: 'upcoming', label: '다가오는 예약', empty: '다가오는 예약이 없어요.', pick: (item, now) => isActive(item, now) },
@@ -25,17 +28,39 @@ export function Component() {
   const [params, setParams] = useSearchParams()
   const view = views.find(({ id }) => id === params.get('view')) ?? views[0]
   const now = koreanNow()
-  const shown = items?.filter((item) => view.pick(item, now)) ?? []
+  // 반려동물 고르기: 예약에 나온 반려동물들(목록에서 골라 예약한 것만. 이름만 적은 예약은 '전체'에서 본다)
+  const pets = [...new Map((items ?? []).filter((item) => item.petId)
+    .map((item) => [item.petId!, item.petName ?? '이름 없음'])).entries()]
+  const petId = pets.some(([id]) => id === params.get('pet')) ? params.get('pet')! : ''
+  const ofPet = items?.filter((item) => !petId || item.petId === petId) ?? []
+  const shown = ofPet.filter((item) => view.pick(item, now))
+
+  function change(key: 'view' | 'pet', value: string) {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous)
+      if (value) next.set(key, value)
+      else next.delete(key)
+      return next
+    }, { replace: true })
+  }
 
   return (
     <GuardianShell title="내 예약">
-      <div className={styles.tabs} role="tablist" aria-label="예약 보기">
-        {views.map(({ id, label, pick }) => (
-          <button key={id} type="button" role="tab" aria-selected={view.id === id}
-            onClick={() => setParams(id === 'upcoming' ? {} : { view: id }, { replace: true })}>
-            {label}{items && <span>{items.filter((item) => pick(item, now)).length}</span>}
-          </button>
-        ))}
+      <div className={styles.reservationFilters}>
+        <div className={styles.tabs} role="tablist" aria-label="예약 보기">
+          {views.map(({ id, label, pick }) => (
+            <button key={id} type="button" role="tab" aria-selected={view.id === id}
+              onClick={() => change('view', id === 'upcoming' ? '' : id)}>
+              {label}{items && <span>{ofPet.filter((item) => pick(item, now)).length}</span>}
+            </button>
+          ))}
+        </div>
+        {pets.length > 1 && (
+          <div className={styles.petFilter}>
+            <Select label="반려동물" value={petId || allPets} onChange={(value) => change('pet', value === allPets ? '' : value)}
+              options={[{ value: allPets, label: '전체 반려동물' }, ...pets.map(([value, label]) => ({ value, label }))]} />
+          </div>
+        )}
       </div>
       <section className={styles.panel} aria-label={view.label}>
         {error ? <p className={styles.error} role="alert">{error}</p>

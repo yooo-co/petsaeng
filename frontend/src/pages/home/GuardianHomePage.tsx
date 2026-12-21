@@ -213,7 +213,7 @@ export default function GuardianHomePage() {
                 onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
             </section>
           )}
-          <MyReservations onChanged={reloadNotebook} />
+          {pet && <MyReservations pet={pet} onChanged={reloadNotebook} />}
           {pet && <PetCareNote key={pet.id} pet={pet} onSaved={saveCareNote} />}
           <section className={styles.panel} aria-labelledby="notebook-upcoming">
             <div className={styles.sectionHeading}>
