@@ -266,7 +266,7 @@ class ReservationTest {
 
         // 운영시간이 있으면 그 밖(휴게시간 포함)은 칸이 없고 요청도 받지 않는다.
         database.update("""
-                INSERT INTO place_details (place_id, source, verified_on, updated_by, updated_at)
+                INSERT INTO place_details (place_id, source, verified_on, updated_by_member, updated_at)
                 VALUES (?, 'business', CURRENT_DATE, ?, CURRENT_TIMESTAMP)
                 """, placeId, owner);
         database.update("""
