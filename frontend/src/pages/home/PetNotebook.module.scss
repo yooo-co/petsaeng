@@ -622,23 +622,27 @@
     font-weight: 650;
   }
 
-  .cancelButton {
-    border-color: transparent;
-    background: none;
-    color: colors.$color-text-secondary;
+  // 변경: 초록(보라 일색인 화면에 포인트), 취소: 회색. 둘 다 같은 크기의 둥근 테두리 버튼
+  .changeButton {
+    border-color: colors.$color-picked-border;
+    background: colors.$color-picked-background;
+    color: colors.$color-picked-accent;
 
     &:hover {
-      background: colors.$color-danger-soft;
-      color: colors.$color-danger;
+      border-color: colors.$color-picked-accent;
     }
   }
 
-  .changeButton {
-    border-color: colors.$color-selected-border;
+  .cancelButton {
+    border-color: colors.$color-neutral-border;
     background: colors.$color-white;
-    color: colors.$color-accent;
+    color: colors.$color-text-secondary;
 
-    &:hover { background: colors.$color-selected-background; }
+    &:hover {
+      border-color: colors.$color-danger-border;
+      background: colors.$color-danger-soft;
+      color: colors.$color-danger;
+    }
   }
 }
 

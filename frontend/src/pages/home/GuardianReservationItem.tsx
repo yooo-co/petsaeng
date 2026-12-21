@@ -72,10 +72,10 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
         </span>
       ) : (
         <span className={styles.reservationActions}>
-          <button type="button" className={styles.cancelButton} aria-label="예약 취소"
-            onClick={() => setConfirming(true)}>취소</button>
           <button type="button" className={styles.changeButton} aria-label="예약 변경"
             onClick={() => setRescheduling(true)}>변경</button>
+          <button type="button" className={styles.cancelButton} aria-label="예약 취소"
+            onClick={() => setConfirming(true)}>취소</button>
         </span>
       ))}
       {/* 수첩 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
