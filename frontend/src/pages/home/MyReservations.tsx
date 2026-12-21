@@ -25,7 +25,6 @@ export default function MyReservations({ onChanged }: { onChanged?: () => void }
     <section className={styles.panel} aria-labelledby="my-reservations">
       <div className={styles.sectionHeading}>
         <h2 id="my-reservations"><CalendarCheck size={19} aria-hidden="true" /> 내 예약</h2>
-        <Link className={styles.sectionLink} to="/places">병원 찾아 예약하기</Link>
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!items ? !error && <p className={styles.muted} role="status">불러오는 중이에요.</p>
