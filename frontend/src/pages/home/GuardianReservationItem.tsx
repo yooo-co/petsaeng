@@ -92,9 +92,9 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
       {active && (confirming ? (
         <span className={styles.reservationConfirm}>
           예약을 취소할까요?
-          <button type="button" onClick={() => setConfirming(false)} disabled={canceling}>아니요</button>
           <button type="button" className="cancel-button" onClick={() => void cancel()}
-            disabled={canceling}>{canceling ? '취소 중' : '취소하기'}</button>
+            disabled={canceling}>{canceling ? '취소 중' : '예'}</button>
+          <button type="button" onClick={() => setConfirming(false)} disabled={canceling}>아니요</button>
         </span>
       ) : (
         <span className={styles.reservationActions}>
