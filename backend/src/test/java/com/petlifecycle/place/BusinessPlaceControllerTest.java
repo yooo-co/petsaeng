@@ -47,6 +47,16 @@ class BusinessPlaceControllerTest {
         assertEquals("야간 응급 가능", saved.info().note());
         assertEquals(owner, database.queryForObject(
                 "SELECT updated_by_member FROM place_details WHERE place_id = ?", UUID.class, placeId));
+
+        var closed = business.saveInfo("0000000301", new PlaceInfoInput(false, false, false, null,
+                List.of(new PlaceInfo.Hours(1, LocalTime.of(9, 0), LocalTime.of(18, 0), null, null)),
+                LocalDate.of(2020, 1, 1), "closed", null, null), principal(owner));
+        assertEquals("closed", closed.info().holidayMode(), "공휴일 휴진을 저장한다");
+        var shortDay = business.saveInfo("0000000301", new PlaceInfoInput(false, false, false, null,
+                List.of(new PlaceInfo.Hours(1, LocalTime.of(9, 0), LocalTime.of(18, 0), null, null)),
+                LocalDate.of(2020, 1, 1), "hours", LocalTime.of(10, 0), LocalTime.of(14, 0)), principal(owner));
+        assertEquals("hours", shortDay.info().holidayMode());
+        assertEquals(LocalTime.of(14, 0), shortDay.info().holidayCloses());
     }
 
     @Test

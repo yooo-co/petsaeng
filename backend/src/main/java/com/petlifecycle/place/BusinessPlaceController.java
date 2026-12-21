@@ -48,8 +48,9 @@ class BusinessPlaceController {
         if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var placeId = ownPlace(businessNumber, member);
         var today = infos.today();
+        // 업체가 직접 넣는 정보는 그 자체가 확인이라 확인일은 오늘로 둔다. 나머지(공휴일 운영 포함)는 그대로 받는다.
         var checked = new PlaceInfoInput(input.open24Hours(), input.nightCare(), input.emergency(), input.note(),
-                input.hours(), today).validated(today);
+                input.hours(), today, input.holidayMode(), input.holidayOpens(), input.holidayCloses()).validated(today);
         infos.saveByBusiness(placeId, checked, member.id());
         return place(businessNumber, member);
     }
