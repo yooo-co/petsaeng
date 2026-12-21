@@ -489,8 +489,8 @@
   background: colors.$color-white;
 
   &[data-status="requested"] {
-    border-color: colors.$color-unlisted-border;
-    background: colors.$color-unlisted-background;
+    border-color: colors.$color-waiting-border;
+    background: colors.$color-waiting-background;
   }
 
   &[data-status="declined"], &[data-status="canceled"], &[data-expired] {
@@ -520,7 +520,7 @@
 }
 
 .status {
-  &[data-status="requested"] { background: colors.$color-white; color: colors.$color-unlisted-accent; }
+  &[data-status="requested"] { background: colors.$color-white; color: colors.$color-waiting-text; }
   &[data-status="confirmed"] { background: colors.$color-picked-background; color: colors.$color-picked-accent; }
   &[data-status="declined"], &[data-status="canceled"], &[data-expired] {
     background: colors.$color-status-neutral-background;
