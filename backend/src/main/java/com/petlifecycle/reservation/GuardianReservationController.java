@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.petlifecycle.security.MemberPrincipal;
 
@@ -96,6 +98,12 @@ class GuardianReservationController {
     }
 
     /** 아직 오지 않은 요청·확정 예약만 취소할 수 있다. */
+    /** 내 예약 소식 연결(SSE). 업체가 확정·거절·시각 변경·취소하면 'reservation' 이벤트가 온다. */
+    @GetMapping(value = "/api/me/reservations/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    SseEmitter events(@AuthenticationPrincipal MemberPrincipal member) {
+        return events.subscribeMember(member.id());
+    }
+
     @PostMapping("/api/me/reservations/{id}/cancel")
     Reservation cancel(@PathVariable("id") UUID id, @AuthenticationPrincipal MemberPrincipal member) {
         var changed = database.update("""
@@ -110,6 +118,7 @@ class GuardianReservationController {
         }
         var canceled = reservations.find(id);
         events.publish(canceled.businessNumber(), "canceled");
+        events.publishToMembers(reservations.watchers(id), "updated");
         return canceled;
     }
 
@@ -161,6 +170,7 @@ class GuardianReservationController {
                 Timestamp.from(Instant.now()), id);
         var moved = reservations.find(id);
         events.publish(moved.businessNumber(), "rescheduled");
+        events.publishToMembers(reservations.watchers(id), "updated");
         return moved;
     }
 

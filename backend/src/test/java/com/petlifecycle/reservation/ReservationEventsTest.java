@@ -18,6 +18,12 @@ class ReservationEventsTest {
             assertEquals(2, events.connections("0000000700"));
             assertEquals(1, events.connections("0000000701"));
             assertDoesNotThrow(() -> events.publish("0000000700", "canceled"));
+
+            var member = java.util.UUID.randomUUID();
+            events.subscribeMember(member);
+            assertEquals(1, events.memberConnections(member));
+            assertEquals(0, events.connections("0000000702"), "회원 연결은 업체 채널과 따로다");
+            assertDoesNotThrow(() -> events.publishToMembers(java.util.Arrays.asList(member, null), "confirmed"));
         } finally {
             events.close();
         }

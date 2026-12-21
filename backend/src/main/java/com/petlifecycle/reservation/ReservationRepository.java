@@ -112,4 +112,15 @@ class ReservationRepository {
                     : new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
     }
+
+    /** 예약 소식을 받을 회원: 예약한 보호자와, 그 반려동물을 함께 돌보는 주인·가족 */
+    List<UUID> watchers(UUID reservationId) {
+        return database.query("""
+                SELECT guardian_id AS member_id FROM reservations WHERE id = ? AND guardian_id IS NOT NULL
+                UNION
+                SELECT p.owner_id FROM reservations r JOIN pets p ON p.id = r.pet_id WHERE r.id = ?
+                UNION
+                SELECT f.member_id FROM reservations r JOIN pet_family_members f ON f.pet_id = r.pet_id WHERE r.id = ?
+                """, (row, index) -> row.getObject("member_id", UUID.class), reservationId, reservationId, reservationId);
+    }
 }

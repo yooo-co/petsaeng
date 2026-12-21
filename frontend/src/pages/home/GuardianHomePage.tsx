@@ -6,6 +6,7 @@ import type { Notebook, NotebookEntry, Pet, ScheduledReservation } from '../../a
 import { formatTime } from '../../api/reservations'
 import NotebookEntryRow from './NotebookEntryRow'
 import GuardianShell from './GuardianShell'
+import { subscribeMyReservations } from '../../api/myReservationEvents'
 import PetChat from './PetChat'
 import NotebookForm from './NotebookForm'
 import Modal from '../../components/Modal'
@@ -91,6 +92,9 @@ export default function GuardianHomePage() {
   function reloadNotebook() {
     setPermissionsVersion((previous) => previous + 1)
   }
+
+  // 업체가 예약을 확정·변경·취소하면 다가오는 일정도 바로 맞춘다.
+  useEffect(() => subscribeMyReservations(() => setPermissionsVersion((previous) => previous + 1)), [])
 
   function selectPet(id: string) {
     setSelected(id)

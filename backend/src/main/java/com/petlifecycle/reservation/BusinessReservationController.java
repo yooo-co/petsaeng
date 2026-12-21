@@ -172,6 +172,7 @@ class BusinessReservationController {
         reservations.transition(id, businessNumber, List.of("requested"), "confirmed",
                 note(decision, false), null, reschedule);
         events.publish(businessNumber, "updated");
+        events.publishToMembers(reservations.watchers(id), "confirmed");
         return reservations.find(id);
     }
 
@@ -190,6 +191,7 @@ class BusinessReservationController {
         reservations.transition(id, businessNumber, List.of("requested", "confirmed"), "confirmed",
                 note(decision, false), null, new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
         events.publish(businessNumber, "updated");
+        events.publishToMembers(reservations.watchers(id), "rescheduled");
         return reservations.find(id);
     }
 
@@ -199,6 +201,7 @@ class BusinessReservationController {
         owned(businessNumber, member);
         reservations.transition(id, businessNumber, List.of("requested"), "declined", note(decision, true), null, null);
         events.publish(businessNumber, "updated");
+        events.publishToMembers(reservations.watchers(id), "declined");
         return reservations.find(id);
     }
 
@@ -210,6 +213,7 @@ class BusinessReservationController {
         reservations.transition(id, businessNumber, List.of("confirmed"), "canceled", note(decision, false),
                 "business", null);
         events.publish(businessNumber, "updated");
+        events.publishToMembers(reservations.watchers(id), "canceled");
         return reservations.find(id);
     }
 

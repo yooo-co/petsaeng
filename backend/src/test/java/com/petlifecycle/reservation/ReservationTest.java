@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReservationTest {
 
     @Autowired JdbcTemplate database;
+    @Autowired ReservationRepository repository;
     @Autowired GuardianReservationController guardian;
     @Autowired BusinessReservationController business;
 
@@ -158,6 +159,7 @@ class ReservationTest {
         assertEquals("예방접종", moved.serviceName());
         assertEquals("requested", moved.status(), "보호자가 바꾸면 업체가 다시 확인한다");
         assertEquals("guardian", moved.changedBy());
+        assertEquals(java.util.List.of(guardianId), repository.watchers(made.id()), "업체가 처리하면 예약한 보호자에게 알린다");
         assertEquals(tomorrowAt(10), moved.previousStartsAt());
         assertEquals("오후로 바꿀게요", moved.requestNote());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> guardian.reschedule(
