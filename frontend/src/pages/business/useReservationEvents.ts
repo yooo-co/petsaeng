@@ -14,12 +14,12 @@ export const reservationMessages: Partial<Record<ReservationEventType, string>> 
 const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window
 
 /**
- * 펫생 안에서 알림을 끈 상태. 브라우저 허락은 사이트가 거둘 수 없어서(브라우저 설정에서만 바뀐다),
- * 허락은 그대로 두고 펫생이 알림을 띄우지 않는다. 이 브라우저에만 기억한다.
+ * 예약 알림을 끈 상태. 끄면 화면 안 안내도 브라우저 알림도 띄우지 않는다. 이 브라우저에만 기억한다.
+ * 브라우저 허락은 사이트가 거둘 수 없어서(브라우저 설정에서만 바뀐다) 허락은 그대로 두고 펫생이 띄우지 않는다.
  */
 const mutedKey = 'petsaeng_business_notifications_off'
 
-function isMuted() {
+export function isMuted() {
   try {
     return localStorage.getItem(mutedKey) === '1'
   } catch {
@@ -61,8 +61,8 @@ export default function useReservationEvents(businessNumber: string | null, busi
 }
 
 /**
- * 새 예약 알림 켜기·끄기. permission은 브라우저 허락 상태(아직 묻지 않았으면 'default'),
- * on은 실제로 알림이 뜨는지(허락했고 펫생에서 끄지 않음).
+ * 예약 알림 켜기·끄기(기본은 켜짐). on이면 펫생 화면을 볼 때는 화면 안 안내로, 창이 뒤에 있을 때는
+ * 브라우저 알림으로 알린다. 브라우저 알림은 permission이 granted일 때만 뜬다(아직 묻지 않았으면 'default').
  */
 export function useNotificationPermission() {
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(
@@ -82,5 +82,10 @@ export function useNotificationPermission() {
     setMutedState(true)
   }
 
-  return { permission, on: permission === 'granted' && !muted, turnOn, turnOff }
+  async function allowBrowser() {
+    if (!notificationsSupported) return
+    setPermission(await Notification.requestPermission())
+  }
+
+  return { permission, on: !muted, turnOn, turnOff, allowBrowser }
 }

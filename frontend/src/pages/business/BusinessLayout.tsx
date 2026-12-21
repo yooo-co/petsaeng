@@ -9,7 +9,7 @@ import Logo from '../../components/Logo'
 import Select from '../../components/Select'
 import { type BusinessContext, reservationCategory } from './businessContext'
 import useReservationEvents, {
-  type ReservationEventType, reservationMessages,
+  type ReservationEventType, isMuted, reservationMessages,
 } from './useReservationEvents'
 import styles from './BusinessConsole.module.scss'
 
@@ -71,12 +71,12 @@ export default function BusinessLayout() {
   }, [business, category, summaryVersion])
 
   // 보호자가 요청·변경·취소하면 서버가 바로 알려 준다(SSE). 그때 요약과 예약 목록을 다시 불러온다.
-  // 창을 보고 있을 때는 브라우저 알림 대신 화면 위에 잠깐 안내를 띄운다.
+  // 창을 보고 있을 때는 브라우저 알림 대신 화면 위에 잠깐 안내를 띄운다(예약 알림을 끄면 띄우지 않는다).
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   const onReservationEvent = useCallback((type: ReservationEventType) => {
     setSummaryVersion((previous) => previous + 1)
     const message = reservationMessages[type]
-    if (message && document.visibilityState === 'visible') setToast({ id: Date.now(), message })
+    if (message && document.visibilityState === 'visible' && !isMuted()) setToast({ id: Date.now(), message })
   }, [])
   useEffect(() => {
     if (!toast) return

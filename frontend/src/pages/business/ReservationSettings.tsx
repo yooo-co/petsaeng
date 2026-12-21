@@ -126,23 +126,30 @@ export default function ReservationSettings({ businessNumber, slots, onChanged }
     <section className={formStyles.form} aria-labelledby="reservation-alerts">
       <h3 id="reservation-alerts">예약 알림</h3>
       <p className={formStyles.hint}>
-        신규 예약·변경 요청·보호자 취소가 오면, 펫생 창이 뒤에 있을 때 브라우저 알림으로 알려 드려요.
-        펫생 화면을 보고 있을 때는 알림을 꺼도 화면 위에 안내가 떠요. 이 브라우저에만 적용돼요.
+        신규 예약·변경 요청·보호자 취소를 바로 알려 드려요. 펫생 화면을 보고 있을 때는 화면 위 안내로,
+        창이 뒤에 있을 때는 브라우저 알림으로 알려요. 끄면 둘 다 뜨지 않아요(예약 목록과 건수는 그대로 바뀌어요).
       </p>
-      {notifications.permission === 'unsupported' ? (
-        <p className={styles.muted}>이 브라우저는 알림을 지원하지 않아요.</p>
-      ) : (
-        <div className={styles.alertRow}>
-          <span id="reservation-alerts-label">브라우저 알림 받기</span>
-          <button type="button" role="switch" className={styles.switch} aria-checked={notifications.on}
-            aria-labelledby="reservation-alerts-label"
-            onClick={() => notifications.on ? notifications.turnOff() : void notifications.turnOn()}>
-            <span aria-hidden="true" />
+      <div className={styles.alertRow}>
+        <span id="reservation-alerts-label">예약 알림 받기</span>
+        <button type="button" role="switch" className={styles.switch} aria-checked={notifications.on}
+          aria-labelledby="reservation-alerts-label"
+          onClick={() => notifications.on ? notifications.turnOff() : void notifications.turnOn()}>
+          <span aria-hidden="true" />
+        </button>
+      </div>
+      {notifications.on && notifications.permission === 'default' && (
+        <p className={formStyles.hint}>
+          창이 뒤에 있을 때도 받으려면 브라우저 알림을 허용해 주세요.{' '}
+          <button type="button" className={styles.linkButton} onClick={() => void notifications.allowBrowser()}>
+            브라우저 알림 허용하기
           </button>
-        </div>
+        </p>
       )}
-      {notifications.permission === 'denied' && (
-        <p className={formStyles.hint}>브라우저에서 알림이 막혀 있어요. 주소창 왼쪽 자물쇠를 눌러 알림을 허용해 주세요.</p>
+      {notifications.on && notifications.permission === 'denied' && (
+        <p className={formStyles.hint}>
+          브라우저에서 알림이 막혀 있어서 펫생 화면을 보고 있을 때만 알려 드려요.
+          주소창 왼쪽 자물쇠를 눌러 알림을 허용하면 창이 뒤에 있을 때도 받을 수 있어요.
+        </p>
       )}
     </section>
   )

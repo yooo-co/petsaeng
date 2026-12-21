@@ -784,6 +784,17 @@
   }
 }
 
+.linkButton.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: colors.$color-accent;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 // 예약 소식 안내(창을 보고 있을 때). 화면 오른쪽 위에 잠깐 떴다 사라진다.
 .toast {
   position: fixed;
