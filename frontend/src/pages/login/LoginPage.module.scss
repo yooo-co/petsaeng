@@ -39,7 +39,7 @@
 
 // 로고는 너비로 크기를 정한다(높이는 비율대로).
 .brandLogo.brandLogo {
-  inline-size: min(100%, 15rem);
+  inline-size: min(100%, 10.5rem);
   block-size: auto;
   margin-block-end: 0.35rem;
 }
@@ -157,7 +157,7 @@
   }
 
   .brandLogo.brandLogo {
-    inline-size: 9rem;
+    inline-size: 6rem;
     margin: 0;
   }
 
@@ -365,7 +365,7 @@
   }
 
   .brandLogo.brandLogo {
-    inline-size: 11rem;
+    inline-size: 8rem;
   }
 }
 
