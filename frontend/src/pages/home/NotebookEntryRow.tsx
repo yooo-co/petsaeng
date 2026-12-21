@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Pencil, SquarePen, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { categoryLabels, deleteEntry, formatDate } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
@@ -21,7 +22,24 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onSaved,
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const canManage = !!pet?.canManagePet
+
+  // 메뉴 밖을 누르거나 Esc를 누르면 닫는다.
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: PointerEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === 'Escape'
+        : !menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [menuOpen])
 
   async function remove() {
     setDeleting(true)
@@ -52,29 +70,46 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onSaved,
     )
   }
 
+  const label = entry.kind === 'schedule' ? '일정' : '기록'
+
   return (
-    <li>
+    <li className={canManage ? styles.entryRow : undefined}>
       <time dateTime={entry.date}>{formatDate(entry.date)}</time>
       <div>
         <strong>{entry.title}</strong>
         <small>{showPet && pet && `${pet.name} · `}{categoryLabels[entry.category]}</small>
         {entry.notes && <p>{entry.notes}</p>}
         {error && <p className={styles.error} role="alert">{error}</p>}
-        {canManage && (confirming ? (
+        {confirming && (
           <span className={styles.entryConfirm}>
-            {entry.kind === 'schedule' ? '일정' : '기록'}을 지울까요?
+            {label}을 지울까요?
             <button type="button" onClick={() => setConfirming(false)} disabled={deleting}>아니요</button>
             <button type="button" className={styles.dangerButton} onClick={() => void remove()} disabled={deleting}>
               {deleting ? '지우는 중' : '지우기'}
             </button>
           </span>
-        ) : (
-          <span className={styles.entryActions}>
-            <button type="button" onClick={() => setEditing(true)}>수정</button>
-            <button type="button" className={styles.textDanger} onClick={() => setConfirming(true)}>삭제</button>
-          </span>
-        ))}
+        )}
       </div>
+      {canManage && (
+        <div className={styles.entryMenu} ref={menuRef}>
+          <button type="button" className={styles.entryMenuButton} aria-label={`${label} 편집`}
+            aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+            <SquarePen size={17} aria-hidden="true" />
+          </button>
+          {menuOpen && (
+            <div className={styles.entryMenuList} role="menu">
+              <button type="button" role="menuitem" onClick={() => {
+                setMenuOpen(false)
+                setEditing(true)
+              }}><Pencil size={15} aria-hidden="true" /> 수정</button>
+              <button type="button" role="menuitem" className={styles.textDanger} onClick={() => {
+                setMenuOpen(false)
+                setConfirming(true)
+              }}><Trash2 size={15} aria-hidden="true" /> 삭제</button>
+            </div>
+          )}
+        </div>
+      )}
     </li>
   )
 }

@@ -668,24 +668,64 @@
   inline-size: min(100%, 48rem);
 }
 
-// 기록·일정 수정·삭제
-.page .entryActions {
-  display: flex;
-  gap: 0.8rem;
-  margin-block-start: 0.35rem;
+// 기록·일정 수정·삭제: 줄 오른쪽 끝의 편집 아이콘을 누르면 수정·삭제 메뉴가 열린다.
+.entries li.entryRow {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
 
-  button {
+.entryMenu {
+  position: relative;
+  align-self: start;
+}
+
+.page .entryMenuButton {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.55rem;
+  background: none;
+  color: colors.$color-text-secondary;
+
+  &:hover, &[aria-expanded="true"] {
+    background: colors.$color-selected-background;
+    color: colors.$color-accent;
+  }
+}
+
+.entryMenuList {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-end: 0;
+  display: grid;
+  min-inline-size: 7rem;
+  padding: 0.3rem;
+  border: 1px solid colors.$color-lavender-glow;
+  border-radius: 0.7rem;
+  background: colors.$color-white;
+  box-shadow: 0 8px 24px rgb(55 36 82 / 0.12);
+
+  .page & button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
     min-block-size: 0;
-    padding: 0;
+    padding: 0.5rem 0.6rem;
     border: 0;
+    border-radius: 0.45rem;
     background: none;
-    color: colors.$color-text-secondary;
-    font-size: 0.8rem;
+    color: colors.$color-text-primary;
+    font-size: 0.88rem;
     font-weight: 600;
-    text-decoration: underline;
+    text-align: start;
 
-    &:hover { color: colors.$color-accent; }
-    &.textDanger:hover { color: colors.$color-danger; }
+    &:hover { background: colors.$color-selected-background; }
+    &.textDanger { color: colors.$color-danger; }
+    &.textDanger:hover { background: colors.$color-danger-soft; }
   }
 }
 
