@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
-import { AlertCircle, CalendarClock, CalendarDays, ChevronRight, Inbox } from 'lucide-react'
+import { AlertCircle, CalendarClock, CalendarDays, CalendarSync, ChevronRight, Inbox } from 'lucide-react'
 import { getMyPlace } from '../../api/businessHome'
 import { type ReservationSummary, getReservationSummary } from '../../api/reservations'
 import type { Place } from '../../api/places'
@@ -42,10 +42,16 @@ export function Component() {
       {category && (
         <>
           <div className={styles.stats}>
-            <Link to="/business/reservations?view=requested" className={styles.stat}
-              data-attention={summary && summary.requested > 0 ? true : undefined}>
+            <Link to="/business/reservations?view=new" className={styles.stat}
+              data-attention={summary && summary.newRequests > 0 ? true : undefined}>
               <Inbox size={20} aria-hidden="true" />
-              <span><small>확인할 예약 요청</small><strong>{summary ? `${summary.requested}건` : '–'}</strong></span>
+              <span><small>신규 예약 요청</small><strong>{summary ? `${summary.newRequests}건` : '–'}</strong></span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </Link>
+            <Link to="/business/reservations?view=changes" className={styles.stat}
+              data-attention={summary && summary.changeRequests > 0 ? true : undefined}>
+              <CalendarSync size={20} aria-hidden="true" />
+              <span><small>변경 요청</small><strong>{summary ? `${summary.changeRequests}건` : '–'}</strong></span>
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
             <Link to="/business/reservations?view=upcoming" className={styles.stat}>
@@ -55,7 +61,7 @@ export function Component() {
             </Link>
             <Link to="/business/reservations?view=upcoming" className={styles.stat}>
               <CalendarClock size={20} aria-hidden="true" />
-              <span><small>내일부터 확정 예약</small><strong>{summary ? `${summary.upcoming}건` : '–'}</strong></span>
+              <span><small>내일 이후 예약</small><strong>{summary ? `${summary.upcoming}건` : '–'}</strong></span>
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
           </div>

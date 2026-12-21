@@ -49,7 +49,12 @@ class ReservationTest {
         assertEquals("이보호", requested.customerName());
         assertEquals("밥을 안 먹어요", requested.requestNote());
 
-        assertEquals(1, business.summary("0000000501", principal(owner)).requested());
+        var first = business.summary("0000000501", principal(owner));
+        assertEquals(1, first.requested());
+        assertEquals(1, first.newRequests(), "처음 들어온 요청은 신규 예약");
+        assertEquals(0, first.changeRequests());
+        assertEquals(1, business.list("0000000501", "new", null, principal(owner)).size());
+        assertTrue(business.list("0000000501", "changes", null, principal(owner)).isEmpty());
         var proposed = business.confirm("0000000501", requested.id(),
                 new BusinessReservationController.Decision(tomorrowAt(14), null, "2시에 와 주세요"), principal(owner));
         assertEquals("requested", proposed.status(), "다른 시각이면 확정하지 않고 보호자에게 제안한다");
@@ -169,6 +174,11 @@ class ReservationTest {
         assertEquals("예방접종", moved.serviceName());
         assertEquals("requested", moved.status(), "보호자가 바꾸면 업체가 다시 확인한다");
         assertEquals("guardian", moved.changedBy());
+        var afterMove = business.summary("0000000506", principal(owner));
+        assertEquals(0, afterMove.newRequests());
+        assertEquals(1, afterMove.changeRequests(), "보호자가 시각을 바꾸면 변경 요청");
+        assertEquals(1, business.list("0000000506", "changes", null, principal(owner)).size());
+        assertTrue(business.list("0000000506", "new", null, principal(owner)).isEmpty());
         assertEquals(java.util.List.of(guardianId), repository.watchers(made.id()), "업체가 처리하면 예약한 보호자에게 알린다");
         database.update("UPDATE members SET phone_number = '01099998888' WHERE id = ?", guardianId);
         assertEquals("01099998888", repository.find(made.id()).customerPhone(), "보호자가 번호를 바꾸면 업체에도 새 번호가 보인다");

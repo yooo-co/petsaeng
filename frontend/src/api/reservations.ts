@@ -220,10 +220,15 @@ export function timesOf(reservation: Pick<Reservation, 'startsAt' | 'endsAt'>): 
 
 // 업체
 
-export type ReservationView = 'requested' | 'upcoming' | 'past'
+export type ReservationView = 'new' | 'changes' | 'upcoming' | 'past'
 
 export type ReservationSummary = {
+  /** 확인을 기다리는 요청 수(신규 + 변경) */
   requested: number
+  /** 처음 들어온 예약 요청 수 */
+  newRequests: number
+  /** 보호자가 시각을 바꿔 다시 확인을 기다리는 요청 수 */
+  changeRequests: number
   today: Reservation[]
   upcoming: number
   /** 최근 하루 동안 보호자가 취소한 예약 수 */

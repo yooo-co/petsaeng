@@ -29,7 +29,8 @@ export default function BusinessLayout() {
   const navigate = useNavigate()
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null)
   const [current, setCurrent] = useState(rememberedBusiness)
-  const [pendingRequests, setPendingRequests] = useState(0)
+  const [newRequests, setNewRequests] = useState(0)
+  const [changeRequests, setChangeRequests] = useState(0)
   const [recentCancels, setRecentCancels] = useState(0)
   const [summaryVersion, setSummaryVersion] = useState(0)
   const [error, setError] = useState('')
@@ -55,11 +56,14 @@ export default function BusinessLayout() {
     const controller = new AbortController()
     getReservationSummary(business.businessNumber, controller.signal)
       .then((summary) => {
-        setPendingRequests(summary.requested)
+        setNewRequests(summary.newRequests)
+        setChangeRequests(summary.changeRequests)
         setRecentCancels(summary.recentGuardianCancels)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setPendingRequests(0)
+        if (controller.signal.aborted) return
+        setNewRequests(0)
+        setChangeRequests(0)
       })
     return () => controller.abort()
   }, [business, category, summaryVersion])
@@ -111,7 +115,8 @@ export default function BusinessLayout() {
 
   const context: BusinessContext | null = business
     ? {
-      business, pendingRequests: category ? pendingRequests : 0, recentCancels: category ? recentCancels : 0,
+      business, newRequests: category ? newRequests : 0, changeRequests: category ? changeRequests : 0,
+      recentCancels: category ? recentCancels : 0,
       refreshSummary, onBusinessChanged, summaryVersion,
     } : null
 
@@ -138,9 +143,11 @@ export default function BusinessLayout() {
               {category && (
                 <li>
                   <MenuLink to="/business/reservations" icon={CalendarCheck} label="예약 관리"
-                    hint={pendingRequests > 0 ? `확인할 요청 ${pendingRequests}건`
+                    hint={newRequests + changeRequests > 0
+                      ? [newRequests > 0 && `신규 ${newRequests}건`, changeRequests > 0 && `변경 ${changeRequests}건`]
+                        .filter(Boolean).join(' · ')
                       : recentCancels > 0 ? `보호자 취소 ${recentCancels}건` : '요청 확정·예약 추가'}
-                    attention={pendingRequests > 0 || recentCancels > 0} />
+                    attention={newRequests + changeRequests > 0 || recentCancels > 0} />
                 </li>
               )}
               {business.placeId && (

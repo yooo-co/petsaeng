@@ -318,7 +318,7 @@
 // 홈: 요약 카드
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0.75rem;
 }
 
@@ -443,6 +443,22 @@
       color: colors.$color-accent;
     }
   }
+}
+
+// 탭 옆 남은 건수(메뉴 배지와 같은 벽돌색)
+.tabCount {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-inline-start: 0.35rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: colors.$color-attention;
+  color: colors.$color-white;
+  font-size: 0.72rem;
+  font-weight: 750;
+  vertical-align: 0.08em;
 }
 
 .dateFilter {

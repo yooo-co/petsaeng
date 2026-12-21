@@ -16,7 +16,8 @@ import { reservationCategory, useBusiness } from './businessContext'
 import styles from './BusinessConsole.module.scss'
 
 const views: { id: ReservationView; label: string }[] = [
-  { id: 'requested', label: '확인할 요청' },
+  { id: 'new', label: '신규 예약' },
+  { id: 'changes', label: '변경 요청' },
   { id: 'upcoming', label: '다가오는 예약' },
   { id: 'past', label: '지난·취소' },
 ]
@@ -32,10 +33,13 @@ type Dialog =
  * 업종(병원·미용·호텔·유치원)에 따라 시각 칸이 달라진다.
  */
 export function Component() {
-  const { business, refreshSummary, recentCancels, summaryVersion } = useBusiness()
+  const { business, refreshSummary, recentCancels, summaryVersion, newRequests, changeRequests } = useBusiness()
+  const counts: Partial<Record<ReservationView, number>> = { new: newRequests, changes: changeRequests }
   const category = reservationCategory(business) ?? 'hospital'
   const [params, setParams] = useSearchParams()
-  const view = (views.some(({ id }) => id === params.get('view')) ? params.get('view') : 'requested') as ReservationView
+  // 빈 주소나 예전 주소(view=requested)는 신규 예약으로 연다.
+  const asked = params.get('view')
+  const view = (views.some(({ id }) => id === asked) ? asked : 'new') as ReservationView
   const [date, setDate] = useState('')
   const [items, setItems] = useState<Reservation[] | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -102,6 +106,7 @@ export function Component() {
         {views.map(({ id, label }) => (
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => changeView(id)}>
             {label}
+            {(counts[id] ?? 0) > 0 && <span className={styles.tabCount} aria-label={`${counts[id]}건`}>{counts[id]}</span>}
           </button>
         ))}
       </div>
@@ -131,7 +136,8 @@ export function Component() {
           : !items ? <p role="status" className={styles.muted}>불러오는 중이에요.</p>
             : items.length === 0 ? (
               <p className={styles.muted}>
-                {view === 'requested' ? '확인할 예약 요청이 없어요.'
+                {view === 'new' ? '새로 들어온 예약 요청이 없어요.'
+                  : view === 'changes' ? '시간 변경 요청이 없어요.'
                   : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
                     : '지난 예약이 없어요.'}
               </p>

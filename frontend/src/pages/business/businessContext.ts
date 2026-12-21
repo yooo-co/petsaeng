@@ -4,8 +4,10 @@ import { reservationKinds } from '../../api/reservations'
 
 export type BusinessContext = {
   business: MyBusiness
-  /** 확인을 기다리는 예약 요청 수(메뉴 배지) */
-  pendingRequests: number
+  /** 확인을 기다리는 신규 예약 요청 수 */
+  newRequests: number
+  /** 확인을 기다리는 변경 요청 수 */
+  changeRequests: number
   /** 최근 하루 동안 보호자가 취소한 예약 수 */
   recentCancels: number
   /** 예약을 처리한 뒤 메뉴 배지를 다시 센다 */

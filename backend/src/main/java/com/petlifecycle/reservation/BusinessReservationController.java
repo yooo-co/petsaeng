@@ -42,7 +42,8 @@ class BusinessReservationController {
     }
 
     /**
-     * @param view requested(확인할 요청: 아직 시각이 오지 않았고 업체가 답할 차례인 것),
+     * @param view new(신규 예약 요청: 처음 들어온 요청), changes(변경 요청: 보호자가 시각을 바꿔 다시 확인을 기다리는 것),
+     *     requested(둘 다. 아직 시각이 오지 않았고 업체가 답할 차례인 것),
      *     upcoming(다가오는 확정 예약과, 업체가 시각을 바꿔 보호자 수락을 기다리는 예약),
      *     past(지난 예약, 응답 없이 시각이 지난 요청, 거절·취소)
      * @param date 이 날짜(한국)의 예약만. 없으면 전체
@@ -59,6 +60,14 @@ class BusinessReservationController {
             case "requested" -> {
                 args.add(now);
                 yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ? AND (r.changed_by IS NULL OR r.changed_by <> 'business')";
+            }
+            case "new" -> {
+                args.add(now);
+                yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ? AND r.changed_by IS NULL";
+            }
+            case "changes" -> {
+                args.add(now);
+                yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ? AND r.changed_by = 'guardian'";
             }
             case "upcoming" -> {
                 args.add(now.toLocalDate().atStartOfDay());
@@ -82,11 +91,14 @@ class BusinessReservationController {
     /**
      * 업체 홈에 보여 줄 요약
      *
-     * @param requested 확인을 기다리는 요청 수
+     * @param requested 확인을 기다리는 요청 수(신규 + 변경)
+     * @param newRequests 처음 들어온 예약 요청 수
+     * @param changeRequests 보호자가 시각을 바꿔 다시 확인을 기다리는 요청 수
      * @param today 오늘(한국) 확정 예약
      * @param recentGuardianCancels 최근 하루 동안 보호자가 취소한 예약 수(업체가 놓치지 않게 알린다)
      */
-    record Summary(int requested, List<Reservation> today, int upcoming, int recentGuardianCancels) {}
+    record Summary(int requested, int newRequests, int changeRequests, List<Reservation> today, int upcoming,
+            int recentGuardianCancels) {}
 
     /**
      * 예약 소식 연결(SSE). 보호자가 요청·변경·취소하면 'reservation' 이벤트가 온다.
@@ -104,10 +116,16 @@ class BusinessReservationController {
         owned(businessNumber, member);
         var now = ReservationRepository.now();
         var today = now.toLocalDate();
-        var requested = database.queryForObject(
+        var newRequests = database.queryForObject(
                 "SELECT COUNT(*) FROM reservations r WHERE r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?"
-                        + " AND (r.changed_by IS NULL OR r.changed_by <> 'business')",
+                        + " AND r.changed_by IS NULL",
                 Integer.class, businessNumber, now);
+        var changeRequests = database.queryForObject(
+                "SELECT COUNT(*) FROM reservations r WHERE r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?"
+                        + " AND r.changed_by = 'guardian'",
+                Integer.class, businessNumber, now);
+        int fresh = newRequests == null ? 0 : newRequests;
+        int changes = changeRequests == null ? 0 : changeRequests;
         var recentCancels = database.queryForObject("""
                 SELECT COUNT(*) FROM reservations
                 WHERE business_number = ? AND status = 'canceled' AND canceled_by = 'guardian' AND updated_at >= ?
@@ -119,7 +137,7 @@ class BusinessReservationController {
                 r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at < ?
                 ORDER BY r.starts_at
                 """, businessNumber, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
-        return new Summary(requested == null ? 0 : requested, todays, upcoming == null ? 0 : upcoming,
+        return new Summary(fresh + changes, fresh, changes, todays, upcoming == null ? 0 : upcoming,
                 recentCancels == null ? 0 : recentCancels);
     }
 
