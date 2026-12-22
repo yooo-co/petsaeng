@@ -1,0 +1,91 @@
+# 개발 문서
+
+실행 설정, 코드 구조, 인증, DB 마이그레이션을 정리한다. 소개는 [README](../README.md)에 있다.
+
+## 로컬 주소
+
+- 회원 화면: `http://localhost:5173`, 운영자 콘솔: `/operator/login`
+- Vite는 개발 중 `/api` 요청을 포트 8080의 Spring Boot에 전달한다. 서버 상태는 `GET /api/health`로 확인한다.
+
+## 환경 변수
+
+백엔드는 실행 환경 변수나 프로젝트 맨 위 `.env.nts.properties`(Git에 올리지 않음)에서 읽는다.
+프런트엔드 키는 `frontend/.env.local`(Git에 올리지 않음, 예시는 `frontend/.env.example`)에 둔다.
+
+| 변수 | 쓰는 곳 |
+| --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL 접속(로컬 기본값은 `compose.yaml`과 같다) |
+| `SUPER_ADMIN_LOGIN`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | 최고 관리자 계정을 처음 한 번 만든다 |
+| `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입 본인확인 |
+| `NTS_SERVICE_KEY` | 업체 가입 사업자등록 확인(국세청) |
+| `ANIMAL_REGISTRY_SERVICE_KEY` | 반려동물 등록번호 조회 |
+| `PUBLIC_DATA_SERVICE_KEY` | 동물병원 목록 동기화(없으면 위 키를 쓴다) |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | 기록에 물어보기(AI). 모델 기본값 `gemini-3.5-flash`. 무료 등급은 입력이 Google 서비스 개선에 쓰일 수 있어 가상 기록으로만 시연한다 |
+| `VITE_KAKAO_JS_KEY` | 업체 찾기 지도(프런트엔드) |
+
+## 빌드 확인
+
+```sh
+(cd backend && ./gradlew build)
+(cd frontend && npm ci && npm run build)
+```
+
+## PostgreSQL
+
+데이터베이스 개발을 시작할 때 Docker 환경에서 `docker compose up -d postgres`를 실행한다.
+Compose는 로컬 전용 PostgreSQL을 포트 5432에 띄운다. 접속 설정은 `compose.yaml`에서 확인할 수 있다.
+백엔드를 실행하기 전에 PostgreSQL을 시작한다. 배포 시에는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 서버 환경 변수로 설정한다.
+
+## 구조
+
+```
+backend/src/main/java/com/petlifecycle/
+├── security/   Spring Security 설정, 회원·운영자 로그인 정보, 운영자 권한, CSRF 토큰 발급
+├── member/     회원 로그인, 회원가입, 포트원 본인확인, /api/me
+├── operator/   운영자 로그인·비밀번호 변경, 운영자 계정 관리, 최고 관리자 생성
+├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사, 업체 홈(내 업체·연락처 수정)
+├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급), 펫생 직접 등록 업체·합치기
+├── reservation/ 예약 요청·변경·취소, 업체 예약 관리, 업체 화면 실시간 알림(SSE)
+├── ai/         생성형 AI 호출(AiClient, Gemini 구현)
+├── pet/        반려동물 등록·수첩(기록·일정 수정·삭제)·가족 공유·프로필 사진·기록에 물어보기
+├── dev/        로컬 bootRun에서만 켜지는 데모 데이터(데모 동물병원 두 곳과 예약)
+└── common/     헬스 체크, 정기 작업 설정, 공용 유틸
+backend/src/main/resources/db/migration/   Flyway 마이그레이션(DB 공통)
+backend/src/main/resources/db/vendor/      DB마다 문법이 다른 마이그레이션(postgresql, 테스트용 h2)
+
+frontend/src/
+├── api/          서버 호출. http.ts의 apiFetch가 CSRF 토큰을 붙이고, ApiError가 서버의 오류 문구를 전한다
+├── components/   공용 Modal(기본 dialog + Motion), Select(Radix UI), 업체 카드, 운영 정보·예약 폼, 계정 설정
+├── lib/          카카오맵 불러오기·주소 좌표 찾기
+├── styles/       _colors.scss(모든 색 변수), global.scss
+└── pages/        login(로그인·가입), home(보호자: 수첩·내 예약·내 정보), business(업체 콘솔),
+                  places(업체 찾기), operator(운영자 콘솔)
+```
+
+## 인증과 보안
+
+- Spring Security가 세션 기반으로 인증한다. 회원은 `POST /api/login`(이메일), 운영자는 `POST /api/operator/login`(아이디)으로 로그인하고, 성공하면 기존 세션을 버리고 새 세션을 만든다.
+- 로그인 없이 쓰는 API: `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`,
+  `/api/businesses/**`, `/api/operator/login`, 업체 찾기 조회(`GET /api/places`, `GET /api/places/regions`). 나머지는 로그인이 필요하다(없으면 401).
+- `/api/operator/**`는 운영자만, 그 외 `/api/**`는 회원만 쓸 수 있다(아니면 403). 운영자 메뉴는 권한별로 다시 나뉜다([기능 상세의 운영자 콘솔](features.md#운영자-콘솔) 참고).
+- 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 토큰은 세션에 저장되고, 프런트엔드의 `apiFetch`가 `GET /api/csrf`에서 받아 `X-CSRF-TOKEN` 헤더로 보낸다. 로그인·로그아웃으로 세션이 바뀌어 토큰이 거절되면(응답 헤더 `X-CSRF-Rejected`) 새 토큰으로 한 번 다시 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
+
+## 데이터베이스 마이그레이션
+
+스키마는 Flyway가 관리한다. 스키마를 바꿀 때는 이미 적용된 파일을 고치거나 지우지 말고 다음 번호로 새 파일을 추가한다.
+DB마다 문법이 다른 변경은 `db/vendor/postgresql`과 `db/vendor/h2`에 같은 번호로 하나씩 둔다.
+Flyway 도입 전부터 쓰던 로컬 DB는 처음 실행할 때 자동으로 기준을 잡고 V1을 적용한다. V1은 `IF NOT EXISTS`로 작성되어 기존 데이터에 영향이 없다.
+
+## KG이니시스 본인확인 테스트
+
+포트원 관리자 콘솔에서 만든 KG이니시스 통합인증 테스트 채널을 사용한다.
+`PORTONE_*` 환경 변수 세 개(위 표)를 설정한 뒤 백엔드를 다시 실행한다.
+
+- `PORTONE_STORE_ID`: 포트원 Store ID
+- `PORTONE_CHANNEL_KEY`: KG이니시스 통합인증 테스트 채널의 전체 채널 키
+- `PORTONE_API_SECRET`: 포트원 V2 API Secret
+
+채널 설정 화면의 KG이니시스 `apikey`는 Spring Boot에 입력하는 V2 API Secret과 별개다.
+API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나 Git에 저장하지 않는다.
+개발 화면은 프런트엔드 주소의 `/signup`에서 확인한다.
+이메일 가입에서는 본인확인 뒤 가입하기를 누르면 회원 계정이 PostgreSQL에 저장된다. 서버는 세션에 보관된 인증 요청 ID로 포트원 결과를 다시 조회하고, CI 해시의 고유 제약으로 중복 가입을 차단한다. 이메일 로그인은 저장된 비밀번호 해시와 대조한다. 소셜 가입은 미리보기다.
