@@ -1,0 +1,23 @@
+@use "../styles/colors";
+
+// 화면 아래 가운데에 뜨는 안내. 뒤의 버튼을 누르는 데 방해되지 않게 한다.
+.region {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline: 1rem;
+  z-index: 100;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.75rem 1.1rem;
+  border-radius: 0.75rem;
+  background: colors.$color-text-primary;
+  color: colors.$color-white;
+  font-size: 0.95rem;
+  text-align: center;
+  word-break: keep-all;
+}

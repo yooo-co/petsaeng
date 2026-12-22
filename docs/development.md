@@ -89,3 +89,12 @@ Flyway 도입 전부터 쓰던 로컬 DB는 처음 실행할 때 자동으로 �
 API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나 Git에 저장하지 않는다.
 개발 화면은 프런트엔드 주소의 `/signup`에서 확인한다.
 이메일 가입에서는 본인확인 뒤 가입하기를 누르면 회원 계정이 PostgreSQL에 저장된다. 서버는 세션에 보관된 인증 요청 ID로 포트원 결과를 다시 조회하고, CI 해시의 고유 제약으로 중복 가입을 차단한다. 이메일 로그인은 저장된 비밀번호 해시와 대조한다. 소셜 가입은 미리보기다.
+
+## 배포
+
+화면은 Vercel(`frontend`), 백엔드는 Render(`backend/Dockerfile`), 데이터베이스는 Neon(PostgreSQL)에 둔다.
+
+- 백엔드는 `prod` 프로필로 켜지고 설정은 `application-prod.properties`에 있다. `DB_URL`은 `jdbc:postgresql://`로 시작하는 주소를 쓴다.
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`가 없으면 서버가 켜지지 않는다. 데모 데이터는 로컬 `bootRun`에서만 들어간다.
+- 화면과 API가 같은 주소를 쓰도록 `frontend/vercel.json`에서 `/api` 요청을 백엔드로 넘긴다. 세션 쿠키와 CSRF 토큰이 로컬과 똑같이 동작한다.
+- 무료 서버는 접속이 없으면 잠든다. 화면이 열리면 `/api/health`로 깨우고, 오래 걸리면 안내를 띄운다(`ServerWakeNotice`).

@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import ServerWakeNotice from './components/ServerWakeNotice'
 import AccountPage from './pages/login/AccountPage'
 import GuardianHomePage from './pages/home/GuardianHomePage'
 import FamilyInvitePage from './pages/home/FamilyInvitePage'
@@ -40,5 +41,11 @@ const router = createBrowserRouter([
 ])
 
 export default function App() {
-  return <RouterProvider router={router} />
+  return (
+    <>
+      <RouterProvider router={router} />
+      {/* 배포한 무료 서버만 잠든다. 로컬에서는 필요 없다. */}
+      {import.meta.env.PROD && <ServerWakeNotice />}
+    </>
+  )
 }
