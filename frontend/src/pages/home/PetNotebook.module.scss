@@ -839,15 +839,9 @@
 .menuItems {
   display: grid;
   margin: 0.75rem 0 0;
+  gap: 0.5rem;
   padding: 0;
   list-style: none;
-
-  // 메뉴 사이에만 가는 선(업체 메뉴와 같은 모양)
-  > li + li {
-    margin-block-start: 0.3rem;
-    padding-block-start: 0.3rem;
-    border-block-start: 1px solid colors.$color-lavender-line;
-  }
 }
 
 .menuItem {
@@ -855,17 +849,21 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0.7rem;
+  // 메뉴마다 옅은 테두리(보호자·업체 메뉴 같은 모양)
+  border: 1px solid colors.$color-lavender-line;
   border-radius: 0.8rem;
+  background: colors.$color-surface;
   color: colors.$color-text-primary;
   text-decoration: none;
 
   strong { font-size: 0.95rem; }
 
   &:hover {
-    background: colors.$color-lavender-tint;
+    border-color: colors.$color-selected-border;
   }
 
   &[aria-current="page"] {
+    border-color: colors.$color-selected-border;
     background: colors.$color-selected-background;
   }
 }
