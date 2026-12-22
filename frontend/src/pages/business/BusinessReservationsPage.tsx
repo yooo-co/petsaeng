@@ -171,11 +171,13 @@ export function Component() {
         <div className={styles.pageTitleRow}>
           <h1>예약 관리</h1>
           <div className={styles.titleButtons}>
-            <button type="button" className={styles.secondary} onClick={() => setDialog({ kind: 'settings' })}>
-              <Settings2 size={18} aria-hidden="true" /> 예약 설정
+            <button type="button" className={styles.secondary} onClick={() => setDialog({ kind: 'settings' })}
+              aria-label="예약 설정" title="예약 설정">
+              <Settings2 size={18} aria-hidden="true" /> <span className={styles.buttonText}>예약 설정</span>
             </button>
-            <button type="button" className={styles.primary} onClick={() => setDialog({ kind: 'add' })}>
-              <Plus size={18} aria-hidden="true" /> 예약 추가
+            <button type="button" className={styles.primary} onClick={() => setDialog({ kind: 'add' })}
+              aria-label="예약 추가" title="예약 추가">
+              <Plus size={18} aria-hidden="true" /> <span className={styles.buttonText}>예약 추가</span>
             </button>
           </div>
         </div>

@@ -254,6 +254,24 @@
   [aria-current="page"] { color: colors.$color-text-primary; font-weight: 650; }
 }
 
+// 좁은 화면에서는 제목 옆 버튼을 아이콘만 남긴 작은 네모로
+@media (max-width: 40rem) {
+  .titleButtons {
+    gap: 0.4rem;
+
+    button {
+      display: grid;
+      place-items: center;
+      inline-size: 2.5rem;
+      block-size: 2.5rem;
+      min-block-size: 0;
+      padding: 0;
+    }
+
+    .buttonText { display: none; }
+  }
+}
+
 @media (max-width: 60rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
