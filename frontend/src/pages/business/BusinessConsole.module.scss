@@ -908,6 +908,19 @@
     background: colors.$color-accent-soft;
     color: colors.$color-accent;
   }
+
+  // 네이버·카카오는 각 회사 색으로 바로 알아보게
+  &[data-source="naver"] {
+    box-shadow: none;
+    background: colors.$color-naver-background;
+    color: colors.$color-white;
+  }
+
+  &[data-source="kakao"] {
+    box-shadow: none;
+    background: colors.$color-kakao-background;
+    color: colors.$color-brand-ink;
+  }
 }
 
 // 보호자가 남긴 말(회색 칸에 글만)
