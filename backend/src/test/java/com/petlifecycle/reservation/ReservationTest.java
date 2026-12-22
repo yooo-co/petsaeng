@@ -157,6 +157,11 @@ class ReservationTest {
         var day = tomorrowAt(0).toLocalDate();
         assertEquals(1, business.list("0000000504", "upcoming", day, null, null, principal(owner)).size());
         assertTrue(business.list("0000000504", "upcoming", day.plusDays(1), null, null, principal(owner)).isEmpty());
+        var moved = business.reschedule("0000000504", added.id(),
+                new BusinessReservationController.Decision(tomorrowAt(17), null, null), principal(owner));
+        assertEquals("confirmed", moved.status(), "펫생 보호자가 없는 예약은 바꾸면 바로 확정된다");
+        assertEquals(tomorrowAt(17), moved.startsAt());
+        assertEquals(tomorrowAt(15), moved.previousStartsAt());
         var canceled = business.cancel("0000000504", added.id(), null, principal(owner));
         assertEquals("business", canceled.canceledBy());
     }
@@ -204,6 +209,13 @@ class ReservationTest {
         assertEquals("confirmed", guardian.accept(made.id(), principal(guardianId)).status());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
                 () -> guardian.accept(made.id(), principal(guardianId))).getStatusCode(), "두 번 수락할 수 없다");
+
+        var agreed = business.reschedule("0000000506", made.id(),
+                new BusinessReservationController.Decision(tomorrowAt(18), null, "통화한 대로 6시예요", true),
+                principal(owner));
+        assertEquals("confirmed", agreed.status(), "보호자와 이미 정한 시각이면 수락 없이 바로 확정된다");
+        assertEquals(tomorrowAt(18), agreed.startsAt());
+        assertEquals(tomorrowAt(17), agreed.previousStartsAt());
 
         guardian.cancel(made.id(), principal(guardianId));
         var summary = business.summary("0000000506", principal(owner));

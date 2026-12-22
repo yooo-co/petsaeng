@@ -193,7 +193,14 @@ class BusinessReservationController {
      * @param startsAt 다른 시각으로 확정할 때만(보호자와 통화해 바꾼 경우). 아니면 null
      * @param note 보호자에게 남기는 말. 거절할 때는 꼭 쓴다
      */
-    record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
+    /**
+     * @param agreed 보호자와 통화 등으로 이미 정한 시각이면 true: 보호자 수락 없이 바로 확정한다
+     */
+    record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note, boolean agreed) {
+        Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note) {
+            this(startsAt, endsAt, note, false);
+        }
+    }
 
     @PostMapping("/{id}/confirm")
     @Transactional
@@ -209,7 +216,7 @@ class BusinessReservationController {
             kind.checkTimes(decision.startsAt(), decision.endsAt());
             if (!decision.startsAt().equals(current.startsAt())
                     || !java.util.Objects.equals(decision.endsAt(), current.endsAt())) {
-                // 다른 시각이면 확정하지 않고 보호자에게 제안한다(보호자가 수락해야 확정).
+                // 다른 시각이면 보호자에게 제안한다(보호자가 수락해야 확정). 이미 정한 시각이면 바로 확정한다.
                 return propose(businessNumber, kind, id, decision, List.of("requested"));
             }
         }
@@ -221,8 +228,9 @@ class BusinessReservationController {
     }
 
     /**
-     * 확인 중이거나 확정된 예약의 시각을 업체가 바꾼다. 바로 확정하지 않고 보호자에게 제안한다:
+     * 확인 중이거나 확정된 예약의 시각을 업체가 바꾼다. 보통은 보호자에게 제안한다:
      * 보호자가 수락하면 확정되고, 그때까지는 '확인 중'(changed_by = business)으로 둔다.
+     * 보호자와 이미 정한 시각(agreed)이거나 업체가 직접 넣은 예약(전화·네이버 등, 펫생 보호자가 없다)이면 바로 확정한다.
      */
     @PostMapping("/{id}/reschedule")
     @Transactional
@@ -240,10 +248,11 @@ class BusinessReservationController {
     private Reservation propose(String businessNumber, ReservationKind kind, UUID id, Decision decision,
             List<String> from) {
         slots.check(businessNumber, kind.category(), decision.startsAt(), id, false);
-        reservations.transition(id, businessNumber, from, "requested", note(decision, false), null,
+        var direct = decision.agreed() || !"petsaeng".equals(reservations.find(id).source());
+        reservations.transition(id, businessNumber, from, direct ? "confirmed" : "requested", note(decision, false), null,
                 new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
         events.publish(businessNumber, "updated");
-        events.publishToMembers(reservations.watchers(id), "proposed");
+        events.publishToMembers(reservations.watchers(id), direct ? "confirmed" : "proposed");
         return reservations.find(id);
     }
 

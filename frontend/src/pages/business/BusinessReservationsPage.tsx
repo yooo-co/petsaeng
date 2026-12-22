@@ -424,6 +424,10 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  // 펫생으로 들어온 예약만 보호자 수락을 받을 수 있다. 전화·네이버 등은 늘 바로 바뀐다.
+  const askable = reservation.source === 'petsaeng'
+  const [agreed, setAgreed] = useState(false)
+  const direct = !askable || agreed
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -432,8 +436,10 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
     setError('')
     try {
       if (kind === 'reschedule') {
-        await decideReservation(businessNumber, reservation.id, 'reschedule', { ...toDateTimes(times), note: note || null })
-        onDone(`${reservation.customerName}님에게 바꾼 시각을 보냈어요. 보호자가 수락하면 확정돼요.`)
+        await decideReservation(businessNumber, reservation.id, 'reschedule',
+          { ...toDateTimes(times), note: note || null, agreed: direct })
+        onDone(direct ? `${reservation.customerName}님 예약을 바꾼 시각으로 확정했어요.`
+          : `${reservation.customerName}님에게 바꾼 시각을 보냈어요. 보호자가 수락하면 확정돼요.`)
       } else {
         await decideReservation(businessNumber, reservation.id, kind === 'decline' ? 'decline' : 'cancel',
           { note: note || null })
@@ -454,8 +460,23 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
       </p>
       {kind === 'reschedule' && (
         <>
+          {askable ? (
+            <fieldset className={formStyles.choices}>
+              <legend>어떻게 바꿀까요?</legend>
+              <label>
+                <input type="radio" name="agreed" checked={!agreed} onChange={() => setAgreed(false)} />
+                보호자에게 확인 받기
+              </label>
+              <label>
+                <input type="radio" name="agreed" checked={agreed} onChange={() => setAgreed(true)} />
+                보호자와 이미 정했어요
+              </label>
+            </fieldset>
+          ) : null}
           <p className={formStyles.hint}>
-            바꾼 시각은 보호자에게 바로 보내져요. 보호자가 수락하면 확정되고, 그때까지는 &lsquo;보호자 확인 중&rsquo;으로 보여요.
+            {!askable ? '직접 받은 예약이라 바꾼 시각으로 바로 확정돼요.'
+              : agreed ? '통화 등으로 보호자와 정한 시각이면 바로 확정돼요. 보호자에게도 바뀐 시각이 보여요.'
+                : '바꾼 시각을 보호자에게 보내요. 보호자가 수락하면 확정되고, 그때까지는 ‘보호자 확인 중’으로 보여요.'}
           </p>
           <ReservationTimeFields category={category} times={times} onChange={setTimes} minDate={koreanDate()}
             availability={availability} slots="mark" />
@@ -463,7 +484,7 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
       )}
       <label className={formStyles.field}>
         <span>
-          {kind === 'decline' ? '거절 사유' : '보호자에게 남길 말'}
+          {kind === 'decline' ? '거절 사유' : askable ? '보호자에게 남길 말' : '메모'}
           {kind !== 'decline' && <small> (선택)</small>}
         </span>
         <textarea value={note} maxLength={500} required={kind === 'decline'}
@@ -475,7 +496,7 @@ function DecisionForm({ kind, category, reservation, businessNumber, onBusy, onC
       <div className={formStyles.actions}>
         <button type="button" onClick={onClose} disabled={saving}>닫기</button>
         <button type="submit" disabled={saving}>
-          {saving ? '처리 중' : kind === 'reschedule' ? '이 시각 보내기'
+          {saving ? '처리 중' : kind === 'reschedule' ? (direct ? '이 시각으로 확정' : '이 시각 보내기')
             : kind === 'decline' ? '거절하기' : '예약 취소'}
         </button>
       </div>

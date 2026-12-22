@@ -265,7 +265,10 @@ export function addReservation(businessNumber: string, input: ManualReservation)
   return send<Reservation>(businessPath(businessNumber), 'POST', input, '예약을 추가하지 못했어요.')
 }
 
-export type ReservationDecision = { startsAt?: string | null; endsAt?: string | null; note?: string | null }
+/** agreed: 보호자와 통화 등으로 이미 정한 시각이면 true(보호자 수락 없이 바로 확정) */
+export type ReservationDecision = {
+  startsAt?: string | null; endsAt?: string | null; note?: string | null; agreed?: boolean
+}
 
 export function decideReservation(businessNumber: string, id: string,
   action: 'confirm' | 'decline' | 'cancel' | 'reschedule',
