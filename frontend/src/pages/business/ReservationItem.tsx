@@ -24,14 +24,13 @@ export default function ReservationItem({ reservation, compact = false, actions 
         <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>
         {!compact && (
           <span className={styles.status} data-status={reservation.status} data-expired={expired}
-            data-by={reservation.canceledBy ?? undefined}>
+            data-by={reservation.canceledBy ?? undefined}
+            data-change={(reservation.status === 'requested' && reservation.changedBy === 'guardian' && !expired)
+              || undefined}>
             {statusLabel(reservation, 'business')}
           </span>
         )}
         <span className={styles.source} data-source={reservation.source}>{sourceLabels[reservation.source]}</span>
-        {reservation.status === 'requested' && reservation.changedBy === 'guardian' && (
-          <span className={styles.changeTag}>변경 요청</span>
-        )}
         {!compact && moved && (
           <span className={styles.previousPill}>
             바꾸기 전{' '}

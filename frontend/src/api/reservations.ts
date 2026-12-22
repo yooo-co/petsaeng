@@ -45,6 +45,8 @@ const statusLabels: Record<ReservationStatus, string> = {
 export function statusLabel(reservation: Reservation, by: 'guardian' | 'business', now = koreanNow()) {
   if (reservation.status === 'requested' && reservation.startsAt <= now) return '응답 없이 지남'
   if (isProposal(reservation)) return by === 'guardian' ? '확인 필요' : '보호자 확인 중'
+  // 보호자가 바꾼 시각을 병원이 다시 확인할 차례. 병원 화면에서는 '확인 중' 대신 이것 하나만 보인다.
+  if (by === 'business' && reservation.status === 'requested' && reservation.changedBy === 'guardian') return '변경 요청'
   if (reservation.status === 'canceled' && reservation.canceledBy && reservation.canceledBy !== by) {
     return reservation.canceledBy === 'guardian' ? '보호자 취소' : '병원 취소'
   }
