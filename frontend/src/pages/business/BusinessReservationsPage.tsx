@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { Plus, Settings2 } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
-  addReservation, decideReservation, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
+  addReservation, decideReservation, isExpired, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
   businessAvailability, timesOf, toDateTimes, usesSlots,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
@@ -24,6 +24,24 @@ const views: { id: ReservationView; label: string }[] = [
 ]
 
 const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: '', endTime: '' }
+
+/** 지난·취소에서 상태별로 보기 */
+const pastKinds = [
+  { id: 'all', label: '전체' },
+  { id: 'done', label: '지난 예약' },
+  { id: 'canceled', label: '취소' },
+  { id: 'declined', label: '거절' },
+  { id: 'expired', label: '응답 없이 지남' },
+] as const
+type PastKind = typeof pastKinds[number]['id']
+
+/** 지난·취소 목록의 한 예약이 어느 상태 묶음인지 */
+function pastKindOf(item: Reservation, now: string): Exclude<PastKind, 'all'> {
+  if (item.status === 'canceled') return 'canceled'
+  if (item.status === 'declined') return 'declined'
+  if (isExpired(item, now)) return 'expired'
+  return 'done'
+}
 
 /** 지난·취소 기간. months가 1~3이면 최근 n개월(앞으로 잡혀 있다 취소된 예약도 함께), 0이면 from~to */
 type PastRange = { months: number; from: string; to: string }
@@ -56,7 +74,12 @@ export function Component() {
   // 다가오는 예약: 하루만 보기(비우면 전체). 지난·취소: 최근 n개월 또는 직접 정한 기간
   const [date, setDate] = useState('')
   const [past, setPast] = useState<PastRange>({ months: 1, from: '', to: '' })
+  const [pastKind, setPastKind] = useState<PastKind>('all')
   const [items, setItems] = useState<Reservation[] | null>(null)
+  // 지난·취소는 상태(취소만 등)로 한 번 더 거른다.
+  const now = koreanNow()
+  const shown = items && view === 'past' && pastKind !== 'all'
+    ? items.filter((item) => pastKindOf(item, now) === pastKind) : items
   const [loadError, setLoadError] = useState(false)
   const [version, setVersion] = useState(0)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -185,19 +208,34 @@ export function Component() {
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
 
+      {view === 'past' && items && items.length > 0 && (
+        <div className={styles.kindFilter} role="group" aria-label="상태">
+          {pastKinds.map(({ id, label }) => {
+            const count = id === 'all' ? items.length : items.filter((item) => pastKindOf(item, now) === id).length
+            return (
+              <button key={id} type="button" aria-pressed={pastKind === id} onClick={() => setPastKind(id)}
+                disabled={id !== 'all' && count === 0}>
+                {label} <span>{count}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       <section className={styles.panel} aria-label={views.find(({ id }) => id === view)?.label}>
         {loadError ? <p role="alert" className={styles.error}>예약을 불러오지 못했어요. 새로고침해 주세요.</p>
           : !items ? <p role="status" className={styles.muted}>불러오는 중이에요.</p>
-            : items.length === 0 ? (
+            : (shown ?? []).length === 0 ? (
               <p className={styles.muted}>
                 {view === 'new' ? '새로 들어온 예약 요청이 없어요.'
                   : view === 'changes' ? '시간 변경 요청이 없어요.'
                   : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
-                    : past.months ? `최근 ${past.months}개월 동안 지난·취소된 예약이 없어요.` : '이 기간에 지난·취소된 예약이 없어요.'}
+                    : items.length > 0 ? `이 기간에 '${pastKinds.find(({ id }) => id === pastKind)?.label}' 예약이 없어요.`
+                      : past.months ? `최근 ${past.months}개월 동안 지난·취소된 예약이 없어요.` : '이 기간에 지난·취소된 예약이 없어요.'}
               </p>
             ) : (
               <ul className={styles.reservations}>
-                {items.map((item) => (
+                {(shown ?? []).map((item) => (
                   <ReservationItem key={item.id} reservation={item} actions={
                     item.status === 'requested' && item.changedBy !== 'business' && item.startsAt > nowText ? (
                       <>

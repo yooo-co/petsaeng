@@ -530,6 +530,46 @@
   }
 }
 
+// 지난·취소 상태별 보기(전체·지난 예약·취소·거절·응답 없이 지남)
+.kindFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid colors.$color-lavender-line;
+    border-radius: 0.6rem;
+    background: colors.$color-white;
+    color: colors.$color-text-secondary;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    span {
+      color: colors.$color-text-secondary;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    &[aria-pressed="true"] {
+      border-color: colors.$color-accent;
+      color: colors.$color-accent;
+
+      span { color: colors.$color-accent; }
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+}
+
 .reservations {
   display: grid;
   gap: 0.6rem;
