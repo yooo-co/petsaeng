@@ -29,8 +29,10 @@ export type Reservation = {
   previousStartsAt: string | null
   previousEndsAt: string | null
   createdAt: string
-  /** 반려동물 종(dog, cat, other). 수첩 반려동물이 없는 예약은 dog */
+  /** 반려동물 종(api/species.ts의 code) */
   petSpecies: string
+  /** 종이 other일 때 적은 이름 */
+  petSpeciesNote: string | null
 }
 
 const statusLabels: Record<ReservationStatus, string> = {
@@ -180,6 +182,8 @@ export type ReservationRequest = {
   endsAt: string | null
   serviceName: string | null
   note: string | null
+  petSpecies: string
+  petSpeciesNote: string | null
 }
 
 export function requestReservation(placeId: string, request: ReservationRequest) {
@@ -263,6 +267,8 @@ export type ManualReservation = {
   customerPhone: string | null
   petName: string | null
   note: string | null
+  petSpecies: string
+  petSpeciesNote: string | null
 }
 
 export function addReservation(businessNumber: string, input: ManualReservation) {
@@ -346,5 +352,6 @@ export type Holiday = { date: string; name: string }
 export function listHolidays(from: string, to: string, signal: AbortSignal) {
   return get<Holiday[]>(`/api/holidays?from=${from}&to=${to}`, signal, '공휴일을 불러오지 못했어요.')
 }
+
 
 

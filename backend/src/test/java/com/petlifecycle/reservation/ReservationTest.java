@@ -344,6 +344,39 @@ class ReservationTest {
         return new MemberPrincipal(member, "member@example.test", "unused");
     }
 
+    @Test
+    void guardiansRequestDogsAndBusinessesAddAnySpecies() {
+        var owner = member("species-owner@example.test", "김원장");
+        var placeId = place();
+        business("0000000519", owner, placeId, "hospital");
+        var guardianId = member("species-guardian@example.test", "이보호");
+
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
+                new GuardianReservationController.ReservationRequest(null, "나비", tomorrowAt(10), null, null, null,
+                        "cat", null), principal(guardianId))).getStatusCode(), "보호자는 지금 강아지만 요청할 수 있다");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
+                new GuardianReservationController.ReservationRequest(null, "콩이", tomorrowAt(10), null, null, null,
+                        null, null), principal(guardianId))).getStatusCode(), "종은 꼭 고른다");
+        var dog = guardian.request(placeId, new GuardianReservationController.ReservationRequest(null, "콩이",
+                tomorrowAt(10), null, null, null, "dog", "무시"), principal(guardianId));
+        assertEquals("dog", dog.petSpecies());
+        assertNull(dog.petSpeciesNote(), "기타가 아니면 적은 이름은 남기지 않는다");
+
+        var rabbit = business.add("0000000519", new BusinessReservationController.ManualReservation("phone",
+                tomorrowAt(11), null, null, "최", null, "토토", null, "rabbit", null), principal(owner));
+        assertEquals("rabbit", rabbit.petSpecies(), "업체는 모든 종을 넣을 수 있다");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> business.add("0000000519",
+                new BusinessReservationController.ManualReservation("phone", tomorrowAt(12), null, null, "최", null,
+                        "가시", null, "other", " "), principal(owner))).getStatusCode(), "기타면 어떤 동물인지 적는다");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> business.add("0000000519",
+                new BusinessReservationController.ManualReservation("phone", tomorrowAt(12), null, null, "최", null,
+                        "가시", null, "dragon", null), principal(owner))).getStatusCode(), "모르는 종");
+        var hedgehog = business.add("0000000519", new BusinessReservationController.ManualReservation("phone",
+                tomorrowAt(12), null, null, "최", null, "가시", null, "other", "고슴도치"), principal(owner));
+        assertEquals("other", hedgehog.petSpecies());
+        assertEquals("고슴도치", hedgehog.petSpeciesNote());
+    }
+
     private UUID member(String email, String name) {
         var id = UUID.randomUUID();
         database.update("""

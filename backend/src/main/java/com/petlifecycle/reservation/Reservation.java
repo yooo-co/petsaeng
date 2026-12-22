@@ -15,10 +15,11 @@ import java.util.UUID;
  * @param canceledBy guardian 또는 business. 취소되지 않았으면 null
  * @param changedBy 마지막으로 시각을 바꾼 쪽(guardian, business). 바꾼 적 없으면 null
  * @param previousStartsAt 마지막으로 바꾸기 전 시작 시각
- * @param petSpecies 반려동물 종(dog, cat, other). 수첩 반려동물이 연결되지 않은 예약은 dog(지금은 강아지만 받는다)
+ * @param petSpecies 반려동물 종(dog, cat, rabbit, small, ferret, bird, reptile, other)
+ * @param petSpeciesNote 종이 other일 때 적은 이름(예: 고슴도치)
  */
 record Reservation(UUID id, String businessNumber, String businessName, UUID placeId, String category,
         String source, String status, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
         String customerName, String customerPhone, UUID petId, String petName, String requestNote,
         String businessNote, String canceledBy, String changedBy, LocalDateTime previousStartsAt,
-        LocalDateTime previousEndsAt, OffsetDateTime createdAt, String petSpecies) {}
+        LocalDateTime previousEndsAt, OffsetDateTime createdAt, String petSpecies, String petSpeciesNote) {}

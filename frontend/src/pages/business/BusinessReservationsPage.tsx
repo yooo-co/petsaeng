@@ -11,6 +11,7 @@ import Select from '../../components/Select'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
 import DateField from '../../components/DateField'
 import PetSpeciesField from '../../components/PetSpeciesField'
+import type { SpeciesChoice } from '../../api/species'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import ReservationItem from './ReservationItem'
@@ -344,6 +345,7 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
   onAdded: (added: Reservation) => void
 }) {
   const [source, setSource] = useState<ReservationSource>('phone')
+  const [species, setSpecies] = useState<SpeciesChoice>({ code: '', note: '' })
   const [times, setTimes] = useState<ReservationTimes>({ ...emptyTimes, startDate: koreanDate() })
   const availability = useMemo(() => usesSlots(category) ? businessAvailability(businessNumber) : undefined,
     [category, businessNumber])
@@ -361,6 +363,8 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
       customerPhone: text('customerPhone'),
       petName: text('petName'),
       note: text('note'),
+      petSpecies: species.code,
+      petSpeciesNote: species.code === 'other' ? species.note.trim() || null : null,
     }
     setSaving(true)
     onBusy(true)
@@ -399,7 +403,7 @@ function AddReservationForm({ category, businessNumber, onBusy, onClose, onAdded
           <input name="petName" maxLength={60} autoComplete="off" />
         </label>
       </div>
-      <PetSpeciesField />
+      <PetSpeciesField value={species} onChange={setSpecies} />
       <ReservationServiceFields category={category} noteLabel="메모" />
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>

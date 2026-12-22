@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { MessageSquareText, PawPrint, Phone, UserRound } from 'lucide-react'
 import { formatPhone } from '../../api/account'
-import { speciesLabels } from '../../api/petNotebook'
+import { speciesLabel } from '../../api/species'
 import { type Reservation, formatDateTime, formatPeriod, isExpired, sourceLabels, statusLabel } from '../../api/reservations'
 import styles from './BusinessConsole.module.scss'
 
@@ -44,10 +44,15 @@ export default function ReservationItem({ reservation, compact = false, actions 
         {reservation.serviceName && (
           <li className={styles.service}>{reservation.serviceName}</li>
         )}
-        {reservation.petName && (
-          <li><PawPrint size={15} aria-hidden="true" /> <span className="sr-only">반려동물 </span>{reservation.petName}
+        {(reservation.petName || reservation.petSpecies) && (
+          <li><PawPrint size={15} aria-hidden="true" /> <span className="sr-only">반려동물 </span>
+            {reservation.petName}
             {reservation.petSpecies && (
-              <span className={styles.species}>({speciesLabels[reservation.petSpecies] ?? reservation.petSpecies})</span>
+              <span className={styles.species}>
+                {reservation.petName
+                  ? `(${speciesLabel(reservation.petSpecies, reservation.petSpeciesNote)})`
+                  : speciesLabel(reservation.petSpecies, reservation.petSpeciesNote)}
+              </span>
             )}
           </li>
         )}

@@ -6,12 +6,16 @@ import type { Place } from '../api/places'
 import {
   type Reservation, type ReservationTimes, koreanDate, placeAvailability, requestReservation, toDateTimes, usesSlots,
 } from '../api/reservations'
+import { type SpeciesChoice, guardianSpecies } from '../api/species'
 import ReservationServiceFields from './ReservationServiceFields'
 import PetSpeciesField from './PetSpeciesField'
 import ReservationTimeFields from './ReservationTimeFields'
 import styles from './ReservationForm.module.scss'
 
 const otherPet = '__other__'
+
+/** 지금은 보호자가 강아지만 예약을 요청할 수 있어서 강아지로 채워 둔다. 종을 열면 고르게 한다. */
+const defaultSpecies: SpeciesChoice = { code: guardianSpecies[0], note: '' }
 
 /**
  * 업체 찾기에서 보내는 예약 요청(보호자). 업체가 확정해야 예약이 된다.
@@ -30,6 +34,7 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
     [place.category, place.id])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [species, setSpecies] = useState<SpeciesChoice>(defaultSpecies)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -62,6 +67,8 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
         ...toDateTimes(times),
         serviceName: text('serviceName'),
         note: text('note'),
+        petSpecies: species.code,
+        petSpeciesNote: null,
       }))
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '예약을 요청하지 못했어요.')
@@ -107,13 +114,11 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
         </label>
       </fieldset>
       {petChoice === otherPet && (
-        <>
-          <label className={styles.field}>반려동물 이름
-            <input name="petName" required maxLength={60} autoComplete="off" />
-          </label>
-          <PetSpeciesField />
-        </>
+        <label className={styles.field}>반려동물 이름
+          <input name="petName" required maxLength={60} autoComplete="off" />
+        </label>
       )}
+      <PetSpeciesField value={species} onChange={setSpecies} only={guardianSpecies} />
       <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()}
         availability={availability} />
       <ReservationServiceFields category={place.category}

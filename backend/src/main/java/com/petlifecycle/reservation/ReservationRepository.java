@@ -27,9 +27,9 @@ class ReservationRepository {
                    COALESCE(guardian.phone_number, r.customer_phone) AS customer_phone, r.pet_id, r.pet_name,
                    r.request_note, r.business_note, r.canceled_by, r.changed_by,
                    r.previous_starts_at, r.previous_ends_at, r.created_at,
-                   COALESCE(linked_pet.species, 'dog') AS pet_species
+                   COALESCE(r.pet_species, linked_pet.species, 'dog') AS pet_species, r.pet_species_note
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
-            -- 수첩 반려동물이 연결된 예약은 수첩의 종을, 아니면 강아지로 본다(지금은 강아지만 예약받는다).
+            -- 종을 남기기 전에 들어온 예약은 수첩의 종을, 그것도 없으면 강아지로 본다(그때는 강아지만 받았다).
             LEFT JOIN pets linked_pet ON linked_pet.id = r.pet_id
             -- 펫생 예약은 보호자가 번호를 바꿔도 업체가 지금 번호로 연락하게 회원 번호를 쓴다.
             LEFT JOIN members guardian ON guardian.id = r.guardian_id
@@ -44,7 +44,8 @@ class ReservationRepository {
             row.getString("business_note"), row.getString("canceled_by"), row.getString("changed_by"),
             row.getObject("previous_starts_at", LocalDateTime.class),
             row.getObject("previous_ends_at", LocalDateTime.class),
-            row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"));
+            row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"),
+            row.getString("pet_species_note"));
 
     private final JdbcTemplate database;
 
@@ -58,19 +59,20 @@ class ReservationRepository {
 
     record NewReservation(String businessNumber, String category, String source, String status, LocalDateTime startsAt,
             LocalDateTime endsAt, String serviceName, UUID guardianId, UUID petId, String customerName,
-            String customerPhone, String petName, String requestNote) {}
+            String customerPhone, String petName, String requestNote, PetSpecies.Choice species) {}
 
     Reservation insert(NewReservation reservation) {
         var id = UUID.randomUUID();
         var now = Timestamp.from(Instant.now());
         database.update("""
                 INSERT INTO reservations (id, business_number, category, source, status, starts_at, ends_at, service_name,
-                    guardian_id, pet_id, customer_name, customer_phone, pet_name, request_note, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    guardian_id, pet_id, customer_name, customer_phone, pet_name, request_note, pet_species, pet_species_note,
+                    created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, id, reservation.businessNumber(), reservation.category(), reservation.source(), reservation.status(),
                 reservation.startsAt(), reservation.endsAt(), reservation.serviceName(), reservation.guardianId(),
                 reservation.petId(), reservation.customerName(), reservation.customerPhone(), reservation.petName(),
-                reservation.requestNote(), now, now);
+                reservation.requestNote(), reservation.species().code(), reservation.species().note(), now, now);
         return find(id);
     }
 

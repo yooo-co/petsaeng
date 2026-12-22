@@ -157,8 +157,17 @@ class BusinessReservationController {
     }
 
     /** 전화·네이버·방문 등으로 받은 예약. 업체가 받은 것이라 바로 확정 상태다. */
+    /** @param petSpecies 반려동물 종(꼭). 업체는 모든 종을 넣을 수 있고, other면 petSpeciesNote에 어떤 동물인지 적는다 */
     record ManualReservation(String source, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
-            String customerName, String customerPhone, String petName, String note) {}
+            String customerName, String customerPhone, String petName, String note, String petSpecies,
+            String petSpeciesNote) {
+
+        /** 강아지 */
+        ManualReservation(String source, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
+                String customerName, String customerPhone, String petName, String note) {
+            this(source, startsAt, endsAt, serviceName, customerName, customerPhone, petName, note, "dog", null);
+        }
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -177,6 +186,7 @@ class BusinessReservationController {
         }
         var name = GuardianReservationController.clean(input.customerName(), 50);
         if (name == null) throw ReservationKind.invalid("보호자 이름을 넣어 주세요.");
+        var choice = PetSpecies.check(input.petSpecies(), input.petSpeciesNote(), null);
         // 업체가 직접 넣을 때는 운영시간 밖도 허용하지만, 다 찬 칸·막은 시간은 막는다.
         slots.check(businessNumber, kind.category(), input.startsAt(), null, false);
         var made = reservations.insert(new ReservationRepository.NewReservation(businessNumber, kind.category(),
@@ -184,7 +194,7 @@ class BusinessReservationController {
                 kind.service(input.serviceName()), null, null, name,
                 GuardianReservationController.clean(input.customerPhone(), 30),
                 GuardianReservationController.clean(input.petName(), 60),
-                GuardianReservationController.clean(input.note(), 500)));
+                GuardianReservationController.clean(input.note(), 500), choice));
         events.publish(businessNumber, "updated");
         return made;
     }

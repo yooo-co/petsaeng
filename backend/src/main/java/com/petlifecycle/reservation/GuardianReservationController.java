@@ -49,9 +49,18 @@ class GuardianReservationController {
 
     /**
      * @param petId 내 반려동물(가족으로 함께 돌보는 반려동물 포함). 아직 등록하지 않았으면 null이고 petName을 쓴다
+     * @param petSpecies 반려동물 종(꼭). 지금은 강아지(dog)만
+     * @param petSpeciesNote 종이 other(기타)일 때 어떤 동물인지
      */
     record ReservationRequest(UUID petId, String petName, LocalDateTime startsAt, LocalDateTime endsAt,
-            String serviceName, String note) {}
+            String serviceName, String note, String petSpecies, String petSpeciesNote) {
+
+        /** 강아지 */
+        ReservationRequest(UUID petId, String petName, LocalDateTime startsAt, LocalDateTime endsAt,
+                String serviceName, String note) {
+            this(petId, petName, startsAt, endsAt, serviceName, note, "dog", null);
+        }
+    }
 
     @PostMapping("/api/places/{placeId}/reservations")
     @ResponseStatus(HttpStatus.CREATED)
@@ -75,6 +84,7 @@ class GuardianReservationController {
         }
 
         var petName = petName(request, member);
+        var choice = PetSpecies.check(request.petSpecies(), request.petSpeciesNote(), PetSpecies.GUARDIAN);
         var customer = database.queryForMap("SELECT full_name, phone_number FROM members WHERE id = ?", member.id());
         var duplicate = database.queryForObject("""
                 SELECT COUNT(*) FROM reservations
@@ -87,7 +97,7 @@ class GuardianReservationController {
         var made = reservations.insert(new ReservationRepository.NewReservation(business[0], kind.category(), "petsaeng",
                 "requested", request.startsAt(), request.endsAt(), kind.service(request.serviceName()), member.id(),
                 request.petId(), (String) customer.get("full_name"), (String) customer.get("phone_number"), petName,
-                clean(request.note(), 500)));
+                clean(request.note(), 500), choice));
         events.publish(business[0], "requested");
         return made;
     }
