@@ -121,7 +121,7 @@ export default function ReservationTimeFields({ category, times, onChange, minDa
         {slots === 'mark' && availability && (
           <label className={styles.outsideHours}>
             <input type="checkbox" checked={showAll} onChange={(event) => toggleShowAll(event.target.checked)} />
-            운영시간 밖 시간도 보기
+            운영시간 외 시간도 보기
           </label>
         )}
         {ready && !ready.data && <p className={styles.slotNote}>예약 가능한 시간을 불러오지 못했어요.</p>}
