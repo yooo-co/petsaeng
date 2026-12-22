@@ -82,30 +82,33 @@
 
 .menuItems {
   display: grid;
-  gap: 0.6rem;
   margin: 0.15rem 0 0;
   padding: 0;
   list-style: none;
+
+  // 메뉴 사이에만 가는 선(보호자 메뉴와 같은 모양)
+  > li + li {
+    margin-block-start: 0.3rem;
+    padding-block-start: 0.3rem;
+    border-block-start: 1px solid colors.$color-lavender-line;
+  }
 }
 
 .menuItem {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid colors.$color-lavender-line;
-  border-radius: 0.7rem;
-  background: colors.$color-surface;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.8rem;
   color: colors.$color-text-primary;
   text-decoration: none;
   overflow-wrap: anywhere;
 
   &:hover {
-    border-color: colors.$color-selected-border;
+    background: colors.$color-lavender-tint;
   }
 
   &[aria-current="page"] {
-    border-color: colors.$color-selected-border;
     background: colors.$color-selected-background;
   }
 
@@ -129,8 +132,8 @@
 .menuIcon {
   display: inline-grid;
   flex: none;
-  inline-size: 2.7rem;
-  block-size: 2.7rem;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
   place-items: center;
   border-radius: 0.85rem;
   background: colors.$color-accent-soft;
@@ -760,8 +763,16 @@
     position: static;
   }
 
+  // 좁은 화면에서는 여러 칸으로 놓이니 사이 선 대신 칸마다 옅은 테두리
   .menuItems {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.4rem;
+
+    > li + li {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
   }
 
   // 좁은 화면에서는 한 줄 설명을 숨겨 메뉴를 짧게(확인할 요청 수만 남긴다)
@@ -773,9 +784,8 @@
     }
   }
 
-  .menuIcon {
-    inline-size: 2.3rem;
-    block-size: 2.3rem;
+  .menuItem {
+    border: 1px solid colors.$color-lavender-line;
   }
 
   .stats {

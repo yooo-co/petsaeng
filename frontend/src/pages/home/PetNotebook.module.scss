@@ -838,19 +838,24 @@
 
 .menuItems {
   display: grid;
-  gap: 0.45rem;
-  margin: 0.9rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
+
+  // 메뉴 사이에만 가는 선(업체 메뉴와 같은 모양)
+  > li + li {
+    margin-block-start: 0.3rem;
+    padding-block-start: 0.3rem;
+    border-block-start: 1px solid colors.$color-lavender-line;
+  }
 }
 
 .menuItem {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.45rem 0.7rem;
-  border: 1px solid transparent;
-  border-radius: 0.9rem;
+  gap: 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.8rem;
   color: colors.$color-text-primary;
   text-decoration: none;
 
@@ -861,7 +866,6 @@
   }
 
   &[aria-current="page"] {
-    border-color: colors.$color-selected-border;
     background: colors.$color-selected-background;
   }
 }
@@ -869,8 +873,8 @@
 .menuIcon {
   display: inline-grid;
   flex: none;
-  inline-size: 2.3rem;
-  block-size: 2.3rem;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
   place-items: center;
   border-radius: 0.75rem;
   background: colors.$color-accent-soft;
