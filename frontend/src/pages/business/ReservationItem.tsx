@@ -34,7 +34,7 @@ export default function ReservationItem({ reservation, compact = false, actions 
         )}
         {!compact && moved && (
           <span className={styles.previousPill}>
-            {reservation.changedBy === 'guardian' ? '보호자가 바꾸기 전' : '바꾸기 전'}{' '}
+            바꾸기 전{' '}
             <s>{formatDateTime(reservation.previousStartsAt!)}</s>
           </span>
         )}
