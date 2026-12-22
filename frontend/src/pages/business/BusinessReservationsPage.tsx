@@ -28,7 +28,7 @@ const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: ''
 
 /** 지난·취소에서 상태별로 보기 */
 const pastKinds = [
-  { id: 'all', label: '전체 상태' },
+  { id: 'all', label: '전체' },
   { id: 'done', label: '지난 예약' },
   { id: 'canceled', label: '취소' },
   { id: 'declined', label: '거절' },
@@ -38,7 +38,7 @@ type PastKind = typeof pastKinds[number]['id']
 
 /** 다가오는 예약에서 상태별로 보기 */
 const upcomingKinds = [
-  { id: 'all', label: '전체 상태' },
+  { id: 'all', label: '전체' },
   { id: 'confirmed', label: '확정' },
   { id: 'proposal', label: '보호자 확인 중' },
 ] as const
