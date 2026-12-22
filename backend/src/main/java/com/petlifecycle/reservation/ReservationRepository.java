@@ -26,8 +26,11 @@ class ReservationRepository {
                    r.starts_at, r.ends_at, r.service_name, r.customer_name,
                    COALESCE(guardian.phone_number, r.customer_phone) AS customer_phone, r.pet_id, r.pet_name,
                    r.request_note, r.business_note, r.canceled_by, r.changed_by,
-                   r.previous_starts_at, r.previous_ends_at, r.created_at
+                   r.previous_starts_at, r.previous_ends_at, r.created_at,
+                   COALESCE(linked_pet.species, 'dog') AS pet_species
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
+            -- 수첩 반려동물이 연결된 예약은 수첩의 종을, 아니면 강아지로 본다(지금은 강아지만 예약받는다).
+            LEFT JOIN pets linked_pet ON linked_pet.id = r.pet_id
             -- 펫생 예약은 보호자가 번호를 바꿔도 업체가 지금 번호로 연락하게 회원 번호를 쓴다.
             LEFT JOIN members guardian ON guardian.id = r.guardian_id
             """;
@@ -41,7 +44,7 @@ class ReservationRepository {
             row.getString("business_note"), row.getString("canceled_by"), row.getString("changed_by"),
             row.getObject("previous_starts_at", LocalDateTime.class),
             row.getObject("previous_ends_at", LocalDateTime.class),
-            row.getObject("created_at", OffsetDateTime.class));
+            row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"));
 
     private final JdbcTemplate database;
 

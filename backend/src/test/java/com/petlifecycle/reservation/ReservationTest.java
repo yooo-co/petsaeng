@@ -145,6 +145,7 @@ class ReservationTest {
                 tomorrowAt(15), null, null, "최다온", "010-5555-6666", "나비", "중성화 상담"), principal(owner));
         assertEquals("confirmed", added.status());
         assertEquals("naver", added.source());
+        assertEquals("dog", added.petSpecies(), "수첩 반려동물이 없는 예약은 지금은 강아지로 본다");
         assertNull(added.petId());
 
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> business.add("0000000504",

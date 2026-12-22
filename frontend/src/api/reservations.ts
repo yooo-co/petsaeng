@@ -29,6 +29,8 @@ export type Reservation = {
   previousStartsAt: string | null
   previousEndsAt: string | null
   createdAt: string
+  /** 반려동물 종(dog, cat, other). 수첩 반려동물이 없는 예약은 dog */
+  petSpecies: string
 }
 
 const statusLabels: Record<ReservationStatus, string> = {

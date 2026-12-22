@@ -851,6 +851,12 @@
     > svg { color: colors.$color-text-secondary; }
   }
 
+  // 반려동물 이름 옆 종: (강아지)
+  .species {
+    color: colors.$color-text-secondary;
+    font-weight: 500;
+  }
+
   // 진료 종류는 푸른 배지로 먼저
   .service {
     padding: 0.15rem 0.55rem;

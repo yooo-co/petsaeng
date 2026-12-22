@@ -7,6 +7,7 @@ import {
   type Reservation, type ReservationTimes, koreanDate, placeAvailability, requestReservation, toDateTimes, usesSlots,
 } from '../api/reservations'
 import ReservationServiceFields from './ReservationServiceFields'
+import PetSpeciesField from './PetSpeciesField'
 import ReservationTimeFields from './ReservationTimeFields'
 import styles from './ReservationForm.module.scss'
 
@@ -106,9 +107,12 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
         </label>
       </fieldset>
       {petChoice === otherPet && (
-        <label className={styles.field}>반려동물 이름
-          <input name="petName" required maxLength={60} autoComplete="off" />
-        </label>
+        <>
+          <label className={styles.field}>반려동물 이름
+            <input name="petName" required maxLength={60} autoComplete="off" />
+          </label>
+          <PetSpeciesField />
+        </>
       )}
       <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()}
         availability={availability} />
