@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
-import { ClipboardList, MessageSquareText, Phone } from 'lucide-react'
+import { MessageSquareText, PawPrint, Phone, Stethoscope, UserRound } from 'lucide-react'
+import { formatPhone } from '../../api/account'
 import { type Reservation, formatDateTime, formatPeriod, isExpired, sourceLabels, statusLabel } from '../../api/reservations'
 import styles from './BusinessConsole.module.scss'
 
 /**
  * 예약 한 건(업체 화면).
- * 윗줄: 시각·상태·(바꾸기 전 시각), 가운데: 보호자·반려동물 | 진료 종류·전화, 메모, 아랫줄: 예약 경로와 버튼.
+ * 윗줄: 시각·상태·예약 경로(·확인 중이면 바꾸기 전 시각), 가운데: 진료 종류·반려동물·보호자·전화를 아이콘과 한 줄로,
+ * 보호자가 남긴 말(회색 칸), 아랫줄: 버튼.
  * compact: 홈의 오늘 예약처럼 짧게(상태·메모·버튼을 숨긴다)
  */
 export default function ReservationItem({ reservation, compact = false, actions }: {
@@ -14,19 +16,19 @@ export default function ReservationItem({ reservation, compact = false, actions 
   actions?: ReactNode
 }) {
   const expired = isExpired(reservation) || undefined
-  const moved = reservation.previousStartsAt && (reservation.status === 'requested' || reservation.status === 'confirmed')
+  // 확정된 예약은 지금 시각만 중요해서, 바꾸기 전 시각은 아직 확인 중일 때만 보여 준다.
+  const moved = reservation.previousStartsAt && reservation.status === 'requested'
   return (
     <li className={styles.reservation} data-status={reservation.status} data-expired={expired} data-compact={compact || undefined}>
       <div className={styles.reservationTop}>
         <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>
-        {compact ? (
-          <span className={styles.source} data-source={reservation.source}>{sourceLabels[reservation.source]}</span>
-        ) : (
+        {!compact && (
           <span className={styles.status} data-status={reservation.status} data-expired={expired}
             data-by={reservation.canceledBy ?? undefined}>
             {statusLabel(reservation, 'business')}
           </span>
         )}
+        <span className={styles.source} data-source={reservation.source}>{sourceLabels[reservation.source]}</span>
         {reservation.status === 'requested' && reservation.changedBy === 'guardian' && (
           <span className={styles.changeTag}>변경 요청</span>
         )}
@@ -38,47 +40,32 @@ export default function ReservationItem({ reservation, compact = false, actions 
         )}
       </div>
 
-      <div className={styles.reservationInfo}>
-        <span className={styles.person}>
-          <strong>{reservation.customerName}</strong>
-          <small>보호자</small>
-        </span>
+      <ul className={styles.reservationInfo}>
+        {reservation.serviceName && (
+          <li className={styles.service}><Stethoscope size={15} aria-hidden="true" /> {reservation.serviceName}</li>
+        )}
         {reservation.petName && (
-          <>
-            <span className={styles.infoDot} aria-hidden="true">·</span>
-            <span className={styles.person}>
-              <strong>{reservation.petName}</strong>
-              <small>반려동물</small>
-            </span>
-          </>
+          <li><PawPrint size={15} aria-hidden="true" /> <span className="sr-only">반려동물 </span>{reservation.petName}</li>
         )}
-        {(reservation.serviceName || reservation.customerPhone) && <span className={styles.infoDivider} aria-hidden="true" />}
-        {reservation.serviceName && <span className={styles.serviceChip}>{reservation.serviceName}</span>}
+        <li><UserRound size={15} aria-hidden="true" /> <span className="sr-only">보호자 </span>{reservation.customerName}</li>
         {reservation.customerPhone && (
-          <a className={styles.phone} href={`tel:${reservation.customerPhone}`}>
-            <Phone size={14} aria-hidden="true" /> {reservation.customerPhone}
-          </a>
+          <li>
+            <a className={styles.phone} href={`tel:${reservation.customerPhone}`}>
+              <Phone size={15} aria-hidden="true" /> {formatPhone(reservation.customerPhone)}
+            </a>
+          </li>
         )}
-      </div>
+      </ul>
 
       {!compact && reservation.requestNote && (
-        <p className={styles.requestNote}>
-          <ClipboardList size={15} aria-hidden="true" />
-          <span className={styles.noteLabel}>{reservation.serviceName === '진료' ? '증상' : '요청'}</span>
-          <span>{reservation.requestNote}</span>
-        </p>
+        <p className={styles.requestNote} aria-label="보호자가 남긴 말">{reservation.requestNote}</p>
       )}
       {!compact && reservation.businessNote && (
         <p className={styles.businessNote}>
           <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}
         </p>
       )}
-      {!compact && (
-        <div className={styles.reservationFooter}>
-          <span className={styles.source} data-source={reservation.source}>{sourceLabels[reservation.source]} 예약</span>
-          {actions && <div className={styles.reservationActions}>{actions}</div>}
-        </div>
-      )}
+      {!compact && actions && <div className={styles.reservationActions}>{actions}</div>}
     </li>
   )
 }

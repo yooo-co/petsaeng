@@ -824,68 +824,45 @@
   font-weight: 600;
 }
 
-// 보호자·반려동물 | 진료 종류·전화
+// 진료 종류·반려동물·보호자·전화: 아이콘 + 글을 한 줄로
 .reservationInfo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.75rem;
-}
+  gap: 0.35rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
 
-.person {
-  display: grid;
-  gap: 0.05rem;
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
 
-  strong { font-size: 0.95rem; }
-
-  small {
-    color: colors.$color-text-secondary;
-    font-size: 0.72rem;
+    > svg { color: colors.$color-text-secondary; }
   }
-}
 
-.infoDot {
-  color: colors.$color-icon-subtle;
-  font-weight: 700;
-}
+  // 진료 종류는 메인 색으로 먼저
+  .service {
+    color: colors.$color-accent;
 
-.infoDivider {
-  align-self: stretch;
-  inline-size: 1px;
-  min-block-size: 1.8rem;
-  margin-inline: 0.15rem;
-  background: colors.$color-lavender-line;
-}
-
-.serviceChip {
-  padding: 0.15rem 0.55rem;
-  border-radius: 0.45rem;
-  background: colors.$color-lavender-tint;
-  color: colors.$color-text-primary;
-  font-size: 0.8rem;
-  font-weight: 650;
+    > svg { color: colors.$color-accent; }
+  }
 }
 
 .phone {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
   color: colors.$color-text-primary;
-  font-size: 0.92rem;
+  font-weight: 500;
   text-decoration: none;
 
   svg { color: colors.$color-text-secondary; }
 
   &:hover { color: colors.$color-accent; }
-}
-
-// 예약 경로(왼쪽) + 버튼(오른쪽)
-.reservationFooter {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
 }
 
 .status, .source {
@@ -930,27 +907,14 @@
   }
 }
 
+// 보호자가 남긴 말(회색 칸에 글만)
 .requestNote {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
   margin: 0;
-  padding: 0.6rem 0.8rem;
+  padding: 0.6rem 0.85rem;
   border-radius: 0.7rem;
   background: colors.$color-grey-mute;
   font-size: 0.9rem;
   white-space: pre-line;
-
-  svg {
-    flex: none;
-    margin-block-start: 0.15rem;
-    color: colors.$color-text-secondary;
-  }
-}
-
-.noteLabel {
-  flex: none;
-  color: colors.$color-text-secondary;
 }
 
 .businessNote {
@@ -970,8 +934,8 @@
 .reservationActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.4rem;
-  margin-inline-start: auto;
 
   button {
     padding: 0.4rem 0.8rem;
