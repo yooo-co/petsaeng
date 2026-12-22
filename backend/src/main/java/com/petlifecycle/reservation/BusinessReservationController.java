@@ -55,14 +55,23 @@ class BusinessReservationController {
      *     upcoming(다가오는 확정 예약과, 업체가 시각을 바꿔 보호자 수락을 기다리는 예약),
      *     past(지난 예약, 응답 없이 시각이 지난 요청, 거절·취소)
      * @param date 이 날짜(한국)의 예약만. 없으면 전체
+     * @param from 이날(포함)부터 잡힌 예약만(지난·취소의 기간 보기). date가 있으면 무시한다
+     * @param to 이날(포함)까지 잡힌 예약만
      */
     @GetMapping
     List<Reservation> list(@PathVariable("businessNumber") String businessNumber, @RequestParam(name = "view", defaultValue = "upcoming") String view,
             @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         var now = ReservationRepository.now();
-        var dateFilter = date == null ? "" : " AND r.starts_at >= ? AND r.starts_at < ?";
+        if (date != null) {
+            from = date;
+            to = date;
+        }
+        if (from != null && to != null && to.isBefore(from)) throw ReservationKind.invalid("기간을 확인해 주세요.");
+        var dateFilter = (from == null ? "" : " AND r.starts_at >= ?") + (to == null ? "" : " AND r.starts_at < ?");
         var args = new java.util.ArrayList<Object>(List.of(businessNumber));
         String where = switch (view) {
             case "requested" -> {
@@ -88,11 +97,9 @@ class BusinessReservationController {
             }
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         };
-        if (date != null) {
-            args.add(date.atStartOfDay());
-            args.add(date.plusDays(1).atStartOfDay());
-        }
-        var order = view.equals("past") ? " ORDER BY r.starts_at DESC LIMIT 100" : " ORDER BY r.starts_at";
+        if (from != null) args.add(from.atStartOfDay());
+        if (to != null) args.add(to.plusDays(1).atStartOfDay());
+        var order = view.equals("past") ? " ORDER BY r.starts_at DESC LIMIT 300" : " ORDER BY r.starts_at";
         return reservations.query(where + dateFilter + order, args.toArray());
     }
 

@@ -467,24 +467,66 @@
   align-items: center;
   gap: 0.5rem;
 
-  .dateFilterLabel {
-    color: colors.$color-text-secondary;
-    font-size: 0.9rem;
-  }
-
   .dateFilterField {
     inline-size: 13rem;
   }
 
-  > button {
-    padding: 0.4rem 0.75rem;
-    border: 1px solid colors.$color-input-border;
-    border-radius: 0.6rem;
-    background: colors.$color-white;
-    color: colors.$color-accent;
-    font: inherit;
-    font-size: 0.88rem;
+  .todayCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    font-weight: 650;
     cursor: pointer;
+
+    input {
+      inline-size: 1.05rem;
+      block-size: 1.05rem;
+      accent-color: colors.$color-accent;
+    }
+  }
+
+  .clearDate {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: colors.$color-text-secondary;
+    font: inherit;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  // 지난·취소 기간: 최근 1·2·3개월, 기간 선택
+  .periods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+
+    button {
+      padding: 0.45rem 0.85rem;
+      border: 1px solid colors.$color-input-border;
+      border-radius: 999px;
+      background: colors.$color-white;
+      color: colors.$color-text-secondary;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      &[aria-pressed="true"] {
+        border-color: colors.$color-accent;
+        background: colors.$color-accent-soft;
+        color: colors.$color-accent;
+      }
+    }
+  }
+
+  .range {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
   }
 }
 

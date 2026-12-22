@@ -25,6 +25,17 @@ const views: { id: ReservationView; label: string }[] = [
 
 const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: '', endTime: '' }
 
+/** 지난·취소 기간. months가 1~3이면 최근 n개월(앞으로 잡혀 있다 취소된 예약도 함께), 0이면 from~to */
+type PastRange = { months: number; from: string; to: string }
+
+/** n개월 전 오늘(한국) */
+function monthsAgo(months: number) {
+  const [year, month, day] = koreanDate().split('-').map(Number)
+  const date = new Date(year, month - 1 - months, day)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 type Dialog =
   | { kind: 'add' }
   | { kind: 'settings' }
@@ -42,7 +53,9 @@ export function Component() {
   // 빈 주소나 예전 주소(view=requested)는 신규 예약으로 연다.
   const asked = params.get('view')
   const view = (views.some(({ id }) => id === asked) ? asked : 'new') as ReservationView
+  // 다가오는 예약: 하루만 보기(비우면 전체). 지난·취소: 최근 n개월 또는 직접 정한 기간
   const [date, setDate] = useState('')
+  const [past, setPast] = useState<PastRange>({ months: 1, from: '', to: '' })
   const [items, setItems] = useState<Reservation[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [version, setVersion] = useState(0)
@@ -53,7 +66,10 @@ export function Component() {
 
   useEffect(() => {
     const controller = new AbortController()
-    listReservations(business.businessNumber, view, view === 'past' ? '' : date, controller.signal).then((found) => {
+    const range = view === 'upcoming' ? { from: date, to: date }
+      : view === 'past' ? (past.months ? { from: monthsAgo(past.months) } : { from: past.from, to: past.to })
+        : {}
+    listReservations(business.businessNumber, view, range, controller.signal).then((found) => {
       setItems(found)
       setLoadError(false)
     })
@@ -61,7 +77,7 @@ export function Component() {
         if (!controller.signal.aborted) setLoadError(true)
       })
     return () => controller.abort()
-  }, [business, view, date, version, summaryVersion])
+  }, [business, view, date, past, version, summaryVersion])
 
   function changeView(next: ReservationView) {
     setItems(null)
@@ -118,14 +134,45 @@ export function Component() {
         ))}
       </div>
 
-      {view !== 'past' && (
+      {view === 'upcoming' && (
         <div className={styles.dateFilter}>
-          <span className={styles.dateFilterLabel}>날짜</span>
           <span className={styles.dateFilterField}>
-            <DateField label="날짜로 보기" placeholder="전체 날짜" value={date} onChange={setDate} />
+            <DateField label="날짜로 보기" placeholder="전체 날짜" value={date} onChange={setDate} min={koreanDate()} />
           </span>
-          {date ? <button type="button" onClick={() => setDate('')}>전체 보기</button>
-            : <button type="button" onClick={() => setDate(koreanDate())}>오늘만</button>}
+          <label className={styles.todayCheck}>
+            <input type="checkbox" checked={date === koreanDate()}
+              onChange={(event) => setDate(event.target.checked ? koreanDate() : '')} /> 오늘
+          </label>
+          {date && date !== koreanDate() && (
+            <button type="button" className={styles.clearDate} onClick={() => setDate('')}>날짜 지우기</button>
+          )}
+        </div>
+      )}
+      {view === 'past' && (
+        <div className={styles.dateFilter}>
+          <div className={styles.periods} role="group" aria-label="기간">
+            {[1, 2, 3].map((months) => (
+              <button key={months} type="button" aria-pressed={past.months === months}
+                onClick={() => setPast({ months, from: '', to: '' })}>최근 {months}개월</button>
+            ))}
+            <button type="button" aria-pressed={past.months === 0}
+              onClick={() => setPast({ months: 0, from: past.from || monthsAgo(1), to: past.to || koreanDate() })}>
+              기간 선택
+            </button>
+          </div>
+          {past.months === 0 && (
+            <span className={styles.range}>
+              <span className={styles.dateFilterField}>
+                <DateField label="시작 날짜" value={past.from} max={past.to || undefined}
+                  onChange={(from) => setPast({ ...past, from })} />
+              </span>
+              <span aria-hidden="true">~</span>
+              <span className={styles.dateFilterField}>
+                <DateField label="끝 날짜" value={past.to} min={past.from || undefined}
+                  onChange={(to) => setPast({ ...past, to })} />
+              </span>
+            </span>
+          )}
         </div>
       )}
 
@@ -146,7 +193,7 @@ export function Component() {
                 {view === 'new' ? '새로 들어온 예약 요청이 없어요.'
                   : view === 'changes' ? '시간 변경 요청이 없어요.'
                   : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
-                    : '지난 예약이 없어요.'}
+                    : past.months ? `최근 ${past.months}개월 동안 지난·취소된 예약이 없어요.` : '이 기간에 지난·취소된 예약이 없어요.'}
               </p>
             ) : (
               <ul className={styles.reservations}>

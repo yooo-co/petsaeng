@@ -237,9 +237,12 @@ export type ReservationSummary = {
 
 const businessPath = (businessNumber: string) => `/api/me/businesses/${businessNumber}/reservations`
 
-export function listReservations(businessNumber: string, view: ReservationView, date: string, signal: AbortSignal) {
+/** range: 이 기간(둘 다 포함, 'YYYY-MM-DD')에 잡힌 예약만. 비운 쪽은 끝이 없다 */
+export function listReservations(businessNumber: string, view: ReservationView,
+  range: { from?: string; to?: string }, signal: AbortSignal) {
   const params = new URLSearchParams({ view })
-  if (date) params.set('date', date)
+  if (range.from) params.set('from', range.from)
+  if (range.to) params.set('to', range.to)
   return get<Reservation[]>(`${businessPath(businessNumber)}?${params}`, signal, '예약을 불러오지 못했어요.')
 }
 
