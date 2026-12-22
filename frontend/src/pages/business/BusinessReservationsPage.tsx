@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
-import { Plus, Settings2 } from 'lucide-react'
+import { Plus, Settings2, X } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
   addReservation, decideReservation, isExpired, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
@@ -75,6 +75,23 @@ export function Component() {
   const [date, setDate] = useState('')
   const [past, setPast] = useState<PastRange>({ months: 1, from: '', to: '' })
   const [pastKind, setPastKind] = useState<PastKind>('all')
+  // 보호자 취소 안내를 닫으면, 그때의 건수보다 늘어날 때(새 취소)까지 숨긴다. 브라우저 탭을 닫기 전까지 기억한다.
+  const hiddenKey = `petsaeng_hidden_cancels_${business.businessNumber}`
+  const [hiddenCancels, setHiddenCancels] = useState(() => {
+    try {
+      return Number(sessionStorage.getItem(hiddenKey) ?? 0)
+    } catch {
+      return 0
+    }
+  })
+  function hideCancels() {
+    setHiddenCancels(recentCancels)
+    try {
+      sessionStorage.setItem(hiddenKey, String(recentCancels))
+    } catch {
+      // 기억하지 못해도 지금 화면에서는 닫힌다.
+    }
+  }
   const [items, setItems] = useState<Reservation[] | null>(null)
   // 지난·취소는 상태(취소만 등)로 한 번 더 거른다.
   const now = koreanNow()
@@ -199,10 +216,13 @@ export function Component() {
         </div>
       )}
 
-      {view !== 'past' && recentCancels > 0 && (
+      {view !== 'past' && recentCancels > hiddenCancels && (
         <p className={styles.cancelNotice} role="status">
           최근 하루 동안 보호자가 취소한 예약이 {recentCancels}건 있어요.
           <button type="button" className={styles.cancelNoticeLink} onClick={() => changeView('past')}>지난·취소에서 보기</button>
+          <button type="button" className={styles.cancelNoticeClose} aria-label="안내 닫기" onClick={hideCancels}>
+            <X size={16} aria-hidden="true" />
+          </button>
         </p>
       )}
       {notice && <p className={styles.notice} role="status">{notice}</p>}

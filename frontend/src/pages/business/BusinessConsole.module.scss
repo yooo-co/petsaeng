@@ -808,7 +808,20 @@
   cursor: pointer;
 }
 
-// 브라우저 알림 허락 받기(아직 묻지 않았을 때만)
+// 안내 닫기(X) — 맨 오른쪽
+.cancelNotice .cancelNoticeClose {
+  display: grid;
+  margin-inline-start: auto;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: colors.$color-attention;
+  cursor: pointer;
+
+  &:hover { background: rgb(255 255 255 / 0.6); }
+}
+
 // 예약 설정 > 예약 알림 켜기·끄기(토글 스위치)
 .alertRow {
   display: flex;

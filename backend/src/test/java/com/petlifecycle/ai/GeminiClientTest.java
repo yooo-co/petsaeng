@@ -1,6 +1,7 @@
 package com.petlifecycle.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,15 @@ class GeminiClientTest {
         assertThrows(AiUnavailableException.class, () -> client.read(json.readTree("""
                 {"candidates":[{"content":{"parts":[{"text":"not json"}]}}]}
                 """)));
+    }
+
+    @Test
+    void retriesOnlyWhenGoogleIsBusy() {
+        assertTrue(GeminiClient.busy(503), "붐빔은 다시 묻는다");
+        assertTrue(GeminiClient.busy(500));
+        assertFalse(GeminiClient.busy(400), "요청이 잘못되면 다시 묻지 않는다");
+        assertFalse(GeminiClient.busy(403), "키가 막혔으면 다시 묻지 않는다");
+        assertFalse(GeminiClient.busy(429), "한도 초과는 따로 안내한다");
     }
 
     @Test

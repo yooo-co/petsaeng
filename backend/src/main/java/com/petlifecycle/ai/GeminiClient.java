@@ -29,6 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
 class GeminiClient implements AiClient {
 
     static final String DEFAULT_MODEL = "gemini-3.5-flash";
+    /** 기본 모델이 붐빌 때(503 등) 넘어갈 가벼운 모델 */
+    static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
     /** 모델이 돌려줄 답의 모양 */
     private static final Map<String, Object> ANSWER_SCHEMA = Map.of(
@@ -43,18 +45,24 @@ class GeminiClient implements AiClient {
 
     private final String key;
     private final String model;
+    private final String fallbackModel;
     private final RestClient client;
     private final JsonMapper json;
 
     @Autowired
     GeminiClient(@Value("${GEMINI_API_KEY:}") String key, @Value("${GEMINI_MODEL:" + DEFAULT_MODEL + "}") String model,
-            JsonMapper json) {
-        this(key, model, createClient(), json);
+            @Value("${GEMINI_FALLBACK_MODEL:" + FALLBACK_MODEL + "}") String fallbackModel, JsonMapper json) {
+        this(key, model, fallbackModel, createClient(), json);
     }
 
     GeminiClient(String key, String model, RestClient client, JsonMapper json) {
+        this(key, model, FALLBACK_MODEL, client, json);
+    }
+
+    GeminiClient(String key, String model, String fallbackModel, RestClient client, JsonMapper json) {
         this.key = key == null ? "" : key.strip();
         this.model = model == null || model.isBlank() ? DEFAULT_MODEL : model.strip();
+        this.fallbackModel = fallbackModel == null ? "" : fallbackModel.strip();
         this.client = client;
         this.json = json;
     }
@@ -64,33 +72,57 @@ class GeminiClient implements AiClient {
         if (key.isBlank()) {
             throw new AiUnavailableException("AI 기능이 아직 설정되지 않았어요.", false, null);
         }
-        var request = Map.of(
+        Map<String, Object> request = Map.of(
                 "systemInstruction", Map.of("parts", List.of(Map.of("text", instructions))),
                 "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", context)))),
                 "generationConfig", Map.of(
                         "temperature", 0.1,
                         "responseMimeType", "application/json",
                         "responseSchema", ANSWER_SCHEMA));
-        JsonNode response;
-        try {
-            response = client.post()
-                    .uri("/v1beta/models/{model}:generateContent", model)
-                    .header("x-goog-api-key", key)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(JsonNode.class);
-        } catch (RestClientResponseException error) {
-            // 왜 실패했는지 남긴다(Google 오류 응답에는 키가 들어 있지 않다).
-            var body = error.getResponseBodyAsString();
-            log.warn("Gemini {} 응답 {}: {}", model, error.getStatusCode().value(),
-                    body.length() > 500 ? body.substring(0, 500) : body);
-            throw failure(error.getStatusCode(), error);
-        } catch (RestClientException error) {
-            log.warn("Gemini {}에 연결하지 못했어요: {}", model, error.getMessage());
-            throw new AiUnavailableException("AI가 지금 답하지 못했어요. 잠시 후 다시 물어봐 주세요.", false, error);
+        // Google 쪽이 잠깐 붐비면(503 등) 잠시 뒤 한 번 더, 그래도 안 되면 가벼운 모델로 한 번 더 묻는다.
+        var attempts = new ArrayList<String>(List.of(model, model));
+        if (!fallbackModel.isBlank() && !fallbackModel.equals(model)) attempts.add(fallbackModel);
+        AiUnavailableException last = null;
+        for (var index = 0; index < attempts.size(); index++) {
+            if (index > 0) pause(index == 1 ? 700 : 300);
+            try {
+                return read(call(attempts.get(index), request));
+            } catch (RestClientResponseException error) {
+                // 왜 실패했는지 남긴다(Google 오류 응답에는 키가 들어 있지 않다).
+                var body = error.getResponseBodyAsString();
+                log.warn("Gemini {} 응답 {}: {}", attempts.get(index), error.getStatusCode().value(),
+                        body.length() > 500 ? body.substring(0, 500) : body);
+                last = failure(error.getStatusCode(), error);
+                if (!busy(error.getStatusCode().value())) throw last;
+            } catch (RestClientException error) {
+                log.warn("Gemini {}에 연결하지 못했어요: {}", attempts.get(index), error.getMessage());
+                last = new AiUnavailableException("AI가 지금 답하지 못했어요. 잠시 후 다시 물어봐 주세요.", false, error);
+            }
         }
-        return read(response);
+        throw last;
+    }
+
+    private JsonNode call(String model, Map<String, Object> request) {
+        return client.post()
+                .uri("/v1beta/models/{model}:generateContent", model)
+                .header("x-goog-api-key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    /** 잠깐 뒤 다시 물으면 될 수 있는 실패(서버가 붐빔·일시 오류). 키·요청이 잘못된 4xx는 다시 묻지 않는다. */
+    static boolean busy(int status) {
+        return status == 500 || status == 502 || status == 503 || status == 504;
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** 응답의 첫 후보 글을 JSON으로 읽는다. 모양이 다르면 답하지 못한 것으로 본다. */
@@ -112,6 +144,9 @@ class GeminiClient implements AiClient {
     private static AiUnavailableException failure(HttpStatusCode status, Exception cause) {
         if (status.value() == 429) {
             return new AiUnavailableException("지금 질문이 많아 잠시 쉬고 있어요. 1분쯤 뒤에 다시 물어봐 주세요.", true, cause);
+        }
+        if (busy(status.value())) {
+            return new AiUnavailableException("AI 서버가 지금 붐벼요. 잠시 후 다시 물어봐 주세요.", false, cause);
         }
         return new AiUnavailableException("AI가 지금 답하지 못했어요. 잠시 후 다시 물어봐 주세요.", false, cause);
     }
