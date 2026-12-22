@@ -33,7 +33,8 @@ const seoulCityHall = { lat: 37.5665, lng: 126.978, level: 5 }
 function readLastView() {
   try {
     const saved = JSON.parse(localStorage.getItem(lastViewKey) ?? 'null')
-    if (typeof saved?.lat === 'number' && typeof saved?.lng === 'number' && typeof saved?.level === 'number') {
+    // 한국 밖을 가리키는 값(잘못 저장된 위치)은 쓰지 않는다.
+    if (saved?.lat > 32 && saved.lat < 39.5 && saved.lng > 124 && saved.lng < 132 && typeof saved.level === 'number') {
       return saved as typeof seoulCityHall
     }
   } catch { /* 저장소를 못 쓰는 환경 */ }
