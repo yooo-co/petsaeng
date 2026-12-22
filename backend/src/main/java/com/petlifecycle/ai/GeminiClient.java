@@ -39,6 +39,8 @@ class GeminiClient implements AiClient {
                     "sourceIds", Map.of("type", "ARRAY", "items", Map.of("type", "STRING"))),
             "required", List.of("answer", "found", "sourceIds"));
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GeminiClient.class);
+
     private final String key;
     private final String model;
     private final RestClient client;
@@ -79,8 +81,13 @@ class GeminiClient implements AiClient {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (RestClientResponseException error) {
+            // 왜 실패했는지 남긴다(Google 오류 응답에는 키가 들어 있지 않다).
+            var body = error.getResponseBodyAsString();
+            log.warn("Gemini {} 응답 {}: {}", model, error.getStatusCode().value(),
+                    body.length() > 500 ? body.substring(0, 500) : body);
             throw failure(error.getStatusCode(), error);
         } catch (RestClientException error) {
+            log.warn("Gemini {}에 연결하지 못했어요: {}", model, error.getMessage());
             throw new AiUnavailableException("AI가 지금 답하지 못했어요. 잠시 후 다시 물어봐 주세요.", false, error);
         }
         return read(response);
