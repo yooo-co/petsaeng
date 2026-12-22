@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MessageSquareText, PawPrint, Phone, Stethoscope, UserRound } from 'lucide-react'
+import { MessageSquareText, PawPrint, Phone, UserRound } from 'lucide-react'
 import { formatPhone } from '../../api/account'
 import { type Reservation, formatDateTime, formatPeriod, isExpired, sourceLabels, statusLabel } from '../../api/reservations'
 import styles from './BusinessConsole.module.scss'
@@ -42,7 +42,7 @@ export default function ReservationItem({ reservation, compact = false, actions 
 
       <ul className={styles.reservationInfo}>
         {reservation.serviceName && (
-          <li className={styles.service}><Stethoscope size={15} aria-hidden="true" /> {reservation.serviceName}</li>
+          <li className={styles.service}>{reservation.serviceName}</li>
         )}
         {reservation.petName && (
           <li><PawPrint size={15} aria-hidden="true" /> <span className="sr-only">반려동물 </span>{reservation.petName}</li>

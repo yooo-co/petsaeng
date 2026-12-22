@@ -844,11 +844,14 @@
     > svg { color: colors.$color-text-secondary; }
   }
 
-  // 진료 종류는 메인 색으로 먼저
+  // 진료 종류는 푸른 배지로 먼저
   .service {
-    color: colors.$color-accent;
-
-    > svg { color: colors.$color-accent; }
+    padding: 0.15rem 0.55rem;
+    border-radius: 0.4rem;
+    background: colors.$color-service-background;
+    color: colors.$color-service-text;
+    font-size: 0.84rem;
+    font-weight: 700;
   }
 }
 
