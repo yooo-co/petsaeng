@@ -262,11 +262,14 @@
   .sidebar {
     position: fixed;
     z-index: 70;
+    // 햄버거가 오른쪽 위에 있으니 서랍도 오른쪽에서 나온다
     inset-block: 0;
-    inset-inline-start: 0;
+    inset-inline-end: 0;
     inline-size: min(19rem, 86vw);
-    box-shadow: 12px 0 32px rgb(55 36 82 / 0.16);
-    transform: translateX(-105%);
+    border-inline-end: 0;
+    border-inline-start: 1px solid colors.$color-lavender-line;
+    box-shadow: -12px 0 32px rgb(55 36 82 / 0.16);
+    transform: translateX(105%);
     transition: transform 0.22s ease;
 
     .shell[data-open] & { transform: none; }
@@ -597,14 +600,23 @@
 
 .tabs {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.35rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
   padding: 0.3rem;
   border-radius: 0.9rem;
   background: colors.$color-accent-soft;
   justify-self: start;
+  // 좁은 화면에서는 줄바꿈 대신 옆으로 밀어서 본다(스크롤 막대는 숨김)
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
 
   button {
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: 0.5rem 0.9rem;
     border: 0;
     border-radius: 0.7rem;
