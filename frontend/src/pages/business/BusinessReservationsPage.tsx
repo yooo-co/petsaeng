@@ -52,7 +52,8 @@ function pastKindOf(item: Reservation, now: string): Exclude<PastKind, 'all'> {
 }
 
 /** 지난·취소 기간. months가 1~3이면 최근 n개월(앞으로 잡혀 있다 취소된 예약도 함께), 0이면 from~to */
-type PastRange = { months: number; from: string; to: string }
+/** 지난·취소 기간. 끝 날짜가 비어 있으면 끝 없이(앞으로 잡혀 있던 취소 예약까지) */
+type PastRange = { from: string; to: string }
 
 /** n개월 전 오늘(한국) */
 function monthsAgo(months: number) {
@@ -81,7 +82,7 @@ export function Component() {
   const view = (views.some(({ id }) => id === asked) ? asked : 'new') as ReservationView
   // 다가오는 예약: 하루만 보기(비우면 전체). 지난·취소: 최근 n개월 또는 직접 정한 기간
   const [date, setDate] = useState('')
-  const [past, setPast] = useState<PastRange>({ months: 1, from: '', to: '' })
+  const [past, setPast] = useState<PastRange>(() => ({ from: monthsAgo(1), to: '' }))
   // 상태(다가오는 예약: 확정·보호자 확인 중, 지난·취소: 지난 예약·취소·거절·응답 없이 지남)와 이름 검색
   const [kind, setKind] = useState('all')
   const [query, setQuery] = useState('')
@@ -123,7 +124,7 @@ export function Component() {
   useEffect(() => {
     const controller = new AbortController()
     const range = view === 'upcoming' ? { from: date, to: date }
-      : view === 'past' ? (past.months ? { from: monthsAgo(past.months) } : { from: past.from, to: past.to })
+      : view === 'past' ? { from: past.from, to: past.to }
         : {}
     listReservations(business.businessNumber, view, range, controller.signal).then((found) => {
       setItems(found)
@@ -211,28 +212,21 @@ export function Component() {
           )}
           {view === 'past' && (
             <>
-              <div className={styles.periods} role="group" aria-label="기간">
-                {[1, 2, 3].map((months) => (
-                  <button key={months} type="button" aria-pressed={past.months === months}
-                    onClick={() => setPast({ months, from: '', to: '' })}>최근 {months}개월</button>
-                ))}
-                <button type="button" aria-pressed={past.months === 0}
-                  onClick={() => setPast({ months: 0, from: past.from || monthsAgo(1), to: past.to || koreanDate() })}>
-                  기간 선택
-                </button>
-              </div>
-              {past.months === 0 && (
-                <span className={styles.range}>
-                  <span className={styles.dateFilterField}>
-                    <DateField label="시작 날짜" value={past.from} max={past.to || undefined}
-                      onChange={(from) => setPast({ ...past, from })} />
-                  </span>
-                  <span aria-hidden="true">~</span>
-                  <span className={styles.dateFilterField}>
-                    <DateField label="끝 날짜" value={past.to} min={past.from || undefined}
-                      onChange={(to) => setPast({ ...past, to })} />
-                  </span>
+              <span className={styles.range}>
+                <span className={styles.dateFilterField}>
+                  <DateField label="시작 날짜" value={past.from} max={past.to || undefined}
+                    onChange={(from) => setPast({ ...past, from })} />
                 </span>
+                <span aria-hidden="true">~</span>
+                <span className={styles.dateFilterField}>
+                  <DateField label="끝 날짜" placeholder="끝 날짜(선택)" value={past.to} min={past.from || undefined}
+                    onChange={(to) => setPast({ ...past, to })} />
+                </span>
+              </span>
+              {past.to && (
+                <button type="button" className={styles.clearDate} onClick={() => setPast({ ...past, to: '' })}>
+                  끝 날짜 지우기
+                </button>
               )}
             </>
           )}
@@ -280,7 +274,7 @@ export function Component() {
                   : view === 'changes' ? '시간 변경 요청이 없어요.'
                   : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
                     : items.length > 0 ? '찾는 조건에 맞는 예약이 없어요.'
-                      : past.months ? `최근 ${past.months}개월 동안 지난·취소된 예약이 없어요.` : '이 기간에 지난·취소된 예약이 없어요.'}
+                      : '이 기간에 지난·취소된 예약이 없어요.'}
               </p>
             ) : (
               <ul className={styles.reservations}>

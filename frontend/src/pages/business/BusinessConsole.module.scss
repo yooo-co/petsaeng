@@ -703,31 +703,7 @@
     cursor: pointer;
   }
 
-  // 지난·취소 기간: 최근 1·2·3개월, 기간 선택
-  .periods {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-
-    button {
-      padding: 0.45rem 0.85rem;
-      border: 1px solid colors.$color-input-border;
-      border-radius: 999px;
-      background: colors.$color-white;
-      color: colors.$color-text-secondary;
-      font: inherit;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-
-      &[aria-pressed="true"] {
-        border-color: colors.$color-accent;
-        background: colors.$color-accent-soft;
-        color: colors.$color-accent;
-      }
-    }
-  }
-
+  // 지난·취소 기간: 시작 ~ 끝(끝은 비워도 된다)
   .range {
     display: inline-flex;
     flex-wrap: wrap;
