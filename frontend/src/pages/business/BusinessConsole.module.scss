@@ -1,11 +1,11 @@
 @use "sass:color";
 @use "../../styles/colors";
 
-// 업체 화면. 보호자 수첩 화면(PetNotebook)과 같은 모양: 위쪽 헤더, 그 아래 메뉴, 가운데 본문.
-.page {
-  inline-size: min(100%, 75rem);
-  margin-inline: auto;
-  padding: 0 clamp(0.9rem, 4vw, 2.5rem) 3rem;
+// 업체 화면: 화면 왼쪽에 붙은 사이드바 + 오른쪽 본문. 좁은 화면에서는 사이드바가 서랍이 된다.
+.shell {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  min-block-size: 100vh;
   color: colors.$color-text-primary;
 
   :is(button, a, input):focus-visible {
@@ -14,19 +14,36 @@
   }
 }
 
-.header {
+.sidebar {
+  position: sticky;
+  inset-block-start: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 1rem;
+  block-size: 100vh;
+  padding: 1.1rem 1rem 1rem;
+  overflow-y: auto;
+  border-inline-end: 1px solid colors.$color-lavender-line;
+  background: colors.$color-surface;
+
+  nav { flex: 1; }
+}
+
+.sideTop {
+  display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.65rem;
-  padding-block: 1rem;
+  padding: 0.1rem 0.35rem 0.9rem;
+  margin-inline: -1rem;
+  padding-inline: 1.35rem;
+  border-block-end: 1px solid colors.$color-lavender-line;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  text-decoration: none;
 }
 
 .brandTag {
@@ -38,52 +55,79 @@
   font-weight: 750;
 }
 
-.headerActions {
+.menuClose, .menuToggle {
+  position: relative;
+  display: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.75rem;
+  background: colors.$color-white;
+  color: colors.$color-text-primary;
+  cursor: pointer;
+}
+
+.menuDot {
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.35rem;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border: 2px solid colors.$color-white;
+  border-radius: 50%;
+  background: colors.$color-attention;
+}
+
+// 지금 고른 업체
+.businessCard {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-
-  > button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid colors.$color-input-border;
-    border-radius: 0.65rem;
-    background: colors.$color-surface;
-    color: colors.$color-accent;
-    font: inherit;
-    font-size: 0.875rem;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      border-color: colors.$color-accent;
-    }
-  }
+  gap: 0.7rem;
+  padding: 0.8rem 0.85rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.9rem;
+  background: colors.$color-white;
 }
 
-// 왼쪽 메뉴(수첩의 '반려동물' 패널과 같은 모양) + 오른쪽 본문
-.dashboard {
+.businessIcon {
   display: grid;
-  grid-template-columns: minmax(13rem, 0.75fr) minmax(0, 2fr);
-  align-items: start;
-  gap: 1rem;
+  flex: none;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 0.7rem;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
 }
 
-.menuPanel {
-  position: sticky;
-  inset-block-start: 1rem;
+.businessName {
+  display: grid;
+  gap: 0.1rem;
+  min-inline-size: 0;
 
-  h2 {
-    overflow-wrap: anywhere;
+  strong {
+    overflow: hidden;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
+
+  small {
+    color: colors.$color-text-secondary;
+    font-size: 0.78rem;
+  }
+}
+
+.businessPicker {
+  margin-block-start: -0.4rem;
 }
 
 .menuItems {
   display: grid;
-  margin: 0.15rem 0 0;
-  gap: 0.5rem;
+  gap: 0.3rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -92,57 +136,188 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.5rem 0.7rem;
-  // 메뉴마다 옅은 테두리(보호자·업체 메뉴 같은 모양)
-  border: 1px solid colors.$color-lavender-line;
+  padding: 0.7rem 0.8rem;
   border-radius: 0.8rem;
-  background: colors.$color-surface;
   color: colors.$color-text-primary;
   text-decoration: none;
-  overflow-wrap: anywhere;
 
   &:hover {
-    border-color: colors.$color-selected-border;
+    background: colors.$color-lavender-tint;
   }
 
+  // 지금 화면: 메인 보라로 채운다
   &[aria-current="page"] {
-    border-color: colors.$color-selected-border;
-    background: colors.$color-selected-background;
-  }
+    background: colors.$color-accent;
+    color: colors.$color-white;
 
-  strong {
-    font-size: 0.95rem;
-  }
+    small { color: rgb(255 255 255 / 0.78); }
 
-  small {
-    display: block;
-    margin-block-start: 0.2rem;
-    color: colors.$color-text-secondary;
-    font-size: 0.8rem;
-
-    &[data-attention] {
+    .menuBadge {
+      background: colors.$color-white;
       color: colors.$color-attention;
-      font-weight: 650;
     }
   }
 }
 
 .menuIcon {
-  display: inline-grid;
   flex: none;
-  inline-size: 2.4rem;
-  block-size: 2.4rem;
-  place-items: center;
-  border-radius: 0.85rem;
-  background: colors.$color-accent-soft;
-  color: colors.$color-accent;
+}
+
+.menuText {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-inline-size: 0;
+
+  strong { font-size: 0.95rem; }
+
+  small {
+    color: colors.$color-text-secondary;
+    font-size: 0.78rem;
+  }
+}
+
+.menuBadge {
+  flex: none;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: colors.$color-danger-soft;
+  color: colors.$color-attention;
+  font-size: 0.72rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.sideBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  margin-block-end: -1rem;
+  padding: 0.85rem 1.2rem;
+  border-block-start: 1px solid colors.$color-lavender-line;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.55rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: none;
+    color: colors.$color-text-secondary;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: colors.$color-lavender-tint;
+      color: colors.$color-text-primary;
+    }
+  }
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-inline-size: 0;
+  color: colors.$color-text-primary;
+  font-size: 0.9rem;
+  font-weight: 650;
+
+  svg { flex: none; color: colors.$color-accent; }
+}
+
+.scrim {
+  display: none;
+}
+
+.content {
+  min-inline-size: 0;
+}
+
+.mobileBar {
+  display: none;
+}
+
+// 본문 위 경로 표시
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block-end: -0.35rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.82rem;
+
+  [aria-current="page"] { color: colors.$color-text-primary; font-weight: 650; }
+}
+
+@media (max-width: 60rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: fixed;
+    z-index: 70;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: min(19rem, 86vw);
+    box-shadow: 12px 0 32px rgb(55 36 82 / 0.16);
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+
+    .shell[data-open] & { transform: none; }
+  }
+
+  .scrim {
+    position: fixed;
+    z-index: 65;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgb(30 22 45 / 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+
+    .shell[data-open] & {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  .menuClose, .menuToggle {
+    display: grid;
+  }
+
+  .mobileBar {
+    position: sticky;
+    z-index: 20;
+    inset-block-start: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.7rem clamp(0.9rem, 4vw, 1.5rem);
+    border-block-end: 1px solid colors.$color-lavender-line;
+    background: colors.$color-surface;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar, .scrim { transition: none; }
+  }
 }
 
 .main {
   display: grid;
   align-content: start;
   gap: 1rem;
+  inline-size: min(100%, 64rem);
   min-inline-size: 0;
+  margin-inline: auto;
+  padding: 1.5rem clamp(0.9rem, 4vw, 2.5rem) 3rem;
 }
 
 .pageHeader {
@@ -531,43 +706,65 @@
   }
 }
 
-// 지난·취소 상태별 보기(전체·지난 예약·취소·거절·응답 없이 지남)
-.kindFilter {
+// 필터 줄: 왼쪽 날짜·기간, 오른쪽 검색·상태
+.filterBar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
 
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.4rem 0.8rem;
-    border: 1px solid colors.$color-lavender-line;
-    border-radius: 0.6rem;
+.searchFilter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.search {
+  position: relative;
+  display: block;
+  inline-size: 16rem;
+
+  input {
+    inline-size: 100%;
+    min-block-size: 2.6rem;
+    padding: 0.55rem 2.3rem 0.55rem 0.8rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.65rem;
     background: colors.$color-white;
-    color: colors.$color-text-secondary;
     font: inherit;
-    font-size: 0.86rem;
-    font-weight: 600;
-    cursor: pointer;
+    font-size: 0.875rem;
 
-    span {
-      color: colors.$color-text-secondary;
-      font-size: 0.78rem;
-      font-weight: 500;
-    }
+    &::-webkit-search-cancel-button { appearance: none; }
+  }
 
-    &[aria-pressed="true"] {
-      border-color: colors.$color-accent;
-      color: colors.$color-accent;
+  svg {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 0.8rem;
+    color: colors.$color-text-secondary;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+}
 
-      span { color: colors.$color-accent; }
-    }
+.kindSelect {
+  inline-size: 10.5rem;
+}
 
-    &:disabled {
-      opacity: 0.45;
-      cursor: default;
-    }
+// 예약 목록(카드가 바로 놓인다). 비었을 때만 판 모양으로 안내
+.listArea {
+  display: grid;
+  min-inline-size: 0;
+
+  > p {
+    margin: 0;
+    padding: 1.4rem;
+    border: 1px solid colors.$color-lavender-line;
+    border-radius: 1rem;
+    background: colors.$color-surface;
   }
 }
 
@@ -581,11 +778,16 @@
 
 .reservation {
   display: grid;
-  gap: 0.4rem;
-  padding: 0.85rem 1rem;
+  gap: 0.7rem;
+  padding: 1rem 1.15rem;
   border: 1px solid colors.$color-lavender-line;
-  border-radius: 0.9rem;
+  border-radius: 1rem;
   background: colors.$color-white;
+
+  &[data-compact] {
+    gap: 0.45rem;
+    padding: 0.8rem 1rem;
+  }
 
   &[data-status="requested"] {
     border-color: colors.$color-unlisted-border;
@@ -607,8 +809,83 @@
 
   time {
     margin-inline-end: 0.3rem;
-    font-weight: 700;
+    font-size: 1.02rem;
+    font-weight: 750;
   }
+}
+
+// 바꾸기 전 시각(윗줄 끝의 회색 알약)
+.previousPill {
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: colors.$color-status-neutral-background;
+  color: colors.$color-text-secondary;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// 보호자·반려동물 | 진료 종류·전화
+.reservationInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.person {
+  display: grid;
+  gap: 0.05rem;
+
+  strong { font-size: 0.95rem; }
+
+  small {
+    color: colors.$color-text-secondary;
+    font-size: 0.72rem;
+  }
+}
+
+.infoDot {
+  color: colors.$color-icon-subtle;
+  font-weight: 700;
+}
+
+.infoDivider {
+  align-self: stretch;
+  inline-size: 1px;
+  min-block-size: 1.8rem;
+  margin-inline: 0.15rem;
+  background: colors.$color-lavender-line;
+}
+
+.serviceChip {
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.45rem;
+  background: colors.$color-lavender-tint;
+  color: colors.$color-text-primary;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: colors.$color-text-primary;
+  font-size: 0.92rem;
+  text-decoration: none;
+
+  svg { color: colors.$color-text-secondary; }
+
+  &:hover { color: colors.$color-accent; }
+}
+
+// 예약 경로(왼쪽) + 버튼(오른쪽)
+.reservationFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .status, .source {
@@ -642,13 +919,6 @@
   color: colors.$color-attention;
 }
 
-/* 시각을 바꾸기 전 시각(줄 그어 보여 준다) */
-.previousTime {
-  margin: 0;
-  color: colors.$color-text-secondary;
-  font-size: 0.82rem;
-}
-
 .source {
   box-shadow: inset 0 0 0 1px colors.$color-lavender-glow;
   color: colors.$color-text-secondary;
@@ -660,37 +930,27 @@
   }
 }
 
-.reservation .who {
-  display: flex;
-  margin: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  padding: 0;
-  background: none;
-  color: colors.$color-text-secondary;
-  font-size: 0.92rem;
-
-  strong {
-    color: colors.$color-text-primary;
-  }
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    color: colors.$color-accent;
-    text-decoration: none;
-  }
-}
-
 .requestNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
   margin: 0;
-  padding: 0.5rem 0.7rem;
-  border-radius: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.7rem;
   background: colors.$color-lavender-tint;
   font-size: 0.9rem;
   white-space: pre-line;
+
+  svg {
+    flex: none;
+    margin-block-start: 0.15rem;
+    color: colors.$color-text-secondary;
+  }
+}
+
+.noteLabel {
+  flex: none;
+  color: colors.$color-text-secondary;
 }
 
 .businessNote {
@@ -711,7 +971,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-block-start: 0.2rem;
+  margin-inline-start: auto;
 
   button {
     padding: 0.4rem 0.8rem;
@@ -753,28 +1013,19 @@
 }
 
 @media (max-width: 45rem) {
-  .dashboard {
-    grid-template-columns: minmax(0, 1fr);
+  // 검색은 한 줄을 다 쓰고, 상태 고르기는 그 옆에
+  .searchFilter {
+    inline-size: 100%;
   }
 
-  .menuPanel {
-    position: static;
+  .search {
+    flex: 1;
+    inline-size: auto;
   }
 
-  .menuItems {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  .kindSelect {
+    inline-size: 8.5rem;
   }
-
-  // 좁은 화면에서는 한 줄 설명을 숨겨 메뉴를 짧게(확인할 요청 수만 남긴다)
-  .menuItem {
-    word-break: keep-all;
-
-    small:not([data-attention]) {
-      display: none;
-    }
-  }
-
-
 
   .stats {
     grid-template-columns: minmax(0, 1fr);
@@ -786,8 +1037,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem 0.7rem;
-  margin: 0 0 0.9rem;
+  gap: 0.3rem 0.6rem;
+  margin: 0;
   padding: 0.7rem 0.9rem;
   border: 1px solid colors.$color-danger-border;
   border-radius: 0.8rem;
@@ -892,8 +1143,7 @@
 .toast {
   position: fixed;
   z-index: 60;
-  // 머리줄(로그아웃 버튼)을 가리지 않게 그 아래에
-  inset-block-start: 4.25rem;
+  inset-block-start: 1rem;
   inset-inline-end: 1rem;
   display: flex;
   align-items: center;

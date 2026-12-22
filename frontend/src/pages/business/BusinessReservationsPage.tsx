@@ -1,12 +1,13 @@
 import { useSearchParams } from 'react-router'
 import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
-import { Plus, Settings2, X } from 'lucide-react'
+import { AlertCircle, Plus, Search, Settings2, X } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
-  addReservation, decideReservation, isExpired, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
+  addReservation, decideReservation, isExpired, isProposal, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
   businessAvailability, timesOf, toDateTimes, usesSlots,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
+import Select from '../../components/Select'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
 import DateField from '../../components/DateField'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
@@ -27,13 +28,20 @@ const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: ''
 
 /** 지난·취소에서 상태별로 보기 */
 const pastKinds = [
-  { id: 'all', label: '전체' },
+  { id: 'all', label: '전체 상태' },
   { id: 'done', label: '지난 예약' },
   { id: 'canceled', label: '취소' },
   { id: 'declined', label: '거절' },
   { id: 'expired', label: '응답 없이 지남' },
 ] as const
 type PastKind = typeof pastKinds[number]['id']
+
+/** 다가오는 예약에서 상태별로 보기 */
+const upcomingKinds = [
+  { id: 'all', label: '전체 상태' },
+  { id: 'confirmed', label: '확정' },
+  { id: 'proposal', label: '보호자 확인 중' },
+] as const
 
 /** 지난·취소 목록의 한 예약이 어느 상태 묶음인지 */
 function pastKindOf(item: Reservation, now: string): Exclude<PastKind, 'all'> {
@@ -74,7 +82,9 @@ export function Component() {
   // 다가오는 예약: 하루만 보기(비우면 전체). 지난·취소: 최근 n개월 또는 직접 정한 기간
   const [date, setDate] = useState('')
   const [past, setPast] = useState<PastRange>({ months: 1, from: '', to: '' })
-  const [pastKind, setPastKind] = useState<PastKind>('all')
+  // 상태(다가오는 예약: 확정·보호자 확인 중, 지난·취소: 지난 예약·취소·거절·응답 없이 지남)와 이름 검색
+  const [kind, setKind] = useState('all')
+  const [query, setQuery] = useState('')
   // 보호자 취소 안내를 닫으면, 그때의 건수보다 늘어날 때(새 취소)까지 숨긴다. 브라우저 탭을 닫기 전까지 기억한다.
   const hiddenKey = `petsaeng_hidden_cancels_${business.businessNumber}`
   const [hiddenCancels, setHiddenCancels] = useState(() => {
@@ -93,10 +103,16 @@ export function Component() {
     }
   }
   const [items, setItems] = useState<Reservation[] | null>(null)
-  // 지난·취소는 상태(취소만 등)로 한 번 더 거른다.
   const now = koreanNow()
-  const shown = items && view === 'past' && pastKind !== 'all'
-    ? items.filter((item) => pastKindOf(item, now) === pastKind) : items
+  const words = query.trim().toLowerCase()
+  const digits = query.replace(/\D/g, '')
+  const shown = items?.filter((item) => {
+    if (view === 'past' && kind !== 'all' && pastKindOf(item, now) !== kind) return false
+    if (view === 'upcoming' && kind !== 'all' && (kind === 'proposal') !== isProposal(item)) return false
+    if (!words) return true
+    return [item.customerName, item.petName ?? ''].some((text) => text.toLowerCase().includes(words))
+      || (digits.length >= 3 && (item.customerPhone ?? '').replace(/\D/g, '').includes(digits))
+  }) ?? null
   const [loadError, setLoadError] = useState(false)
   const [version, setVersion] = useState(0)
   const [dialog, setDialog] = useState<Dialog | null>(null)
@@ -123,6 +139,7 @@ export function Component() {
     setItems(null)
     setNotice('')
     setError('')
+    setKind('all')
     setParams({ view: next }, { replace: true })
   }
 
@@ -174,50 +191,73 @@ export function Component() {
         ))}
       </div>
 
-      {view === 'upcoming' && (
+      <div className={styles.filterBar}>
         <div className={styles.dateFilter}>
-          <span className={styles.dateFilterField}>
-            <DateField label="날짜로 보기" placeholder="전체 날짜" value={date} onChange={setDate} min={koreanDate()} />
-          </span>
-          <label className={styles.todayCheck}>
-            <input type="checkbox" checked={date === koreanDate()}
-              onChange={(event) => setDate(event.target.checked ? koreanDate() : '')} /> 오늘
-          </label>
-          {date && date !== koreanDate() && (
-            <button type="button" className={styles.clearDate} onClick={() => setDate('')}>날짜 지우기</button>
+          {view === 'upcoming' && (
+            <>
+              <span className={styles.dateFilterField}>
+                <DateField label="날짜로 보기" placeholder="전체 날짜" value={date} onChange={setDate} min={koreanDate()} />
+              </span>
+              <label className={styles.todayCheck}>
+                <input type="checkbox" checked={date === koreanDate()}
+                  onChange={(event) => setDate(event.target.checked ? koreanDate() : '')} /> 오늘
+              </label>
+              {date && date !== koreanDate() && (
+                <button type="button" className={styles.clearDate} onClick={() => setDate('')}>날짜 지우기</button>
+              )}
+            </>
+          )}
+          {view === 'past' && (
+            <>
+              <div className={styles.periods} role="group" aria-label="기간">
+                {[1, 2, 3].map((months) => (
+                  <button key={months} type="button" aria-pressed={past.months === months}
+                    onClick={() => setPast({ months, from: '', to: '' })}>최근 {months}개월</button>
+                ))}
+                <button type="button" aria-pressed={past.months === 0}
+                  onClick={() => setPast({ months: 0, from: past.from || monthsAgo(1), to: past.to || koreanDate() })}>
+                  기간 선택
+                </button>
+              </div>
+              {past.months === 0 && (
+                <span className={styles.range}>
+                  <span className={styles.dateFilterField}>
+                    <DateField label="시작 날짜" value={past.from} max={past.to || undefined}
+                      onChange={(from) => setPast({ ...past, from })} />
+                  </span>
+                  <span aria-hidden="true">~</span>
+                  <span className={styles.dateFilterField}>
+                    <DateField label="끝 날짜" value={past.to} min={past.from || undefined}
+                      onChange={(to) => setPast({ ...past, to })} />
+                  </span>
+                </span>
+              )}
+            </>
           )}
         </div>
-      )}
-      {view === 'past' && (
-        <div className={styles.dateFilter}>
-          <div className={styles.periods} role="group" aria-label="기간">
-            {[1, 2, 3].map((months) => (
-              <button key={months} type="button" aria-pressed={past.months === months}
-                onClick={() => setPast({ months, from: '', to: '' })}>최근 {months}개월</button>
-            ))}
-            <button type="button" aria-pressed={past.months === 0}
-              onClick={() => setPast({ months: 0, from: past.from || monthsAgo(1), to: past.to || koreanDate() })}>
-              기간 선택
-            </button>
-          </div>
-          {past.months === 0 && (
-            <span className={styles.range}>
-              <span className={styles.dateFilterField}>
-                <DateField label="시작 날짜" value={past.from} max={past.to || undefined}
-                  onChange={(from) => setPast({ ...past, from })} />
-              </span>
-              <span aria-hidden="true">~</span>
-              <span className={styles.dateFilterField}>
-                <DateField label="끝 날짜" value={past.to} min={past.from || undefined}
-                  onChange={(to) => setPast({ ...past, to })} />
-              </span>
+        <div className={styles.searchFilter}>
+          <label className={styles.search}>
+            <input type="search" value={query} placeholder="보호자·반려동물 이름, 전화번호" aria-label="예약 검색"
+              onChange={(event) => setQuery(event.target.value)} />
+            <Search size={16} aria-hidden="true" />
+          </label>
+          {(view === 'upcoming' || view === 'past') && (
+            <span className={styles.kindSelect}>
+              <Select label="상태" value={kind} onChange={setKind}
+                options={(view === 'past' ? pastKinds : upcomingKinds).map(({ id, label }) => ({
+                  value: id, label,
+                  hint: items && id !== 'all'
+                    ? `${items.filter((item) => view === 'past' ? pastKindOf(item, now) === id
+                      : (id === 'proposal') === isProposal(item)).length}건` : undefined,
+                }))} />
             </span>
           )}
         </div>
-      )}
+      </div>
 
       {view !== 'past' && recentCancels > hiddenCancels && (
         <p className={styles.cancelNotice} role="status">
+          <AlertCircle size={17} aria-hidden="true" />
           최근 하루 동안 보호자가 취소한 예약이 {recentCancels}건 있어요.
           <button type="button" className={styles.cancelNoticeLink} onClick={() => changeView('past')}>지난·취소에서 보기</button>
           <button type="button" className={styles.cancelNoticeClose} aria-label="안내 닫기" onClick={hideCancels}>
@@ -228,29 +268,16 @@ export function Component() {
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
 
-      {view === 'past' && items && items.length > 0 && (
-        <div className={styles.kindFilter} role="group" aria-label="상태">
-          {pastKinds.map(({ id, label }) => {
-            const count = id === 'all' ? items.length : items.filter((item) => pastKindOf(item, now) === id).length
-            return (
-              <button key={id} type="button" aria-pressed={pastKind === id} onClick={() => setPastKind(id)}
-                disabled={id !== 'all' && count === 0}>
-                {label} <span>{count}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      <section className={styles.panel} aria-label={views.find(({ id }) => id === view)?.label}>
+      <section className={styles.listArea} aria-label={views.find(({ id }) => id === view)?.label}>
         {loadError ? <p role="alert" className={styles.error}>예약을 불러오지 못했어요. 새로고침해 주세요.</p>
           : !items ? <p role="status" className={styles.muted}>불러오는 중이에요.</p>
             : (shown ?? []).length === 0 ? (
               <p className={styles.muted}>
-                {view === 'new' ? '새로 들어온 예약 요청이 없어요.'
+                {items.length > 0 && view !== 'past' ? '찾는 조건에 맞는 예약이 없어요.'
+                  : view === 'new' ? '새로 들어온 예약 요청이 없어요.'
                   : view === 'changes' ? '시간 변경 요청이 없어요.'
                   : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
-                    : items.length > 0 ? `이 기간에 '${pastKinds.find(({ id }) => id === pastKind)?.label}' 예약이 없어요.`
+                    : items.length > 0 ? '찾는 조건에 맞는 예약이 없어요.'
                       : past.months ? `최근 ${past.months}개월 동안 지난·취소된 예약이 없어요.` : '이 기간에 지난·취소된 예약이 없어요.'}
               </p>
             ) : (
