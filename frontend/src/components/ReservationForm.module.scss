@@ -76,6 +76,20 @@
   font-size: 0.82rem;
 }
 
+.outsideHours {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.35rem;
+  justify-self: start;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  input { accent-color: colors.$color-accent; }
+}
+
 .twoColumns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
