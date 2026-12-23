@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.place.PetsaengPlaces;
 import com.petlifecycle.security.OperatorPrincipal;
+import com.petlifecycle.trial.TrialAccounts;
 
 /**
  * 운영자 업체 등록 심사. 업체 등록 심사 권한(PERM_business_review) 검사는 SecurityConfig가 맡는다.
@@ -39,7 +41,7 @@ class BusinessReviewController {
 
     @GetMapping
     List<ApplicationSummary> list() {
-        return database.query("""
+        var all = database.query("""
                 SELECT business_number, name, categories, registration_status
                 FROM businesses
                 ORDER BY CASE WHEN registration_status = 'pending_review' THEN 0 ELSE 1 END,
@@ -47,10 +49,19 @@ class BusinessReviewController {
                 """, (row, index) -> new ApplicationSummary(row.getString("business_number"),
                         row.getString("name"), splitCategories(row.getString("categories")),
                         row.getString("registration_status")));
+        return all.stream().filter(application -> visible(application.businessNumber())).toList();
+    }
+
+    /** 운영자 체험 계정에는 체험용 업체만 보인다(실제 신청자의 이메일·연락처·서류를 볼 수 없게). */
+    private static boolean visible(String businessNumber) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null || TrialAccounts.roleOf(authentication.getPrincipal()) == null
+                || TrialAccounts.BUSINESSES.contains(businessNumber);
     }
 
     @GetMapping("/{businessNumber}")
     ApplicationDetail detail(@PathVariable("businessNumber") String businessNumber) {
+        if (!visible(businessNumber)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return database.query("""
                 SELECT b.business_number, b.name, b.categories, b.registration_status, b.representative_name,
                        b.opening_date, b.contact_phone, b.address, b.rejection_reason, m.email,
@@ -89,6 +100,7 @@ class BusinessReviewController {
     /** 가입 때 올린 사업자등록증을 브라우저에서 바로 연다. 저장하거나 캐시하지 않게 한다. */
     @GetMapping("/{businessNumber}/document")
     ResponseEntity<byte[]> document(@PathVariable("businessNumber") String businessNumber) {
+        if (!visible(businessNumber)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return database.query("SELECT content_type, data FROM business_documents WHERE business_number = ?",
                         (row, n) -> ResponseEntity.ok()
                                 .contentType(MediaType.parseMediaType(row.getString("content_type")))

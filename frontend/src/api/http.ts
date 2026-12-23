@@ -4,6 +4,12 @@ const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
 /** 서버가 CSRF 토큰 때문에 요청을 거절했을 때만 붙이는 헤더 */
 const csrfRejectedHeader = 'X-CSRF-Rejected'
 
+/** 로그인·로그아웃처럼 세션이 바뀌는 요청 */
+const sessionChanges = new Set(['/api/login', '/api/logout', '/api/trial/login'])
+/** 체험 계정이라 막힌 요청에 서버가 붙이는 헤더. 어느 화면에서든 이유를 알려 주도록 이벤트로 보낸다(TrialBar가 받는다). */
+const trialBlockedHeader = 'X-Trial-Blocked'
+export const trialBlockedEvent = 'petsaeng:trial-blocked'
+
 let csrf: CsrfToken | null = null
 
 async function loadCsrfToken() {
@@ -51,7 +57,11 @@ export async function apiFetch(input: string, init: RequestInit = {}) {
   if (response.status === 403 && response.headers.get(csrfRejectedHeader) === 'true') {
     response = await send(input, init, await loadCsrfToken())
   }
-  if (response.ok && (input === '/api/login' || input === '/api/logout')) {
+  if (response.headers.get(trialBlockedHeader) === 'true') {
+    const { message } = await apiError(response.clone(), '체험 계정에서는 할 수 없어요.')
+    window.dispatchEvent(new CustomEvent(trialBlockedEvent, { detail: message }))
+  }
+  if (response.ok && sessionChanges.has(input)) {
     // 세션이 바뀌었으니 다음 요청 때 새 토큰을 받는다.
     csrf = null
   }

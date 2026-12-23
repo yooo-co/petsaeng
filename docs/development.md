@@ -48,6 +48,7 @@ backend/src/main/java/com/petlifecycle/
 ├── reservation/ 예약 요청·변경·취소, 업체 예약 관리, 업체 화면 실시간 알림(SSE)
 ├── ai/         생성형 AI 호출(AiClient, Gemini 구현)
 ├── pet/        반려동물 등록·수첩(기록·일정 수정·삭제)·가족 공유·프로필 사진·기록에 물어보기
+├── trial/      가입 없이 둘러보는 체험 계정(가상 데이터, 체험 로그인, 할 수 있는 일 제한)
 ├── dev/        로컬 bootRun에서만 켜지는 데모 데이터(데모 동물병원 두 곳과 예약)
 └── common/     헬스 체크, 정기 작업 설정, 공용 유틸
 backend/src/main/resources/db/migration/   Flyway 마이그레이션(DB 공통)
@@ -98,3 +99,13 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`가 없으면 서버가 켜지지 않는다. 데모 데이터는 로컬 `bootRun`에서만 들어간다.
 - 화면과 API가 같은 주소를 쓰도록 `frontend/vercel.json`에서 `/api` 요청을 백엔드로 넘긴다. 세션 쿠키와 CSRF 토큰이 로컬과 똑같이 동작한다.
 - 무료 서버는 접속이 없으면 잠든다. 화면이 열리면 `/api/health`로 깨우고, 오래 걸리면 안내를 띄운다(`ServerWakeNotice`).
+
+## 체험 계정
+
+로그인 화면에서 비밀번호 없이 보호자·병원·운영자로 들어간다(`POST /api/trial/login`). `petsaeng.trial.enabled=false`면 끈다.
+
+- 데이터는 `TrialData`가 오늘 날짜를 기준으로 만든다. 서버가 켜질 때, 그리고 되돌린 지 1시간이 지난 뒤 누가 체험을 시작할 때 처음 상태로 되돌린다(20분 안에 다른 사람이 썼으면 미룬다).
+- `TrialGuardFilter`가 할 수 있는 변경만 허용한다. **새 기능에 변경 API(POST·PUT·DELETE)를 더하면 `MEMBER_CHANGES`에도 더해야 체험에서 쓸 수 있다.** 조회는 따로 더하지 않아도 된다.
+- 운영자 체험은 보기만 하고, 가입 심사에서는 체험용 업체만 보인다.
+- AI 질문은 체험 계정 전체를 합쳐 하루 50번까지다.
+- 새 기능을 보여 줄 가상 데이터는 `TrialData`에 더한다.

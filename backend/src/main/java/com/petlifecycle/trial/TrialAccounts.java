@@ -1,0 +1,54 @@
+package com.petlifecycle.trial;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.petlifecycle.security.MemberPrincipal;
+import com.petlifecycle.security.OperatorPrincipal;
+
+/**
+ * 가입하지 않고 둘러보는 체험 계정. 사람·동물·업체 모두 가상이고 id를 고정해 두어서 어디서나 체험 계정인지 알 수 있다.
+ */
+public final class TrialAccounts {
+
+    /** 체험할 수 있는 역할. 이름이 그대로 API 값이다. */
+    public enum Role { guardian, hospital, operator }
+
+    static final UUID GUARDIAN = id(1);
+    static final UUID HOSPITAL = id(2);
+    /** 보호자와 반려동물을 함께 돌보는 가족. 로그인할 수 없고 가족 공유 화면에만 나온다. */
+    static final UUID FAMILY = id(3);
+    /** 가입 심사 화면에 보일 신청자. 로그인할 수 없다. */
+    static final UUID APPLICANT = id(4);
+    static final UUID OPERATOR = id(5);
+    static final List<UUID> MEMBERS = List.of(GUARDIAN, HOSPITAL, FAMILY, APPLICANT);
+
+    static final UUID ADULT_DOG = id(11);
+    static final UUID PUPPY = id(12);
+
+    static final String CLINIC = "9990000011";
+    static final String NIGHT_CLINIC = "9990000012";
+    static final String PENDING_CLINIC = "9990000013";
+    static final String PENDING_SALON = "9990000014";
+    static final String REJECTED_HOTEL = "9990000015";
+
+    /** 체험용 업체의 사업자등록번호. 실제로 쓰이지 않는 번호다. */
+    public static final List<String> BUSINESSES =
+            List.of(CLINIC, NIGHT_CLINIC, PENDING_CLINIC, PENDING_SALON, REJECTED_HOTEL);
+
+    private TrialAccounts() {}
+
+    /** 체험 계정이면 그 역할, 아니면 null */
+    public static Role roleOf(Object principal) {
+        if (principal instanceof MemberPrincipal member) {
+            if (GUARDIAN.equals(member.id())) return Role.guardian;
+            if (HOSPITAL.equals(member.id())) return Role.hospital;
+        }
+        if (principal instanceof OperatorPrincipal operator && OPERATOR.equals(operator.id())) return Role.operator;
+        return null;
+    }
+
+    private static UUID id(int number) {
+        return UUID.fromString("7e57ac00-0000-4000-8000-%012d".formatted(number));
+    }
+}

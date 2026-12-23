@@ -5,7 +5,7 @@ import { Check, ChevronRight } from 'lucide-react'
 import { applicationStatusLabels, businessCategories } from '../../api/businessApplications'
 import OperatorLayout from './OperatorLayout'
 import styles from './OperatorPage.module.scss'
-import { apiFetch } from '../../api/http'
+import { apiError, apiFetch } from '../../api/http'
 import { geocodeAddress } from '../../lib/kakaoMap'
 
 type Application = {
@@ -250,6 +250,10 @@ export default function OperatorPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, reason, latitude: point?.latitude ?? null, longitude: point?.longitude ?? null }),
       })
+      if (result.status === 403) {
+        setNotice((await apiError(result, '이 업체를 처리할 권한이 없어요.')).message)
+        return
+      }
       if (result.status === 409) {
         setNotice('이미 처리된 신청이에요. 최신 결과를 불러왔어요.')
       } else if (result.ok) {

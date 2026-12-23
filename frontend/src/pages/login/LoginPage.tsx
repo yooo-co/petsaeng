@@ -6,6 +6,7 @@ import { rememberLoginId, rememberedLoginId } from '../../api/rememberedLogin'
 import { getMemberProfile, login, memberHome } from '../../api/session'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
+import TrialStart from './TrialStart'
 import { socialProviders } from './socialProviders'
 import styles from './LoginPage.module.scss'
 
@@ -51,6 +52,7 @@ export default function LoginPage() {
 
   return (
     <AccountLayout title="로그인">
+      {next !== 'family-invite' && <TrialStart />}
       <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
         <div className={styles.field}>
           <label htmlFor="login-email">이메일</label>
