@@ -518,6 +518,8 @@
 // 내 예약
 .reservations {
   display: grid;
+  // 한 줄로 둔 긴 메모가 카드를 옆으로 늘리지 않게 한다
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.55rem;
   margin: 0.75rem 0 0 0;
   padding: 0;
@@ -525,6 +527,7 @@
 
   li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.25rem;
     padding: 0.75rem 0.9rem;
     border: 1px solid colors.$color-lavender-line;
@@ -532,17 +535,68 @@
     background: colors.$color-white;
   }
 
-  li[data-past], li[data-status="declined"], li[data-status="canceled"] {
+  // 지났거나 내가 취소한 예약
+  li[data-dim] {
     opacity: 0.7;
   }
 
   time {
-    font-weight: 650;
+    font-size: 1.1rem;
+    font-weight: 700;
   }
 
   small {
     color: colors.$color-text-secondary;
   }
+}
+
+// 왼쪽 달력 모양 날짜 + 오른쪽 시각·병원·반려동물
+.reservationHead {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.dateTile {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  inline-size: 3.4rem;
+  padding-block: 0.4rem;
+  border-radius: 0.7rem;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent-hover;
+  line-height: 1.25;
+
+  &[data-tone="attention"] {
+    background: colors.$color-danger-soft;
+    color: colors.$color-attention;
+  }
+
+  &[data-tone="neutral"] {
+    background: colors.$color-status-neutral-background;
+    color: colors.$color-status-neutral-text;
+  }
+
+  b {
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  small {
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+.reservationMain {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+
+  s { color: colors.$color-text-secondary; }
 }
 
 .reservationTop {
@@ -551,6 +605,23 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.4rem;
+}
+
+// 시각과 그 옆의 예약 종류(진료·건강검진·예방접종)
+.reservationWhen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+}
+
+.serviceTag {
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .reservationStatus {
@@ -581,6 +652,29 @@
     flex: none;
     margin-block-start: 0.2rem;
     color: colors.$color-accent;
+  }
+}
+
+// 카드 맨 아래: 넓은 화면은 내 메모와 버튼을 한 줄에, 좁은 화면은 버튼을 메모 아래로
+.reservationFoot {
+  display: flex;
+  gap: 0.4rem 1rem;
+
+  &:empty { display: none; }
+
+  > button {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  > span {
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  @media (max-width: 40rem) {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
@@ -638,27 +732,111 @@
   }
 }
 
-/* 시각이 바뀐 예약: 병원이 바꿨으면 눈에 띄게(벽돌색), 내가 요청했으면 차분하게 */
-.reservationMoved {
-  margin: 0.15rem 0 0;
-  padding: 0.45rem 0.7rem;
-  border-radius: 0.6rem;
-  font-size: 0.84rem;
-  font-weight: 600;
+// 병원 이름과 전화, 그 아래 반려동물
+.reservationPlace {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  justify-content: start;
+  align-items: center;
+  gap: 0.1rem 0.6rem;
 
-  // 내가 요청해 병원이 확인 중: '확인 중' 배지와 같은 노란빛
-  &[data-by="guardian"] {
-    background: colors.$color-unlisted-background;
-    color: colors.$color-unlisted-accent;
+  > .reservationPet { grid-column: 1; }
+
+  @media (max-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: stretch;
   }
+}
 
-  // 병원이 바꿔 확정: 놓치지 않게 벽돌색
-  &[data-by="business"] {
-    background: colors.$color-danger-soft;
+// 넓은 화면은 번호까지, 좁은 화면은 누르기 쉬운 동그란 아이콘만
+.reservationCall {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: colors.$color-accent;
+  font-size: 0.85rem;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover span { text-decoration: underline; }
+
+  @media (max-width: 40rem) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 50%;
+    background: colors.$color-accent-soft;
+
+    svg {
+      inline-size: 1.15rem;
+      block-size: 1.15rem;
+    }
+
+    span { display: none; }
+  }
+}
+
+// 어느 반려동물의 예약인지: 병원 화면과 같은 발바닥 아이콘 + 이름 (종류)
+.reservationPet {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.88rem;
+
+  svg {
+    flex: none;
+    color: colors.$color-accent;
+  }
+}
+
+/*
+ * 예약에 생긴 일을 알리는 묶음.
+ * attention: 병원이 다른 시간을 제안해 내 답을 기다림(붉은빛), waiting: 내가 바꿔 병원이 확인 중(노란빛),
+ * refused: 병원이 거절·취소함(회색 바탕에 제목만 붉게. 답변이 필요한 예약보다는 차분하게)
+ */
+.reservationNotice {
+  display: grid;
+  gap: 0.3rem;
+  margin-block: 0.4rem 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.7rem;
+  background: colors.$color-status-neutral-background;
+  font-size: 0.88rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+
+  > strong {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
     color: colors.$color-attention;
+
+    svg { flex: none; }
   }
 
-  s { font-weight: 450; }
+  > p { margin: 0; }
+
+  s { color: colors.$color-text-secondary; }
+
+  &[data-tone="attention"] { background: colors.$color-danger-soft; }
+
+  &[data-tone="waiting"] {
+    background: colors.$color-unlisted-background;
+
+    > strong { color: colors.$color-unlisted-accent; }
+  }
+
+  // 묶음 안에서는 병원의 말에 바탕을 또 깔지 않는다
+  .reservationNote {
+    padding: 0;
+    background: none;
+
+    svg { color: colors.$color-text-secondary; }
+  }
 }
 
 .moreLink {
@@ -1007,24 +1185,30 @@
 }
 
 // 예약 종류(진료·건강검진·예방접종 등)
-.serviceTag {
-  margin-inline-start: 0.45rem;
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  background: colors.$color-accent-soft;
-  color: colors.$color-accent;
-  font-size: 0.75rem;
-  font-weight: 700;
-  vertical-align: 0.1em;
-}
-
-// 보호자가 남긴 증상·말
-.reservationRequest {
-  margin: 0.15rem 0 0;
+// 내 메모: 한 줄만 보이고 넘치면 …, 누르면 모두 펼친다
+.page .reservationFoot .reservationRequest {
+  display: block;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  background: none;
   color: colors.$color-text-secondary;
+  font: inherit;
   font-size: 0.85rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-expanded="false"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &[aria-expanded="true"] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 
 
@@ -1083,4 +1267,60 @@
   border: 2px solid colors.$color-white;
   border-radius: 50%;
   background: colors.$color-attention;
+}
+
+// 휴대폰 세로 폭: 시각·상태 / 병원 이름 / 반려동물·예약 종류·전화, 세 줄로 놓는다.
+// 안쪽 묶음을 display: contents로 풀어 한 줄 흐름에 두고 order로 줄을 나눈다.
+@media (max-width: 26rem) {
+  .reservations .reservationHead { gap: 0.6rem; }
+
+  .dateTile {
+    align-self: flex-start;
+    inline-size: 3rem;
+  }
+
+  .reservationMain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    gap: 0.15rem 0.4rem;
+
+    .reservationTop, .reservationWhen, .reservationPlace { display: contents; }
+
+    time { white-space: nowrap; }
+
+    .reservationStatus { margin-inline-start: auto; }
+
+    strong {
+      flex-basis: 100%;
+      order: 1;
+      word-break: keep-all;
+    }
+
+    .reservationPet { order: 2; }
+    .serviceTag { order: 3; }
+
+    // 종류까지 쓰면 한 줄에 들어가지 않는다. 보호자는 이름만으로 안다.
+    .petKind { display: none; }
+
+    .reservationCall {
+      order: 4;
+      position: relative;
+      margin-inline-start: auto;
+
+      // 보이는 크기는 그대로 두고 손가락으로 누를 수 있는 범위만 44px로 넓힌다.
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -0.375rem;
+      }
+    }
+  }
+
+  // 바뀌기 전 시각은 날짜와 시각 사이에서 끊기지 않게 통째로 다음 줄로 보낸다.
+  .reservationNotice s {
+    display: inline-block;
+    white-space: nowrap;
+  }
 }

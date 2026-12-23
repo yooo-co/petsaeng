@@ -33,6 +33,8 @@ export type Reservation = {
   petSpecies: string
   /** 종이 other일 때 적은 이름 */
   petSpeciesNote: string | null
+  /** 보호자가 병원에 전화할 번호 */
+  businessPhone: string | null
 }
 
 const statusLabels: Record<ReservationStatus, string> = {
@@ -48,7 +50,7 @@ const statusLabels: Record<ReservationStatus, string> = {
  */
 export function statusLabel(reservation: Reservation, by: 'guardian' | 'business', now = koreanNow()) {
   if (reservation.status === 'requested' && reservation.startsAt <= now) return '응답 없이 지남'
-  if (isProposal(reservation)) return by === 'guardian' ? '확인 필요' : '보호자 확인 중'
+  if (isProposal(reservation)) return by === 'guardian' ? '답변 필요' : '보호자 확인 중'
   // 보호자가 바꾼 시각을 병원이 다시 확인할 차례. 병원 화면에서는 '확인 중' 대신 이것 하나만 보인다.
   if (by === 'business' && reservation.status === 'requested' && reservation.changedBy === 'guardian') return '변경 요청'
   if (reservation.status === 'canceled' && reservation.canceledBy && reservation.canceledBy !== by) {
@@ -60,6 +62,12 @@ export function statusLabel(reservation: Reservation, by: 'guardian' | 'business
 /** 병원이 시각을 바꿔 보호자 수락을 기다리는 예약(수락하면 확정) */
 export function isProposal(reservation: Reservation) {
   return reservation.status === 'requested' && reservation.changedBy === 'business'
+}
+
+/** 병원이 거절하거나 취소했는데 그 시각이 아직 오지 않은 예약(보호자가 다시 예약해야 한다) */
+export function isRefused(reservation: Reservation, now = koreanNow()) {
+  return reservation.startsAt >= now && (reservation.status === 'declined'
+    || reservation.status === 'canceled' && reservation.canceledBy === 'business')
 }
 
 /** 응답 없이 시각이 지난 요청 */
@@ -139,6 +147,16 @@ export function formatPeriod(reservation: Pick<Reservation, 'startsAt' | 'endsAt
   const sameDay = reservation.startsAt.slice(0, 10) === reservation.endsAt.slice(0, 10)
   const end = formatDateTime(reservation.endsAt)
   return `${formatDateTime(reservation.startsAt)} ~ ${sameDay ? end.slice(end.indexOf(')') + 2) : end}`
+}
+
+/** 예약 카드에 나눠 보여 줄 날짜와 시각. time: "오전 10:30"(끝나는 때가 있으면 "~ …"까지) */
+export function dateParts(reservation: Pick<Reservation, 'startsAt' | 'endsAt'>) {
+  const [year, month, day] = reservation.startsAt.slice(0, 10).split('-').map(Number)
+  const period = formatPeriod(reservation)
+  return {
+    month, day, weekday: weekdays[new Date(year, month - 1, day).getDay()],
+    time: period.slice(period.indexOf(')') + 2),
+  }
 }
 
 /** 한국 시간 지금 "2026-12-18T14:05" (예약 시각과 견줄 때) */

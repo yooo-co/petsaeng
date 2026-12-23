@@ -20,9 +20,11 @@ const defaultSpecies: SpeciesChoice = { code: guardianSpecies[0], note: '' }
 /**
  * 업체 찾기에서 보내는 예약 요청(보호자). 업체가 확정해야 예약이 된다.
  * 로그인하지 않았으면 로그인 안내를 보여 준다.
+ * previous: 다시 예약할 때 앞선 예약. 반려동물·서비스·남긴 말을 그대로 채워 둔다.
  */
-export default function ReservationRequestForm({ place, onClose, onRequested }: {
-  place: Place
+export default function ReservationRequestForm({ place, previous, onClose, onRequested }: {
+  place: Pick<Place, 'id' | 'name'> & { category: string }
+  previous?: Reservation
   onClose: () => void
   onRequested: (reservation: Reservation) => void
 }) {
@@ -46,13 +48,14 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
       if (!response.ok) throw new Error()
       const notebook: Notebook = await response.json()
       setPets(notebook.pets)
-      setPetChoice(notebook.pets[0]?.id ?? otherPet)
+      const samePet = notebook.pets.find((pet) => pet.id === previous?.petId)
+      setPetChoice(samePet?.id ?? (previous ? otherPet : notebook.pets[0]?.id ?? otherPet))
       setState('ready')
     }).catch(() => {
       if (!controller.signal.aborted) setState('error')
     })
     return () => controller.abort()
-  }, [])
+  }, [previous])
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -115,13 +118,14 @@ export default function ReservationRequestForm({ place, onClose, onRequested }: 
       </fieldset>
       {petChoice === otherPet && (
         <label className={styles.field}>반려동물 이름
-          <input name="petName" required maxLength={60} autoComplete="off" />
+          <input name="petName" required maxLength={60} autoComplete="off" defaultValue={previous?.petName ?? ''} />
         </label>
       )}
       <PetSpeciesField value={species} onChange={setSpecies} only={guardianSpecies} />
       <ReservationTimeFields category={place.category} times={times} onChange={setTimes} minDate={koreanDate()}
         availability={availability} />
-      <ReservationServiceFields category={place.category}
+      <ReservationServiceFields category={place.category} defaultService={previous?.serviceName}
+        defaultNote={previous?.requestNote}
         noteLabel={place.category === 'hospital' ? '병원에 남길 말' : '업체에 남길 말'} />
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.actions}>

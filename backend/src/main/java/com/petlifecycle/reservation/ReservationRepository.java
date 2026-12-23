@@ -27,7 +27,10 @@ class ReservationRepository {
                    COALESCE(guardian.phone_number, r.customer_phone) AS customer_phone, r.pet_id, r.pet_name,
                    r.request_note, r.business_note, r.canceled_by, r.changed_by,
                    r.previous_starts_at, r.previous_ends_at, r.created_at,
-                   COALESCE(r.pet_species, linked_pet.species, 'dog') AS pet_species, r.pet_species_note
+                   COALESCE(r.pet_species, linked_pet.species, 'dog') AS pet_species, r.pet_species_note,
+                   -- 업체 찾기에 공개된 번호를 먼저 쓰고, 없으면 업체가 등록한 번호를 쓴다.
+                   COALESCE((SELECT NULLIF(place.phone, '') FROM places place WHERE place.id = b.place_id),
+                       b.contact_phone) AS business_phone
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
             -- 종을 남기기 전에 들어온 예약은 수첩의 종을, 그것도 없으면 강아지로 본다(그때는 강아지만 받았다).
             LEFT JOIN pets linked_pet ON linked_pet.id = r.pet_id
@@ -45,7 +48,7 @@ class ReservationRepository {
             row.getObject("previous_starts_at", LocalDateTime.class),
             row.getObject("previous_ends_at", LocalDateTime.class),
             row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"),
-            row.getString("pet_species_note"));
+            row.getString("pet_species_note"), row.getString("business_phone"));
 
     private final JdbcTemplate database;
 

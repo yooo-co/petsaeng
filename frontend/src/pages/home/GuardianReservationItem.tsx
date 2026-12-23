@@ -1,19 +1,22 @@
 import { useMemo, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { MessageSquareText } from 'lucide-react'
+import { CircleX, MessageSquareText, PawPrint, Phone, TriangleAlert } from 'lucide-react'
 import {
-  type Reservation, type ReservationTimes, cancelMyReservation, formatDateTime, formatPeriod,
-  acceptMyReservation, isActive, myAvailability, usesSlots, isExpired, isProposal, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
+  type Reservation, type ReservationTimes, cancelMyReservation, dateParts, formatDateTime, formatPeriod,
+  acceptMyReservation, isActive, myAvailability, usesSlots, isExpired, isProposal, isRefused, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
 } from '../../api/reservations'
+import { speciesLabel } from '../../api/species'
 import Modal from '../../components/Modal'
+import ReservationRequestForm from '../../components/ReservationRequestForm'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import styles from './PetNotebook.module.scss'
 
 /**
- * 보호자가 보는 예약 한 건. 상태와 병원이 남긴 말, 시각이 바뀐 경우 바뀌기 전 시각을 보여 주고
- * 아직 오지 않은 예약은 바꾸거나 취소할 수 있다.
+ * 보호자가 보는 예약 한 건. 언제인지 먼저 보이게 왼쪽에 달력 모양 날짜, 그 옆에 시각을 둔다.
+ * 시각이 바뀌는 중이거나 병원이 거절·취소했으면 그 내용과 병원의 말을 한 묶음으로 보여 준다.
+ * 아직 오지 않은 예약은 바꾸거나 취소할 수 있고, 병원이 거절·취소한 예약은 다시 예약할 수 있다.
  */
 export default function GuardianReservationItem({ reservation, onChanged }: {
   reservation: Reservation
@@ -22,6 +25,9 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   const [confirming, setConfirming] = useState(false)
   const [canceling, setCanceling] = useState(false)
   const [rescheduling, setRescheduling] = useState(false)
+  const [rebooking, setRebooking] = useState(false)
+  /** 내 메모는 한 줄만 보이고 누르면 펼쳐진다 */
+  const [memoOpen, setMemoOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const now = koreanNow()
@@ -29,6 +35,17 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   // 시간 변경 안내는 아직 끝나지 않았을 때만: 내가 요청해 병원이 확인 중이거나, 병원이 바꿔 내 수락을 기다릴 때
   const proposal = isProposal(reservation) && active
   const moved = reservation.previousStartsAt && active && reservation.status === 'requested'
+  // 병원이 거절·취소했고 그날이 아직 오지 않았으면 놓치지 않게 알리고 다시 예약하게 한다.
+  const refused = isRefused(reservation, now)
+  const past = reservation.startsAt < now
+  const closed = reservation.status === 'declined' || reservation.status === 'canceled'
+  const { month, day, weekday, time } = dateParts(reservation)
+  const businessNote = reservation.businessNote && (
+    <p className={styles.reservationNote}>
+      <MessageSquareText size={14} aria-hidden="true" />
+      <span><span className="sr-only">병원이 남긴 말 </span>{reservation.businessNote}</span>
+    </p>
+  )
   const [accepting, setAccepting] = useState(false)
 
   async function accept() {
@@ -57,59 +74,107 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   }
 
   return (
-    <li data-status={reservation.status} data-past={reservation.startsAt < now || undefined}
-      data-attention={proposal || undefined}>
-      <div className={styles.reservationTop}>
-        <strong>
-          {reservation.businessName}
-          {reservation.serviceName && <span className={styles.serviceTag}>{reservation.serviceName}</span>}
-        </strong>
-        <span className={styles.reservationStatus} data-status={reservation.status}
-          data-expired={isExpired(reservation, now) || undefined} data-attention={proposal || undefined}>
-          {statusLabel(reservation, 'guardian', now)}
+    <li data-attention={proposal || undefined} data-dim={past || (closed && !refused) || undefined}>
+      <div className={styles.reservationHead}>
+        <span className={styles.dateTile} data-tone={proposal ? 'attention' : past || closed ? 'neutral' : undefined}
+          aria-hidden="true">
+          <small>{month}월</small>
+          <b>{day}</b>
+          <small>{weekday}</small>
         </span>
+        <div className={styles.reservationMain}>
+          <div className={styles.reservationTop}>
+            <span className={styles.reservationWhen}>
+              <time dateTime={reservation.startsAt}>
+                <span className="sr-only">{month}월 {day}일 {weekday}요일 </span>
+                {refused ? <s>{time}</s> : time}
+              </time>
+              {reservation.serviceName && <span className={styles.serviceTag}>{reservation.serviceName}</span>}
+            </span>
+            <span className={styles.reservationStatus} data-status={reservation.status}
+              data-expired={isExpired(reservation, now) || undefined}
+              data-attention={proposal || refused || undefined}>
+              {statusLabel(reservation, 'guardian', now)}
+            </span>
+          </div>
+          <div className={styles.reservationPlace}>
+            <strong>{reservation.businessName}</strong>
+            {reservation.businessPhone && (
+              <a className={styles.reservationCall} href={`tel:${reservation.businessPhone}`}
+                aria-label={`${reservation.businessName}에 전화하기 ${reservation.businessPhone}`}>
+                <Phone size={14} aria-hidden="true" /> <span>{reservation.businessPhone}</span>
+              </a>
+            )}
+            {reservation.petName && (
+              <p className={styles.reservationPet}>
+                <PawPrint size={15} aria-hidden="true" /> <span className="sr-only">반려동물 </span>
+                {reservation.petName}
+                {reservation.petSpecies && (
+                  <span className={styles.petKind}>
+                    ({speciesLabel(reservation.petSpecies, reservation.petSpeciesNote)})
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
-      <time dateTime={reservation.startsAt}>{formatPeriod(reservation)}</time>
-      {reservation.petName && <small>{reservation.petName}</small>}
-      {reservation.requestNote && (
-        <p className={styles.reservationRequest}>
-          {reservation.serviceName === '진료' ? '증상' : '남긴 말'} · {reservation.requestNote}
-        </p>
-      )}
-      {reservation.businessNote && (
-        <p className={styles.reservationNote}>
-          <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}
-        </p>
-      )}
+      {/* 새 시각은 위에 크게 있으니 여기에는 바뀌기 전 시각만 보여 준다. */}
       {moved && (
-        <p className={styles.reservationMoved} data-by={reservation.changedBy}>
-          {reservation.changedBy === 'business' ? '병원에서 시간 변경을 요청했어요. 수락하면 확정돼요'
-            : '예약 변경을 요청했어요'}
-          {' · 기존 '}<s>{formatDateTime(reservation.previousStartsAt!)}</s>
-        </p>
+        <div className={styles.reservationNotice} data-tone={proposal ? 'attention' : 'waiting'}>
+          <strong>
+            {proposal && <TriangleAlert size={16} aria-hidden="true" />}
+            {proposal ? '병원이 이 시간을 제안했어요' : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
+          </strong>
+          <p>기존 시간 <s>{formatDateTime(reservation.previousStartsAt!)}</s></p>
+          {proposal && businessNote}
+        </div>
       )}
+      {refused && (
+        <div className={styles.reservationNotice} data-tone="refused">
+          <strong>
+            <CircleX size={16} aria-hidden="true" />
+            {reservation.status === 'declined' ? '병원이 예약을 거절했어요' : '병원이 예약을 취소했어요'}
+          </strong>
+          {businessNote}
+        </div>
+      )}
+      {!(moved && proposal) && !refused && businessNote}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {active && (confirming ? (
-        <span className={styles.reservationConfirm}>
-          예약을 취소할까요?
-          <button type="button" className={styles.keepButton} onClick={() => setConfirming(false)}
-            disabled={canceling}>아니요</button>
-          <button type="button" className="cancel-button" onClick={() => void cancel()}
-            disabled={canceling}>{canceling ? '취소 중' : '예'}</button>
-        </span>
-      ) : (
-        <span className={styles.reservationActions}>
-          {proposal && (
-            <button type="button" className={styles.acceptButton} onClick={() => void accept()} disabled={accepting}>
-              {accepting ? '수락 중' : '수락'}
-            </button>
-          )}
-          <button type="button" className={styles.changeButton} aria-label="예약 변경"
-            onClick={() => setRescheduling(true)}>변경</button>
-          <button type="button" className="cancel-button" aria-label="예약 취소"
-            onClick={() => setConfirming(true)}>취소</button>
-        </span>
-      ))}
+      <div className={styles.reservationFoot}>
+        {reservation.requestNote && (
+          <button type="button" className={styles.reservationRequest} aria-expanded={memoOpen}
+            title={memoOpen ? undefined : '누르면 메모를 모두 볼 수 있어요'} onClick={() => setMemoOpen((open) => !open)}>
+            내 메모: {reservation.requestNote}
+          </button>
+        )}
+        {active && (confirming ? (
+          <span className={styles.reservationConfirm}>
+            예약을 취소할까요?
+            <button type="button" className={styles.keepButton} onClick={() => setConfirming(false)}
+              disabled={canceling}>아니요</button>
+            <button type="button" className="cancel-button" onClick={() => void cancel()}
+              disabled={canceling}>{canceling ? '취소 중' : '예'}</button>
+          </span>
+        ) : (
+          <span className={styles.reservationActions}>
+            {proposal && (
+              <button type="button" className={styles.acceptButton} onClick={() => void accept()} disabled={accepting}>
+                {accepting ? '수락 중' : '수락'}
+              </button>
+            )}
+            <button type="button" className={styles.changeButton} aria-label="예약 변경"
+              onClick={() => setRescheduling(true)}>변경</button>
+            <button type="button" className="cancel-button" aria-label="예약 취소"
+              onClick={() => setConfirming(true)}>취소</button>
+          </span>
+        ))}
+        {refused && reservation.placeId && (
+          <span className={styles.reservationActions}>
+            <button type="button" className={styles.changeButton} onClick={() => setRebooking(true)}>다시 예약</button>
+          </span>
+        )}
+      </div>
       {/* 수첩 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
       {createPortal(<Modal open={rescheduling} title="예약 변경" dismissible={!busy} onClose={() => setRescheduling(false)}>
         {rescheduling && (
@@ -117,6 +182,17 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
             onDone={(changed) => {
               setRescheduling(false)
               onChanged(changed)
+            }} />
+        )}
+      </Modal>, document.body)}
+      {reservation.placeId && createPortal(<Modal open={rebooking} title="다시 예약" onClose={() => setRebooking(false)}>
+        {rebooking && (
+          <ReservationRequestForm
+            place={{ id: reservation.placeId, name: reservation.businessName, category: reservation.category }}
+            previous={reservation} onClose={() => setRebooking(false)}
+            onRequested={(made) => {
+              setRebooking(false)
+              onChanged(made)
             }} />
         )}
       </Modal>, document.body)}

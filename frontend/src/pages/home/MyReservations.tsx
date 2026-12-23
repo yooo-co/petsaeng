@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { CalendarCheck, ChevronRight } from 'lucide-react'
-import { koreanNow } from '../../api/reservations'
+import { type Reservation, isActive, isRefused, koreanNow } from '../../api/reservations'
 import GuardianReservationItem from './GuardianReservationItem'
 import useMyReservations from './useMyReservations'
 import styles from './PetNotebook.module.scss'
@@ -24,8 +24,11 @@ export default function MyReservations({ pet, onChanged }: {
   }
   const now = koreanNow()
   const mine = pet ? items?.filter((item) => item.petId === pet.id) : items
-  // 수첩에는 다가오는 예약만: 취소한 것은 빼고(전체 예약의 거절·취소에서 본다), 거절은 알 수 있게 남긴다.
-  const upcoming = mine?.filter((item) => item.startsAt >= now && item.status !== 'canceled') ?? []
+  // 수첩에는 다가오는 예약만. 병원이 거절·취소한 것은 알 수 있게 남기고, 같은 병원에 다시 예약했으면 뺀다.
+  // 내가 취소한 것은 전체 예약의 거절·취소에서 본다.
+  const rebooked = (refused: Reservation) => mine?.some((item) => isActive(item, now) && item.petId === refused.petId
+    && item.placeId === refused.placeId && item.createdAt > refused.createdAt)
+  const upcoming = mine?.filter((item) => isActive(item, now) || isRefused(item, now) && !rebooked(item)) ?? []
 
   return (
     <section className={styles.panel} aria-labelledby="my-reservations">

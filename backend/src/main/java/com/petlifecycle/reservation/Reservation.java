@@ -22,4 +22,5 @@ record Reservation(UUID id, String businessNumber, String businessName, UUID pla
         String source, String status, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
         String customerName, String customerPhone, UUID petId, String petName, String requestNote,
         String businessNote, String canceledBy, String changedBy, LocalDateTime previousStartsAt,
-        LocalDateTime previousEndsAt, OffsetDateTime createdAt, String petSpecies, String petSpeciesNote) {}
+        LocalDateTime previousEndsAt, OffsetDateTime createdAt, String petSpecies, String petSpeciesNote,
+        String businessPhone) {}
