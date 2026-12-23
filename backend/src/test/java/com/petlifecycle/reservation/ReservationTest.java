@@ -15,6 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.security.MemberPrincipal;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,6 +31,7 @@ class ReservationTest {
     @Autowired ReservationRepository repository;
     @Autowired GuardianReservationController guardian;
     @Autowired BusinessReservationController business;
+    @Autowired JsonMapper json;
 
     LocalDateTime tomorrowAt(int hour) {
         return ReservationRepository.now().toLocalDate().plusDays(1).atTime(hour, 0);
@@ -375,6 +378,13 @@ class ReservationTest {
                 tomorrowAt(12), null, null, "최", null, "가시", null, "other", "고슴도치"), principal(owner));
         assertEquals("other", hedgehog.petSpecies());
         assertEquals("고슴도치", hedgehog.petSpeciesNote());
+    }
+
+    /** 화면은 확정할 때 빈 본문을 보낸다. 값이 빠졌다고 읽지 못하면 확정·거절·취소가 모두 막힌다. */
+    @Test
+    void decisionsCanBeReadWithoutTheAgreedFlag() {
+        assertNull(json.readValue("{}", BusinessReservationController.Decision.class).agreed());
+        assertEquals("휴진", json.readValue("{\"note\":\"휴진\"}", BusinessReservationController.Decision.class).note());
     }
 
     private UUID member(String email, String name) {

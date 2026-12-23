@@ -202,11 +202,10 @@ class BusinessReservationController {
     /**
      * @param startsAt 다른 시각으로 확정할 때만(보호자와 통화해 바꾼 경우). 아니면 null
      * @param note 보호자에게 남기는 말. 거절할 때는 꼭 쓴다
+     * @param agreed 보호자와 통화 등으로 이미 정한 시각이면 true: 보호자 수락 없이 바로 확정한다.
+     *     시각을 바꿀 때만 보내므로 없을 수 있다(boolean이면 값이 빠진 확정·거절·취소 요청을 읽지 못한다)
      */
-    /**
-     * @param agreed 보호자와 통화 등으로 이미 정한 시각이면 true: 보호자 수락 없이 바로 확정한다
-     */
-    record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note, boolean agreed) {
+    record Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note, Boolean agreed) {
         Decision(LocalDateTime startsAt, LocalDateTime endsAt, String note) {
             this(startsAt, endsAt, note, false);
         }
@@ -258,7 +257,7 @@ class BusinessReservationController {
     private Reservation propose(String businessNumber, ReservationKind kind, UUID id, Decision decision,
             List<String> from) {
         slots.check(businessNumber, kind.category(), decision.startsAt(), id, false);
-        var direct = decision.agreed() || !"petsaeng".equals(reservations.find(id).source());
+        var direct = Boolean.TRUE.equals(decision.agreed()) || !"petsaeng".equals(reservations.find(id).source());
         reservations.transition(id, businessNumber, from, direct ? "confirmed" : "requested", note(decision, false), null,
                 new LocalDateTime[] {decision.startsAt(), decision.endsAt()});
         events.publish(businessNumber, "updated");
