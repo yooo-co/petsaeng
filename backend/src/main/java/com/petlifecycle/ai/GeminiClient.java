@@ -55,10 +55,6 @@ class GeminiClient implements AiClient {
         this(key, model, fallbackModel, createClient(), json);
     }
 
-    GeminiClient(String key, String model, RestClient client, JsonMapper json) {
-        this(key, model, FALLBACK_MODEL, client, json);
-    }
-
     GeminiClient(String key, String model, String fallbackModel, RestClient client, JsonMapper json) {
         this.key = key == null ? "" : key.strip();
         this.model = model == null || model.isBlank() ? DEFAULT_MODEL : model.strip();
@@ -79,12 +75,12 @@ class GeminiClient implements AiClient {
                         "temperature", 0.1,
                         "responseMimeType", "application/json",
                         "responseSchema", ANSWER_SCHEMA));
-        // Google 쪽이 잠깐 붐비면(503 등) 잠시 뒤 한 번 더, 그래도 안 되면 가벼운 모델로 한 번 더 묻는다.
+        // Google 쪽이 붐비거나 답이 늦으면 바로 가벼운 모델에 묻고, 그것도 안 되면 처음 모델에 한 번 더 묻는다.
         var attempts = new ArrayList<String>(List.of(model, model));
-        if (!fallbackModel.isBlank() && !fallbackModel.equals(model)) attempts.add(fallbackModel);
+        if (!fallbackModel.isBlank() && !fallbackModel.equals(model)) attempts.add(1, fallbackModel);
         AiUnavailableException last = null;
         for (var index = 0; index < attempts.size(); index++) {
-            if (index > 0) pause(index == 1 ? 700 : 300);
+            if (index > 0) pause(index == 1 ? 300 : 700);
             try {
                 return read(call(attempts.get(index), request));
             } catch (RestClientResponseException error) {
@@ -153,7 +149,8 @@ class GeminiClient implements AiClient {
 
     private static RestClient createClient() {
         var factory = new JdkClientHttpRequestFactory();
-        factory.setReadTimeout(Duration.ofSeconds(30));
+        // 질문한 사람이 화면 앞에서 기다린다. 늦는 모델은 이만큼만 기다리고 다음 모델로 넘어간다.
+        factory.setReadTimeout(Duration.ofSeconds(12));
         return RestClient.builder().baseUrl("https://generativelanguage.googleapis.com").requestFactory(factory).build();
     }
 }

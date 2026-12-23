@@ -76,7 +76,7 @@ export default function PetChat({ pet }: { pet: Pet }) {
     <>
       {!open && (
         <button type="button" className={styles.launcher} onClick={() => setOpen(true)}
-          aria-haspopup="dialog" aria-controls="pet-chat">
+          aria-haspopup="dialog" aria-controls="pet-chat" aria-label="AI에게 물어보기">
           <Sparkles size={20} aria-hidden="true" /> <span>AI에게 물어보기</span>
         </button>
       )}
