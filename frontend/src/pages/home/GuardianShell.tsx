@@ -82,7 +82,7 @@ export default function GuardianShell({ title, side, children }: {
           {side}
           <nav className={`${styles.panel} ${styles.menuPanel}`} aria-label="보호자 메뉴">
             <h2>메뉴</h2>
-            <GuardianMenuItems pendingReservations={pending} />
+            <GuardianMenuItems pendingReservations={pending} submenu />
           </nav>
         </div>
         <div className={styles.sections}>{children}</div>

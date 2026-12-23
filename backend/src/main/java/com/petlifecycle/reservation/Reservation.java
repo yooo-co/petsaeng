@@ -1,7 +1,9 @@
 package com.petlifecycle.reservation;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -17,10 +19,13 @@ import java.util.UUID;
  * @param previousStartsAt 마지막으로 바꾸기 전 시작 시각
  * @param petSpecies 반려동물 종(dog, cat, rabbit, small, ferret, bird, reptile, other)
  * @param petSpeciesNote 종이 other일 때 적은 이름(예: 고슴도치)
+ * @param sharedItems 보호자가 업체에 보여 주기로 한 반려동물 정보(PetSharing.ITEMS). 없으면 빈 목록
+ * @param petInfo 업체가 지금 볼 수 있는 만큼: none, basic(확정 전), full
+ * @param petInfoUntil 확정되면 볼 수 있는 마지막 날. 공유하지 않으면 null
  */
 record Reservation(UUID id, String businessNumber, String businessName, UUID placeId, String category,
         String source, String status, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
         String customerName, String customerPhone, UUID petId, String petName, String requestNote,
         String businessNote, String canceledBy, String changedBy, LocalDateTime previousStartsAt,
         LocalDateTime previousEndsAt, OffsetDateTime createdAt, String petSpecies, String petSpeciesNote,
-        String businessPhone) {}
+        String businessPhone, List<String> sharedItems, String petInfo, LocalDate petInfoUntil) {}

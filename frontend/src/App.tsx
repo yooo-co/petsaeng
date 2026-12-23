@@ -21,7 +21,10 @@ const router = createBrowserRouter([
       { path: '/home', lazy: () => import('./pages/home/GuardianHomePage') },
       { path: '/family-invite', lazy: () => import('./pages/home/FamilyInvitePage') },
       { path: '/reservations', lazy: () => import('./pages/home/MyReservationsPage') },
-      { path: '/me', lazy: () => import('./pages/home/MyAccountPage') },
+      { path: '/settings', element: <Navigate to="/settings/sharing" replace /> },
+      { path: '/settings/sharing', lazy: () => import('./pages/home/SharingPage') },
+      { path: '/settings/account', lazy: () => import('./pages/home/MyAccountPage') },
+      { path: '/me', element: <Navigate to="/settings/account" replace /> },
       {
         path: '/business',
         lazy: () => import('./pages/business/BusinessLayout'),

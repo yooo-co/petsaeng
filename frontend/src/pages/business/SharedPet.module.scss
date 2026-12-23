@@ -1,0 +1,151 @@
+@use "../../styles/colors";
+
+// 예약 카드의 "반려동물 정보 보기"
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid colors.$color-selected-border;
+  border-radius: 999px;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover { border-color: colors.$color-accent; }
+}
+
+.info {
+  display: grid;
+  gap: 1rem;
+
+  h3 {
+    margin: 0 0 0.45rem;
+    font-size: 0.95rem;
+  }
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+
+  strong { font-size: 1.1rem; }
+
+  p {
+    color: colors.$color-text-secondary;
+    font-size: 0.88rem;
+  }
+}
+
+.photo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 4.2rem;
+  block-size: 4.2rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.info .notes {
+  gap: 0.45rem;
+
+  li {
+    display: grid;
+    grid-template-columns: 4.6rem minmax(0, 1fr);
+    gap: 0.6rem;
+    font-size: 0.93rem;
+  }
+
+  span {
+    align-self: start;
+    justify-self: start;
+    padding: 0.08rem 0.5rem;
+    border-radius: 999px;
+    background: colors.$color-status-neutral-background;
+    color: colors.$color-status-neutral-text;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &[data-kind="allergy"] { background: colors.$color-danger-soft; color: colors.$color-attention; }
+    &[data-kind="health"] { background: colors.$color-service-background; color: colors.$color-service-text; }
+    &[data-kind="behavior"] { background: colors.$color-accent-soft; color: colors.$color-accent; }
+  }
+
+  p { white-space: pre-wrap; }
+}
+
+.info .records {
+  li {
+    display: grid;
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    gap: 0.6rem;
+    padding-block: 0.5rem;
+    border-block-start: 1px solid colors.$color-lavender-line;
+    font-size: 0.92rem;
+  }
+
+  time {
+    color: colors.$color-accent;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  small { color: colors.$color-text-secondary; }
+
+  p {
+    color: colors.$color-text-secondary;
+    font-size: 0.88rem;
+    white-space: pre-wrap;
+  }
+}
+
+.note {
+  margin: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+
+  button {
+    min-block-size: 2.6rem;
+    padding: 0.45rem 1.1rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.8rem;
+    background: colors.$color-white;
+    color: colors.$color-text-primary;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+}

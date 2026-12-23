@@ -3,6 +3,7 @@ import { MessageSquareText, PawPrint, Phone, UserRound } from 'lucide-react'
 import { formatPhone } from '../../api/account'
 import { speciesLabel } from '../../api/species'
 import { type Reservation, formatDateTime, formatPeriod, isExpired, sourceLabels, statusLabel } from '../../api/reservations'
+import SharedPetButton from './SharedPetButton'
 import styles from './BusinessConsole.module.scss'
 
 /**
@@ -66,6 +67,7 @@ export default function ReservationItem({ reservation, compact = false, actions 
         )}
       </ul>
 
+      <SharedPetButton reservation={reservation} />
       {!compact && reservation.requestNote && (
         <p className={styles.requestNote} aria-label="보호자가 남긴 말">{reservation.requestNote}</p>
       )}

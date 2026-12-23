@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -38,22 +39,31 @@ class GuardianReservationController {
     private final ReservationRepository reservations;
     private final ReservationEvents events;
     private final ReservationSlots slots;
+    private final PetSharing sharing;
 
     GuardianReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events,
-            ReservationSlots slots) {
+            ReservationSlots slots, PetSharing sharing) {
         this.database = database;
         this.reservations = reservations;
         this.events = events;
         this.slots = slots;
+        this.sharing = sharing;
     }
 
     /**
      * @param petId 내 반려동물(가족으로 함께 돌보는 반려동물 포함). 아직 등록하지 않았으면 null이고 petName을 쓴다
      * @param petSpecies 반려동물 종(꼭). 지금은 강아지(dog)만
      * @param petSpeciesNote 종이 other(기타)일 때 어떤 동물인지
+     * @param sharedItems 업체에 보여 주기로 동의한 반려동물 정보(PetSharing.ITEMS). 보여 주지 않으면 null이나 빈 목록
      */
     record ReservationRequest(UUID petId, String petName, LocalDateTime startsAt, LocalDateTime endsAt,
-            String serviceName, String note, String petSpecies, String petSpeciesNote) {
+            String serviceName, String note, String petSpecies, String petSpeciesNote, List<String> sharedItems) {
+
+        /** 반려동물 정보를 보여 주지 않는 요청 */
+        ReservationRequest(UUID petId, String petName, LocalDateTime startsAt, LocalDateTime endsAt,
+                String serviceName, String note, String petSpecies, String petSpeciesNote) {
+            this(petId, petName, startsAt, endsAt, serviceName, note, petSpecies, petSpeciesNote, null);
+        }
 
         /** 강아지 */
         ReservationRequest(UUID petId, String petName, LocalDateTime startsAt, LocalDateTime endsAt,
@@ -97,7 +107,7 @@ class GuardianReservationController {
         var made = reservations.insert(new ReservationRepository.NewReservation(business[0], kind.category(), "petsaeng",
                 "requested", request.startsAt(), request.endsAt(), kind.service(request.serviceName()), member.id(),
                 request.petId(), (String) customer.get("full_name"), (String) customer.get("phone_number"), petName,
-                clean(request.note(), 500), choice));
+                clean(request.note(), 500), choice, sharing.check(request.sharedItems(), request.petId(), member.id())));
         events.publish(business[0], "requested");
         return made;
     }
@@ -142,7 +152,6 @@ class GuardianReservationController {
         return all;
     }
 
-    /** 아직 오지 않은 요청·확정 예약만 취소할 수 있다. */
     /** 병원이 바꿔 제안한 시각을 수락한다. 수락하면 확정된다. */
     @PostMapping("/api/me/reservations/{id}/accept")
     Reservation accept(@PathVariable("id") UUID id, @AuthenticationPrincipal MemberPrincipal member) {
@@ -168,6 +177,29 @@ class GuardianReservationController {
         return events.subscribeMember(member.id());
     }
 
+    /** @param items 업체에 보여 줄 항목 전체. 빈 목록이면 더는 보여 주지 않는다 */
+    record Sharing(List<String> items) {}
+
+    /** 예약한 업체에 보여 줄 반려동물 정보를 바꾸거나 멈춘다. 멈추는 것은 언제든 되고, 바로 반영된다. */
+    @PutMapping("/api/me/reservations/{id}/sharing")
+    @Transactional
+    Reservation share(@PathVariable("id") UUID id, @RequestBody Sharing input,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        if (input == null || input.items() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var mine = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE id = ? AND guardian_id = ?",
+                Integer.class, id, member.id());
+        if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var current = reservations.find(id);
+        if (!input.items().isEmpty() && !PetSharing.open(current)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "끝난 예약이라 정보를 보여 줄 수 없어요.");
+        }
+        database.update("UPDATE reservations SET shared_items = ?, shared_at = ? WHERE id = ?",
+                sharing.check(input.items(), current.petId(), member.id()), Timestamp.from(Instant.now()), id);
+        events.publish(current.businessNumber(), "updated");
+        return reservations.find(id);
+    }
+
+    /** 아직 오지 않은 요청·확정 예약만 취소할 수 있다. */
     @PostMapping("/api/me/reservations/{id}/cancel")
     Reservation cancel(@PathVariable("id") UUID id, @AuthenticationPrincipal MemberPrincipal member) {
         var changed = database.update("""

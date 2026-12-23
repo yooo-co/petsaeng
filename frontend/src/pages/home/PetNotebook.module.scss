@@ -1150,10 +1150,162 @@
     border-color: colors.$color-selected-border;
   }
 
-  &[aria-current="page"] {
+  &[aria-current="page"], &[data-active] {
     border-color: colors.$color-selected-border;
     background: colors.$color-selected-background;
   }
+}
+
+// 설정(넓은 화면): 다른 메뉴와 같은 상자가 아래로 늘어나 하위 메뉴를 담는다
+.settingsMenu {
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.8rem;
+  background: colors.$color-surface;
+
+  &:hover, &[data-active] { border-color: colors.$color-selected-border; }
+
+  &[data-active] { background: colors.$color-selected-background; }
+
+  ul {
+    margin: 0;
+    // 아이콘 폭만큼 들여 '설정' 글자와 줄을 맞춘다
+    padding: 0 0.7rem 0.5rem 3.85rem;
+    list-style: none;
+  }
+
+  a {
+    display: block;
+    padding-block: 0.4rem;
+    color: colors.$color-text-secondary;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover { color: colors.$color-accent; }
+
+    &[aria-current="page"] {
+      color: colors.$color-accent;
+      font-weight: 700;
+    }
+  }
+}
+
+.page .settingsMenu button {
+  inline-size: 100%;
+  justify-content: start;
+  gap: 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  background: none;
+  color: colors.$color-text-primary;
+  text-align: start;
+
+  strong {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  > svg {
+    margin-inline-start: auto;
+    color: colors.$color-text-secondary;
+    transition: transform 0.18s ease;
+  }
+
+  &[aria-expanded="true"] > svg { transform: rotate(180deg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    > svg { transition: none; }
+  }
+}
+
+// 설정 화면 위의 탭(좁은 화면)
+.settingsTabs {
+  display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border-radius: 0.9rem;
+  background: colors.$color-accent-soft;
+
+  a {
+    padding: 0.55rem;
+    border-radius: 0.7rem;
+    color: colors.$color-text-secondary;
+    font-weight: 650;
+    text-align: center;
+    text-decoration: none;
+
+    &[aria-current="page"] {
+      background: colors.$color-surface;
+      color: colors.$color-accent;
+    }
+  }
+
+  @media (max-width: 45rem) {
+    display: grid;
+  }
+}
+
+// 설정 > 정보 공유
+.shareRange {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .buttons {
+    align-items: center;
+
+    .muted {
+      margin: 0 auto 0 0;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+// 수첩의 글 입력 칸 모양(.page input)이 체크 칸에 섞이지 않게 되돌린다.
+.page .shareRange input {
+  inline-size: auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.sharedPlaces {
+  display: grid;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding-block: 0.8rem;
+
+    + li { border-block-start: 1px solid colors.$color-lavender-line; }
+
+    > div {
+      flex: 1 1 14rem;
+      min-inline-size: 0;
+    }
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    color: colors.$color-text-secondary;
+    font-size: 0.85rem;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  button { margin-inline-start: auto; }
 }
 
 .menuIcon {
@@ -1377,6 +1529,26 @@
   border: 2px solid colors.$color-white;
   border-radius: 50%;
   background: colors.$color-attention;
+}
+
+// 병원이 볼 수 있는 반려동물 정보(한 줄). 누르면 바꾸거나 멈춘다.
+.page .sharingLine {
+  justify-self: start;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  gap: 0.3rem;
+  margin-block-start: 0.2rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: colors.$color-accent;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: start;
+
+  svg { flex: none; }
+
+  &:hover span { text-decoration: underline; }
 }
 
 // 휴대폰 세로 폭: 시각·상태 / 병원 이름·전화 / 반려동물·예약 종류, 세 줄로 놓는다.

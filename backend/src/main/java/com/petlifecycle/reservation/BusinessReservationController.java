@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,13 +42,15 @@ class BusinessReservationController {
     private final ReservationRepository reservations;
     private final ReservationEvents events;
     private final ReservationSlots slots;
+    private final PetSharing sharing;
 
     BusinessReservationController(JdbcTemplate database, ReservationRepository reservations, ReservationEvents events,
-            ReservationSlots slots) {
+            ReservationSlots slots, PetSharing sharing) {
         this.database = database;
         this.reservations = reservations;
         this.events = events;
         this.slots = slots;
+        this.sharing = sharing;
     }
 
     /**
@@ -194,7 +198,7 @@ class BusinessReservationController {
                 kind.service(input.serviceName()), null, null, name,
                 GuardianReservationController.clean(input.customerPhone(), 30),
                 GuardianReservationController.clean(input.petName(), 60),
-                GuardianReservationController.clean(input.note(), 500), choice));
+                GuardianReservationController.clean(input.note(), 500), choice, null));
         events.publish(businessNumber, "updated");
         return made;
     }
@@ -285,6 +289,28 @@ class BusinessReservationController {
         events.publish(businessNumber, "updated");
         events.publishToMembers(reservations.watchers(id), "canceled");
         return reservations.find(id);
+    }
+
+    /** 보호자가 보여 주기로 한 반려동물 정보. 볼 수 없는 때(취소, 기간 지남, 공유 멈춤)면 404 */
+    @GetMapping("/{id}/pet")
+    PetSharing.PetInfo pet(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        return sharing.read(ownReservation(businessNumber, id, member));
+    }
+
+    @GetMapping("/{id}/pet/photo")
+    ResponseEntity<byte[]> petPhoto(@PathVariable("businessNumber") String businessNumber, @PathVariable("id") UUID id,
+            @AuthenticationPrincipal MemberPrincipal member) {
+        var photo = sharing.photo(ownReservation(businessNumber, id, member));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(photo.contentType())).body(photo.data());
+    }
+
+    private Reservation ownReservation(String businessNumber, UUID id, MemberPrincipal member) {
+        owned(businessNumber, member);
+        var reservation = reservations.find(id);
+        if (!reservation.businessNumber().equals(businessNumber)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return reservation;
     }
 
     private static String note(Decision decision, boolean required) {

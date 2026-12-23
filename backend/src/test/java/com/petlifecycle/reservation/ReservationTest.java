@@ -32,6 +32,7 @@ class ReservationTest {
     @Autowired GuardianReservationController guardian;
     @Autowired BusinessReservationController business;
     @Autowired JsonMapper json;
+    @Autowired ShareRangeController ranges;
 
     LocalDateTime tomorrowAt(int hour) {
         return ReservationRepository.now().toLocalDate().plusDays(1).atTime(hour, 0);
@@ -385,6 +386,107 @@ class ReservationTest {
     void decisionsCanBeReadWithoutTheAgreedFlag() {
         assertNull(json.readValue("{}", BusinessReservationController.Decision.class).agreed());
         assertEquals("휴진", json.readValue("{\"note\":\"휴진\"}", BusinessReservationController.Decision.class).note());
+    }
+
+    @Test
+    void businessSeesOnlyWhatTheGuardianSharedAndOnlyWhileItIsNeeded() {
+        var owner = member("share-owner@example.test", "김원장");
+        var placeId = place();
+        business("0000000521", owner, placeId, "hospital");
+        var guardianId = member("share-guardian@example.test", "이보호");
+        var pet = pet(guardianId, "콩이");
+        careNote(pet, "allergy", "닭고기");
+        careNote(pet, "other", "사적인 이야기");
+        record(pet, "vaccine", "광견병");
+        record(pet, "medical", "다른 병원 진료");
+
+        var made = guardian.request(placeId, sharing(pet, List.of("vaccine", "profile", "allergy")), principal(guardianId));
+        assertEquals(List.of("profile", "allergy", "vaccine"), made.sharedItems());
+        var before = business.pet("0000000521", made.id(), principal(owner));
+        assertEquals("basic", before.level());
+        assertTrue(before.careNotes().isEmpty() && before.records().isEmpty(), "확정 전에는 이름·종·품종·나이만");
+
+        business.confirm("0000000521", made.id(), null, principal(owner));
+        var after = business.pet("0000000521", made.id(), principal(owner));
+        assertEquals(List.of("닭고기"), after.careNotes().stream().map(PetSharing.Note::content).toList(), "고르지 않은 종류는 뺀다");
+        assertEquals(List.of("광견병"), after.records().stream().map(PetSharing.Entry::title).toList());
+        assertNull(after.registrationNumber());
+        assertHidden(() -> business.pet("0000000521", made.id(), principal(guardianId)), "업체 계정이 아니면 볼 수 없다");
+
+        visitedDaysAgo(made.id(), 7);
+        assertEquals("full", business.pet("0000000521", made.id(), principal(owner)).level());
+        visitedDaysAgo(made.id(), 8);
+        assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "방문하고 7일이 지나면 볼 수 없다");
+        visitedDaysAgo(made.id(), -1);
+
+        guardian.share(made.id(), new GuardianReservationController.Sharing(List.of()), principal(guardianId));
+        assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "멈추면 바로 볼 수 없다");
+        guardian.share(made.id(), new GuardianReservationController.Sharing(List.of("allergy")), principal(guardianId));
+        assertEquals("full", business.pet("0000000521", made.id(), principal(owner)).level());
+        guardian.cancel(made.id(), principal(guardianId));
+        assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "취소하면 볼 수 없다");
+    }
+
+    @Test
+    void onlyFamilyWhoManageThePetCanShareIt() {
+        var owner = member("share-owner2@example.test", "김원장");
+        var placeId = place();
+        business("0000000522", owner, placeId, "hospital");
+        var pet = pet(member("share-main@example.test", "주인"), "콩이");
+        var reader = member("share-reader@example.test", "가족");
+        database.update("INSERT INTO pet_family_members (pet_id, member_id, can_manage_pet) VALUES (?, ?, FALSE)", pet, reader);
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> guardian.request(placeId, sharing(pet, List.of("profile")), principal(reader))).getStatusCode());
+        assertEquals("none", guardian.request(placeId, sharing(pet, null), principal(reader)).petInfo());
+    }
+
+    @Test
+    void shareRangeIsKeptPerMemberAndDoesNotTouchBookings() {
+        var owner = member("range-owner@example.test", "김원장");
+        var placeId = place();
+        business("0000000523", owner, placeId, "hospital");
+        var guardianId = member("range-guardian@example.test", "이보호");
+        var pet = pet(guardianId, "콩이");
+        var made = guardian.request(placeId, sharing(pet, List.of("profile")), principal(guardianId));
+
+        assertEquals(List.of("profile", "allergy", "health", "behavior", "vaccine"),
+                ranges.ranges(principal(guardianId)).get("hospital"), "정한 적이 없으면 처음 값");
+        ranges.save("hospital", new ShareRangeController.Range(List.of("medical", "profile")), principal(guardianId));
+        assertEquals(List.of("profile", "medical"), ranges.ranges(principal(guardianId)).get("hospital"));
+        ranges.save("hospital", new ShareRangeController.Range(List.of()), principal(guardianId));
+        assertEquals(List.of(), ranges.ranges(principal(guardianId)).get("hospital"), "모두 꺼 둘 수 있다");
+        assertEquals(5, ranges.ranges(principal(owner)).get("hospital").size(), "다른 회원은 그대로");
+        assertEquals(List.of("profile"), repository.find(made.id()).sharedItems(), "이미 동의한 예약은 바뀌지 않는다");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> ranges.save("hospital",
+                new ShareRangeController.Range(List.of("unknown")), principal(guardianId))).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> ranges.save("grooming",
+                new ShareRangeController.Range(List.of("profile")), principal(guardianId))).getStatusCode());
+    }
+
+    private GuardianReservationController.ReservationRequest sharing(UUID pet, List<String> items) {
+        return new GuardianReservationController.ReservationRequest(pet, null, tomorrowAt(10), null, null, null, "dog", null, items);
+    }
+
+    private static void assertHidden(org.junit.jupiter.api.function.Executable read, String reason) {
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, read).getStatusCode(), reason);
+    }
+
+    private void visitedDaysAgo(UUID reservation, int days) {
+        database.update("UPDATE reservations SET starts_at = ? WHERE id = ?",
+                ReservationRepository.now().toLocalDate().minusDays(days).atTime(10, 0), reservation);
+    }
+
+    private void careNote(UUID pet, String category, String content) {
+        database.update("INSERT INTO pet_care_notes (id, pet_id, category, content, created_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)",
+                UUID.randomUUID(), pet, category, content);
+    }
+
+    private void record(UUID pet, String category, String title) {
+        database.update("""
+                INSERT INTO pet_notebook_entries (id, pet_id, kind, category, title, notes, entry_date)
+                VALUES (?, ?, 'record', ?, ?, '', ?)
+                """, UUID.randomUUID(), pet, category, title, LocalDate.of(2026, 1, 2));
     }
 
     private UUID member(String email, String name) {

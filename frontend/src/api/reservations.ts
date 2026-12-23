@@ -1,4 +1,5 @@
 import { apiError, apiFetch } from './http'
+import type { ShareItem } from './petSharing'
 
 type ReservationStatus = 'requested' | 'confirmed' | 'declined' | 'canceled'
 export type ReservationSource = 'petsaeng' | 'phone' | 'naver' | 'kakao' | 'walk_in' | 'other'
@@ -35,6 +36,12 @@ export type Reservation = {
   petSpeciesNote: string | null
   /** 보호자가 병원에 전화할 번호 */
   businessPhone: string | null
+  /** 보호자가 업체에 보여 주기로 한 반려동물 정보. 없으면 빈 목록 */
+  sharedItems: ShareItem[]
+  /** 업체가 지금 볼 수 있는 만큼. basic: 확정 전이라 이름·종·품종·나이만 */
+  petInfo: 'none' | 'basic' | 'full'
+  /** 확정되면 볼 수 있는 마지막 날 'YYYY-MM-DD' */
+  petInfoUntil: string | null
 }
 
 const statusLabels: Record<ReservationStatus, string> = {
@@ -202,6 +209,7 @@ export type ReservationRequest = {
   note: string | null
   petSpecies: string
   petSpeciesNote: string | null
+  sharedItems: ShareItem[]
 }
 
 export function requestReservation(placeId: string, request: ReservationRequest) {

@@ -10,6 +10,7 @@ import Modal from '../../components/Modal'
 import ReservationRequestForm from '../../components/ReservationRequestForm'
 import ReservationServiceFields from '../../components/ReservationServiceFields'
 import ReservationTimeFields from '../../components/ReservationTimeFields'
+import ReservationSharing from './ReservationSharing'
 import formStyles from '../../components/ReservationForm.module.scss'
 import styles from './PetNotebook.module.scss'
 
@@ -140,6 +141,9 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
         </div>
       )}
       {!(moved && proposal) && !refused && businessNote}
+      {reservation.petId && (active || reservation.petInfo === 'full') && (
+        <ReservationSharing reservation={reservation} onChanged={onChanged} />
+      )}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.reservationFoot}>
         {reservation.requestNote && (

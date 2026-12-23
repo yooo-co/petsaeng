@@ -119,6 +119,7 @@ public class TrialData {
             database.update("DELETE FROM reservations WHERE guardian_id = ?", member);
             database.update("DELETE FROM pets WHERE owner_id = ?", member);
             database.update("DELETE FROM pet_family_members WHERE member_id = ?", member);
+            database.update("DELETE FROM member_share_ranges WHERE member_id = ?", member);
         }
         for (var number : TrialAccounts.BUSINESSES) {
             database.update("DELETE FROM reservations WHERE business_number = ?", number);
@@ -360,7 +361,8 @@ public class TrialData {
     private Booking mine(String business, UUID pet, String status, LocalDateTime startsAt, String service, String note) {
         return booking(business, "petsaeng", status, startsAt).customer("이하루", "01000000011")
                 .pet(pet.equals(TrialAccounts.ADULT_DOG) ? "보리" : "콩이", "dog", null)
-                .linked(TrialAccounts.GUARDIAN, pet).service(service, note);
+                .linked(TrialAccounts.GUARDIAN, pet).service(service, note)
+                .sharing("profile,allergy,health,behavior,vaccine");
     }
 
     private void guest(String business, String source, int day, int hour, int minute, String customer, int phone,
@@ -392,6 +394,7 @@ public class TrialData {
         private LocalDateTime previousStartsAt;
         private String changedBy;
         private String canceledBy;
+        private String sharedItems;
 
         private Booking(String business, String source, String status, LocalDateTime startsAt) {
             this.business = business;
@@ -436,6 +439,11 @@ public class TrialData {
             return this;
         }
 
+        Booking sharing(String items) {
+            sharedItems = items;
+            return this;
+        }
+
         Booking canceledBy(String by) {
             canceledBy = by;
             return this;
@@ -449,11 +457,12 @@ public class TrialData {
             database.update("""
                     INSERT INTO reservations (id, business_number, category, source, status, starts_at, service_name,
                         guardian_id, pet_id, customer_name, customer_phone, pet_name, pet_species, pet_species_note,
-                        request_note, business_note, canceled_by, changed_by, previous_starts_at, created_at, updated_at)
-                    VALUES (?, ?, 'hospital', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        request_note, business_note, canceled_by, changed_by, previous_starts_at, created_at, updated_at,
+                        shared_items, shared_at)
+                    VALUES (?, ?, 'hospital', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, UUID.randomUUID(), business, source, status, startsAt, service, guardianId, petId, customer, phone,
                     pet, species, speciesNote, requestNote, businessNote, canceledBy, changedBy, previousStartsAt,
-                    created, updated);
+                    created, updated, sharedItems, sharedItems == null ? null : created);
         }
     }
 

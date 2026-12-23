@@ -30,7 +30,7 @@ class ReservationRepository {
                    COALESCE(r.pet_species, linked_pet.species, 'dog') AS pet_species, r.pet_species_note,
                    -- 업체 찾기에 공개된 번호를 먼저 쓰고, 없으면 업체가 등록한 번호를 쓴다.
                    COALESCE((SELECT NULLIF(place.phone, '') FROM places place WHERE place.id = b.place_id),
-                       b.contact_phone) AS business_phone
+                       b.contact_phone) AS business_phone, r.shared_items
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
             -- 종을 남기기 전에 들어온 예약은 수첩의 종을, 그것도 없으면 강아지로 본다(그때는 강아지만 받았다).
             LEFT JOIN pets linked_pet ON linked_pet.id = r.pet_id
@@ -38,17 +38,26 @@ class ReservationRepository {
             LEFT JOIN members guardian ON guardian.id = r.guardian_id
             """;
 
-    static final RowMapper<Reservation> ROW = (row, n) -> new Reservation(row.getObject("id", UUID.class),
-            row.getString("business_number"), row.getString("business_name"), row.getObject("place_id", UUID.class),
-            row.getString("category"), row.getString("source"), row.getString("status"),
-            row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class),
-            row.getString("service_name"), row.getString("customer_name"), row.getString("customer_phone"),
-            row.getObject("pet_id", UUID.class), row.getString("pet_name"), row.getString("request_note"),
-            row.getString("business_note"), row.getString("canceled_by"), row.getString("changed_by"),
-            row.getObject("previous_starts_at", LocalDateTime.class),
-            row.getObject("previous_ends_at", LocalDateTime.class),
-            row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"),
-            row.getString("pet_species_note"), row.getString("business_phone"));
+    static final RowMapper<Reservation> ROW = (row, n) -> {
+        var petId = row.getObject("pet_id", UUID.class);
+        // 수첩에서 지운 반려동물은 보여 줄 정보도 없다.
+        var shared = petId == null ? List.<String>of() : PetSharing.parse(row.getString("shared_items"));
+        var startsAt = row.getObject("starts_at", LocalDateTime.class);
+        var endsAt = row.getObject("ends_at", LocalDateTime.class);
+        return new Reservation(row.getObject("id", UUID.class),
+                row.getString("business_number"), row.getString("business_name"), row.getObject("place_id", UUID.class),
+                row.getString("category"), row.getString("source"), row.getString("status"),
+                startsAt, endsAt,
+                row.getString("service_name"), row.getString("customer_name"), row.getString("customer_phone"),
+                petId, row.getString("pet_name"), row.getString("request_note"),
+                row.getString("business_note"), row.getString("canceled_by"), row.getString("changed_by"),
+                row.getObject("previous_starts_at", LocalDateTime.class),
+                row.getObject("previous_ends_at", LocalDateTime.class),
+                row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"),
+                row.getString("pet_species_note"), row.getString("business_phone"),
+                shared, PetSharing.level(shared, row.getString("status"), startsAt, endsAt, now()),
+                shared.isEmpty() ? null : PetSharing.until(startsAt, endsAt));
+    };
 
     private final JdbcTemplate database;
 
@@ -62,7 +71,7 @@ class ReservationRepository {
 
     record NewReservation(String businessNumber, String category, String source, String status, LocalDateTime startsAt,
             LocalDateTime endsAt, String serviceName, UUID guardianId, UUID petId, String customerName,
-            String customerPhone, String petName, String requestNote, PetSpecies.Choice species) {}
+            String customerPhone, String petName, String requestNote, PetSpecies.Choice species, String sharedItems) {}
 
     Reservation insert(NewReservation reservation) {
         var id = UUID.randomUUID();
@@ -70,12 +79,13 @@ class ReservationRepository {
         database.update("""
                 INSERT INTO reservations (id, business_number, category, source, status, starts_at, ends_at, service_name,
                     guardian_id, pet_id, customer_name, customer_phone, pet_name, request_note, pet_species, pet_species_note,
-                    created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    created_at, updated_at, shared_items, shared_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, id, reservation.businessNumber(), reservation.category(), reservation.source(), reservation.status(),
                 reservation.startsAt(), reservation.endsAt(), reservation.serviceName(), reservation.guardianId(),
                 reservation.petId(), reservation.customerName(), reservation.customerPhone(), reservation.petName(),
-                reservation.requestNote(), reservation.species().code(), reservation.species().note(), now, now);
+                reservation.requestNote(), reservation.species().code(), reservation.species().note(), now, now,
+                reservation.sharedItems(), reservation.sharedItems() == null ? null : now);
         return find(id);
     }
 

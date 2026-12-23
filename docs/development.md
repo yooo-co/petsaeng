@@ -59,7 +59,7 @@ frontend/src/
 ├── components/   공용 Modal(기본 dialog + Motion), Select(Radix UI), 업체 카드, 운영 정보·예약 폼, 계정 설정
 ├── lib/          카카오맵 불러오기·주소 좌표 찾기
 ├── styles/       _colors.scss(모든 색 변수), global.scss
-└── pages/        login(로그인·가입), home(보호자: 수첩·내 예약·내 정보), business(업체 콘솔),
+└── pages/        login(로그인·가입), home(보호자: 수첩·내 예약·설정), business(업체 콘솔),
                   places(업체 찾기), operator(운영자 콘솔)
 ```
 

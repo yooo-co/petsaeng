@@ -200,3 +200,135 @@
   font-weight: 650;
   text-decoration: none;
 }
+
+// 업체에 보여 줄 반려동물 정보 고르기와 동의
+.share {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.85rem;
+  background: colors.$color-lavender-tint;
+
+  legend {
+    padding: 0 0.3rem;
+  }
+}
+
+// 지금 고른 항목과 '이번만 바꾸기'
+.shareSummary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+
+  button {
+    flex: none;
+    padding: 0.1rem 0;
+    border: 0;
+    background: none;
+    color: colors.$color-accent;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+}
+
+.shareGroup {
+  display: grid;
+  gap: 0.35rem;
+
+  > small {
+    color: colors.$color-text-secondary;
+    font-size: 0.8rem;
+  }
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.7rem;
+    background: colors.$color-white;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: colors.$color-accent;
+      background: colors.$color-accent-soft;
+      color: colors.$color-accent;
+    }
+
+    // 수첩에 적힌 개수
+    span {
+      color: colors.$color-text-secondary;
+      font-size: 0.78rem;
+      font-weight: 400;
+    }
+  }
+
+  input { accent-color: colors.$color-accent; }
+}
+
+.shareTerms {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  color: colors.$color-text-secondary;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+  }
+
+  b { font-weight: 650; }
+}
+
+.share .agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    margin-block-start: 0.2rem;
+    accent-color: colors.$color-accent;
+  }
+}
+
+.stopSharing {
+  margin-inline-end: auto;
+}
+
+.actions .stopSharing {
+  border-color: colors.$color-danger-border;
+  color: colors.$color-danger;
+}
