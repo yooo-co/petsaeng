@@ -31,6 +31,18 @@ export type RegistryAnimal = {
   neutered: boolean | null
 }
 
+/** 특이사항 종류. 화면에 보이는 순서와 같다(서버 CareNotes.LABELS와 맞춘다). */
+export const careNoteKinds = [
+  { value: 'allergy', label: '알레르기', example: '예: 닭고기를 먹으면 귀를 많이 긁어요' },
+  { value: 'health', label: '질병·약', example: '예: 심장약을 아침저녁으로 먹어요' },
+  { value: 'behavior', label: '성격·주의', example: '예: 낯선 사람이 만지면 놀라요' },
+  { value: 'other', label: '기타', example: '예: 간식은 잘게 잘라 주세요' },
+] as const
+
+export type CareNoteKind = typeof careNoteKinds[number]['value']
+
+export type CareNote = { id: string; petId: string; category: CareNoteKind; content: string }
+
 export type Pet = {
   id: string
   name: string
@@ -39,7 +51,7 @@ export type Pet = {
   owned: boolean
   registrationNumber: string | null
   photoVersion: string | null
-  careNote: string
+  careNotes: CareNote[]
   canManagePet: boolean
   sex: string | null
   breed: string | null
@@ -95,6 +107,19 @@ export function updateEntry(id: string, data: object) {
 
 export function deleteEntry(id: string) {
   return apiFetch(`${notebookEndpoint}/entries/${id}`, { method: 'DELETE' })
+}
+
+/** 특이사항을 고친다. */
+export function updateCareNote(id: string, data: object) {
+  return apiFetch(`${notebookEndpoint}/care-notes/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+export function deleteCareNote(id: string) {
+  return apiFetch(`${notebookEndpoint}/care-notes/${id}`, { method: 'DELETE' })
 }
 
 export function localDate() {

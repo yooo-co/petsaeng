@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { CalendarDays, Cat, Dog, PawPrint, Plus, Search, UserRoundPlus } from 'lucide-react'
 import { categoryLabels, formatDate, localDate, neuterLabels, neuterOption, notebookEndpoint, petPhotoUrl, sexLabels, speciesLabels, categoryOptions } from '../../api/petNotebook'
-import type { Notebook, NotebookEntry, Pet, ScheduledReservation } from '../../api/petNotebook'
+import type { CareNote, Notebook, NotebookEntry, Pet, ScheduledReservation } from '../../api/petNotebook'
 import { formatTime } from '../../api/reservations'
 import NotebookEntryRow from './NotebookEntryRow'
 import GuardianShell from './GuardianShell'
@@ -11,7 +11,7 @@ import PetChat from './PetChat'
 import NotebookForm from './NotebookForm'
 import Modal from '../../components/Modal'
 import PetProfileEditor from './PetProfileEditor'
-import PetCareNote from './PetCareNote'
+import PetCareNotes from './PetCareNotes'
 import PetFamilySharing from './PetFamilySharing'
 import MyReservations from './MyReservations'
 import styles from './PetNotebook.module.scss'
@@ -130,10 +130,10 @@ export function Component() {
     setNotebook((previous) => previous && { ...previous, entries: previous.entries.filter((item) => item.id !== id) })
   }
 
-  function saveCareNote(id: string, note: string) {
+  function saveCareNotes(id: string, careNotes: CareNote[]) {
     setNotebook((previous) => previous && {
       ...previous,
-      pets: previous.pets.map((item) => item.id === id ? { ...item, careNote: note } : item),
+      pets: previous.pets.map((item) => item.id === id ? { ...item, careNotes } : item),
     })
   }
 
@@ -213,8 +213,8 @@ export function Component() {
                 onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
             </section>
           )}
+          {pet && <PetCareNotes key={`care-${pet.id}`} pet={pet} onChanged={saveCareNotes} />}
           {pet && <MyReservations pet={pet} onChanged={reloadNotebook} />}
-          {pet && <PetCareNote key={pet.id} pet={pet} onSaved={saveCareNote} />}
           <section className={styles.panel} aria-labelledby="notebook-upcoming">
             <div className={styles.sectionHeading}>
               <h2 id="notebook-upcoming"><CalendarDays size={19} aria-hidden="true" /> 다가오는 일정</h2>

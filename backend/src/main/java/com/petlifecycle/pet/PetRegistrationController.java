@@ -3,6 +3,7 @@ package com.petlifecycle.pet;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpSession;
@@ -95,7 +96,7 @@ class PetRegistrationController {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             }
             session.removeAttribute(VERIFIED_REGISTRATION);
-            return new Pet(id, name, DOG, birthDate, true, number, animal.sex(), animal.breed(), input.neutered(), null, "", true);
+            return new Pet(id, name, DOG, birthDate, true, number, animal.sex(), animal.breed(), input.neutered(), null, List.of(), true);
         }
     }
 

@@ -2,12 +2,12 @@ import { apiError, apiFetch } from './http'
 import { notebookEndpoint } from './petNotebook'
 
 /** AI 답의 근거가 된 수첩 자료 */
-export type QuestionSource = {
+type QuestionSource = {
   id: string
   kind: 'record' | 'schedule' | 'reservation' | 'care-note'
   /** "2026-11-03". 특이사항은 null */
   date: string | null
-  /** 분류(진료, 예방접종 등) */
+  /** 분류(진료, 예방접종 등). 특이사항은 알레르기, 질병·약 등 */
   label: string
   title: string
 }

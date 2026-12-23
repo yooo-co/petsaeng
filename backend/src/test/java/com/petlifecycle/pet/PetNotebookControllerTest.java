@@ -36,6 +36,7 @@ class PetNotebookControllerTest {
     @Autowired PetRegistrationController registration;
     @Autowired PetFamilyController sharing;
     @Autowired PetProfileController profile;
+    @Autowired CareNoteController careNotes;
     @MockitoBean AnimalRegistryClient registry;
 
     @Test
@@ -158,14 +159,26 @@ class PetNotebookControllerTest {
         var edit = new PetFamilyController.FamilyPermission(true);
         sharing.acceptInvite(sharing.createInvite(first.id(), edit, owner.member()), family.member());
         sharing.acceptInvite(sharing.createInvite(second.id(), read, owner.member()), family.member());
-        var note = new PetNotebookController.CareNote("간식은 잘게 잘라서 주세요.");
-        assertEquals(note, notebook.updateCareNote(first.id(), note, family.member()));
+        var input = new CareNotes.CareNoteInput("allergy", " 닭고기를 먹으면 긁어요. ");
+        var other = careNotes.add(first.id(), new CareNotes.CareNoteInput("other", "간식은 잘게 잘라서 주세요."), owner.member());
+        var allergy = careNotes.add(first.id(), input, family.member());
+        assertEquals("닭고기를 먹으면 긁어요.", allergy.content());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.updateCareNote(second.id(), note, family.member())).getStatusCode());
-        assertEquals("", notebook.list(owner.member()).pets().stream()
-                .filter(pet -> pet.id().equals(second.id())).findFirst().orElseThrow().careNote());
-        assertEquals(note.note(), notebook.list(family.member()).pets().stream()
-                .filter(pet -> pet.id().equals(first.id())).findFirst().orElseThrow().careNote());
+                () -> careNotes.add(second.id(), input, family.member())).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> careNotes.add(first.id(), new CareNotes.CareNoteInput("unknown", "종류가 없는 글"), owner.member()))
+                .getStatusCode());
+        // 읽기만 할 수 있는 가족은 고치거나 지울 수 없다.
+        var readOnly = careNotes.add(second.id(), input, owner.member());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> careNotes.update(readOnly.id(), input, family.member())).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> careNotes.delete(readOnly.id(), family.member())).getStatusCode());
+        // 나중에 적었어도 알레르기가 먼저 보인다.
+        assertEquals(List.of(allergy, other), notesOf(first.id(), family.member()));
+        careNotes.delete(other.id(), family.member());
+        var changed = careNotes.update(allergy.id(), new CareNotes.CareNoteInput("health", "약을 먹어요."), owner.member());
+        assertEquals(List.of(changed), notesOf(first.id(), owner.member()));
 
         var familyId = sharing.listFamily(first.id(), family.member()).getFirst().id();
         var record = new PetNotebookController.EntryInput("record", "medical", "검진", "", LocalDate.now());
@@ -193,12 +206,14 @@ class PetNotebookControllerTest {
 
         sharing.changePermission(first.id(), familyId, read, owner.member());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> notebook.updateCareNote(first.id(), note, family.member())).getStatusCode());
+                () -> careNotes.add(first.id(), input, family.member())).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> notebook.addEntry(first.id(), record, family.member())).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> sharing.createInvite(first.id(), edit, family.member())).getStatusCode());
-        assertEquals(note, notebook.updateCareNote(first.id(), note, owner.member()));
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> careNotes.delete(changed.id(), family.member())).getStatusCode());
+        assertEquals("allergy", careNotes.update(changed.id(), input, owner.member()).category());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> notebook.deleteEntry(familysEntry.id(), family.member())).getStatusCode(), "읽기 권한");
         notebook.deleteEntry(familysEntry.id(), owner.member());
@@ -251,5 +266,10 @@ class PetNotebookControllerTest {
                 """, id, email, "unused", String.valueOf(marker).repeat(64),
                 "테스트 회원", LocalDate.of(1990, 1, 1), "01000000000");
         return new Actor(MemberPrincipal.of(id), new MockHttpSession());
+    }
+
+    private List<CareNotes.CareNote> notesOf(UUID petId, MemberPrincipal member) {
+        return notebook.list(member).pets().stream().filter(pet -> pet.id().equals(petId)).findFirst().orElseThrow()
+                .careNotes();
     }
 }

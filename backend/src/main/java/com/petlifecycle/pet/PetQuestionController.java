@@ -67,12 +67,14 @@ class PetQuestionController {
     private final JdbcTemplate database;
     private final PetAccess access;
     private final AiClient ai;
+    private final CareNotes careNotes;
     private final Map<UUID, ArrayDeque<Instant>> recent = new ConcurrentHashMap<>();
 
-    PetQuestionController(JdbcTemplate database, PetAccess access, AiClient ai) {
+    PetQuestionController(JdbcTemplate database, PetAccess access, AiClient ai, CareNotes careNotes) {
         this.database = database;
         this.access = access;
         this.ai = ai;
+        this.careNotes = careNotes;
     }
 
     record Question(String question) {}
@@ -81,7 +83,7 @@ class PetQuestionController {
      * 근거 자료 한 건(화면에 카드로 보인다)
      *
      * @param kind record(기록), schedule(일정), reservation(확정 예약), care-note(특이사항)
-     * @param label 분류(진료, 예방접종 등)
+     * @param label 분류(진료, 예방접종 등). 특이사항은 알레르기, 질병·약 등
      */
     record Source(String id, String kind, LocalDate date, String label, String title) {}
 
@@ -139,9 +141,10 @@ class PetQuestionController {
                     row.getString("business_name") + " 예약 " + startsAt.format(DateTimeFormatter.ofPattern("HH:mm")));
             return sources.put(id, new Item(source, row.getString("request_note")));
         }, petId, MAX_SOURCES);
-        var careNote = database.queryForObject("SELECT care_note FROM pets WHERE id = ?", String.class, petId);
-        if (careNote != null && !careNote.isBlank()) {
-            sources.put("care-note", new Item(new Source("care-note", "care-note", null, "특이사항", "특이사항"), careNote));
+        for (var note : careNotes.of(petId)) {
+            var id = "c-" + note.id();
+            sources.put(id, new Item(new Source(id, "care-note", null, CareNotes.LABELS.get(note.category()), "특이사항"),
+                    note.content()));
         }
         return sources;
     }

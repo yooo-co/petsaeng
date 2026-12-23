@@ -36,10 +36,12 @@ class PetProfileController {
 
     private final JdbcTemplate database;
     private final PetAccess access;
+    private final CareNotes careNotes;
 
-    PetProfileController(JdbcTemplate database, PetAccess access) {
+    PetProfileController(JdbcTemplate database, PetAccess access, CareNotes careNotes) {
         this.database = database;
         this.access = access;
+        this.careNotes = careNotes;
     }
 
     @PostMapping(value = "/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -71,9 +73,9 @@ class PetProfileController {
 
         return database.queryForObject("""
                 SELECT id, name, species, birth_date, owner_id = ? AS owned, registration_number,
-                       sex, breed, neutered, photo_version, care_note, TRUE AS can_manage_pet
+                       sex, breed, neutered, photo_version, TRUE AS can_manage_pet
                 FROM pets WHERE id = ?
-                """, Pet::map, member.id(), petId);
+                """, Pet::map, member.id(), petId).withCareNotes(careNotes.of(petId));
     }
 
     @GetMapping("/photo")

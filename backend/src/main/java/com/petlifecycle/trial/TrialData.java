@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -154,16 +153,20 @@ public class TrialData {
         var today = today();
         database.update("""
                 INSERT INTO pets (id, owner_id, name, species, birth_date, registration_number, sex, breed, neutered,
-                    care_note, photo_data, photo_content_type, photo_version)
-                VALUES (?, ?, '보리', 'dog', ?, '000000000000011', ?, '푸들', TRUE, ?, ?, 'image/png', ?)
+                    photo_data, photo_content_type, photo_version)
+                VALUES (?, ?, '보리', 'dog', ?, '000000000000011', ?, '푸들', TRUE, ?, 'image/png', ?)
                 """, TrialAccounts.ADULT_DOG, TrialAccounts.GUARDIAN, today.minusYears(8).minusMonths(3), "female",
-                "닭고기를 먹으면 귀와 발을 많이 긁어요. 진료대에 올라가면 떨어서 안고 있어야 해요. 큰 소리를 무서워해요.",
                 resource("trial/poodle.png"), UUID.randomUUID());
+        careNote(TrialAccounts.ADULT_DOG, "allergy", "닭고기를 먹으면 귀와 발을 많이 긁어요.");
+        careNote(TrialAccounts.ADULT_DOG, "health", "심장사상충 예방약을 한 달에 한 번 먹어요.");
+        careNote(TrialAccounts.ADULT_DOG, "behavior", "진료대에 올라가면 떨어서 안고 있어야 해요.");
+        careNote(TrialAccounts.ADULT_DOG, "behavior", "큰 소리를 무서워해요.");
         database.update("""
-                INSERT INTO pets (id, owner_id, name, species, birth_date, registration_number, sex, breed, neutered, care_note)
-                VALUES (?, ?, '콩이', 'dog', ?, '000000000000012', ?, '웰시코기', FALSE, ?)
-                """, TrialAccounts.PUPPY, TrialAccounts.GUARDIAN, today.minusDays(150), "male",
-                "이갈이 중이라 딱딱한 간식은 주지 않아요. 차를 타면 멀미를 해서 병원 가기 전에는 밥을 조금만 줘요.");
+                INSERT INTO pets (id, owner_id, name, species, birth_date, registration_number, sex, breed, neutered)
+                VALUES (?, ?, '콩이', 'dog', ?, '000000000000012', ?, '웰시코기', FALSE)
+                """, TrialAccounts.PUPPY, TrialAccounts.GUARDIAN, today.minusDays(150), "male");
+        careNote(TrialAccounts.PUPPY, "health", "이갈이 중이라 딱딱한 간식은 주지 않아요.");
+        careNote(TrialAccounts.PUPPY, "behavior", "차를 타면 멀미를 해서 병원 가기 전에는 밥을 조금만 줘요.");
         database.update("INSERT INTO pet_family_members (pet_id, member_id, can_manage_pet) VALUES (?, ?, TRUE)",
                 TrialAccounts.ADULT_DOG, TrialAccounts.FAMILY);
         database.update("INSERT INTO pet_family_members (pet_id, member_id, can_manage_pet) VALUES (?, ?, FALSE)",
@@ -211,6 +214,12 @@ public class TrialData {
 
     private void schedule(UUID pet, String category, String title, String notes, int daysLater) {
         entry(pet, "schedule", category, title, notes, today().plusDays(daysLater));
+    }
+
+    /** 같은 종류끼리는 넣은 순서대로 보인다. */
+    private void careNote(UUID pet, String category, String content) {
+        database.update("INSERT INTO pet_care_notes (id, pet_id, category, content, created_at) VALUES (?, ?, ?, ?, ?)",
+                UUID.randomUUID(), pet, category, content, now());
     }
 
     private void entry(UUID pet, String kind, String category, String title, String notes, LocalDate date) {

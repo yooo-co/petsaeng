@@ -26,7 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.petlifecycle.security.MemberPrincipal;
 
 /**
- * 수첩 조회와 기록·일정(추가·수정·삭제), 돌봄 메모 수정. 중성화 여부·사진은 PetProfileController.
+ * 수첩 조회와 기록·일정(추가·수정·삭제), 특이사항은 CareNoteController, 중성화 여부·사진은 PetProfileController.
  * 다가오는 일정에는 업체가 확정한 예약도 함께 보여 준다(예약 표에서 바로 읽어 취소·변경이 곧바로 반영된다).
  */
 @RestController
@@ -38,24 +38,28 @@ class PetNotebookController {
 
     private final JdbcTemplate database;
     private final PetAccess access;
+    private final CareNotes careNotes;
 
-    PetNotebookController(JdbcTemplate database, PetAccess access) {
+    PetNotebookController(JdbcTemplate database, PetAccess access, CareNotes careNotes) {
         this.database = database;
         this.access = access;
+        this.careNotes = careNotes;
     }
 
     @GetMapping
     Notebook list(@AuthenticationPrincipal MemberPrincipal member) {
         var memberId = member.id();
+        var careNotes = this.careNotes.visibleTo(memberId);
         var pets = database.query("""
                 SELECT p.id, p.name, p.species, p.birth_date, p.owner_id = ? AS owned, p.registration_number,
-                       p.sex, p.breed, p.neutered, p.photo_version, p.care_note,
+                       p.sex, p.breed, p.neutered, p.photo_version,
                        (p.owner_id = ? OR COALESCE(family.can_manage_pet, FALSE)) AS can_manage_pet
                 FROM pets p
                 LEFT JOIN pet_family_members family ON family.pet_id = p.id AND family.member_id = ?
                 WHERE p.owner_id = ? OR family.member_id IS NOT NULL
                 ORDER BY p.name, p.id
-                """, Pet::map, memberId, memberId, memberId, memberId);
+                """, Pet::map, memberId, memberId, memberId, memberId).stream()
+                .map(pet -> pet.withCareNotes(careNotes.getOrDefault(pet.id(), List.of()))).toList();
         var entries = database.query("""
                 SELECT e.id, e.pet_id, e.kind, e.category, e.title, e.notes, e.entry_date
                 FROM pet_notebook_entries e JOIN pets p ON p.id = e.pet_id
@@ -166,17 +170,6 @@ class PetNotebookController {
         return notes;
     }
 
-    @PostMapping(value = "/pets/{petId}/care-note", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Transactional
-    CareNote updateCareNote(@PathVariable("petId") UUID petId, @RequestBody CareNote input,
-            @AuthenticationPrincipal MemberPrincipal member) {
-        access.requireManager(petId, member, true);
-        var note = input.note() == null ? "" : input.note().strip();
-        if (note.length() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        database.update("UPDATE pets SET care_note = ? WHERE id = ?", note, petId);
-        return new CareNote(note);
-    }
-
     record EntryInput(String kind, String category, String title, String notes, LocalDate date) {}
     record Entry(UUID id, UUID petId, String kind, String category, String title, String notes, LocalDate date) {}
     /**
@@ -187,5 +180,4 @@ class PetNotebookController {
     record ScheduledReservation(UUID id, UUID petId, String petName, String businessName, UUID placeId,
             String category, String serviceName, LocalDateTime startsAt, LocalDateTime endsAt) {}
     record Notebook(List<Pet> pets, List<Entry> entries, List<ScheduledReservation> reservations) {}
-    record CareNote(String note) {}
 }
