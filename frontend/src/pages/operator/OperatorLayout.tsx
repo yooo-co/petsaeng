@@ -1,11 +1,10 @@
 import { NavLink, useNavigate } from 'react-router'
-import { useEffect, useState, type ReactNode } from 'react'
-import { Building2, ClipboardList, Clock3, KeyRound, LogOut, UsersRound } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Building2, ClipboardList, Clock3, KeyRound, LogOut, Menu, UsersRound, X } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type OperatorMe, type OperatorPermission, getOperatorMe } from '../../api/operatorAuth'
 import { OperatorContext } from './operatorContext'
 import styles from './OperatorPage.module.scss'
-
 
 type Props = {
   title: string
@@ -18,6 +17,7 @@ type Props = {
 
 /**
  * 운영자 콘솔 공통 틀. 로그인하지 않았으면 운영자 로그인으로, 임시 비밀번호면 비밀번호 변경으로 보낸다.
+ * 좁은 화면에서는 왼쪽 메뉴 대신 오른쪽 위 햄버거 버튼으로 여닫는 메뉴를 쓴다.
  * 메뉴는 받은 권한만 보여 준다. 실제 접근 제한은 서버(SecurityConfig)가 한다.
  */
 export default function OperatorLayout({ title, children, requires, passwordPage }: Props) {
@@ -26,6 +26,9 @@ export default function OperatorLayout({ title, children, requires, passwordPage
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [loggingOut, setLoggingOut] = useState(false)
   const [error, setError] = useState('')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -46,6 +49,24 @@ export default function OperatorLayout({ title, children, requires, passwordPage
     return () => controller.abort()
   }, [navigate, passwordPage])
 
+  // 메뉴가 열려 있으면 Esc로 닫고, 뒤 화면이 스크롤되지 않게 한다. 닫으면 열었던 버튼으로 돌아간다.
+  useEffect(() => {
+    if (!menuOpen) return
+    const opener = toggle.current
+    closeButton.current?.focus()
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', close)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', close)
+      document.body.style.overflow = overflow
+      opener?.focus()
+    }
+  }, [menuOpen])
+
   async function signOut() {
     setLoggingOut(true)
     try {
@@ -54,6 +75,7 @@ export default function OperatorLayout({ title, children, requires, passwordPage
     } catch {
       setError('로그아웃할 수 없어요. 다시 시도해 주세요.')
       setLoggingOut(false)
+      setMenuOpen(false)
     }
   }
 
@@ -61,9 +83,21 @@ export default function OperatorLayout({ title, children, requires, passwordPage
   const can = (permission: OperatorPermission) => me?.permissions.includes(permission)
 
   return (
-    <main className={styles.console}>
-      <aside className={styles.sidebar}>
+    <main className={styles.console} data-open={menuOpen || undefined}>
+      <header className={styles.mobileBar}>
         <div className={styles.brand}><Building2 size={20} aria-hidden="true" /> 운영자 콘솔</div>
+        <button ref={toggle} type="button" aria-label="메뉴 열기" aria-expanded={menuOpen} aria-controls="operator-menu"
+          onClick={() => setMenuOpen(true)}>
+          <Menu size={22} aria-hidden="true" />
+        </button>
+      </header>
+      <div className={styles.scrim} onClick={() => setMenuOpen(false)} />
+      <aside id="operator-menu" className={styles.sidebar} aria-label="운영자 메뉴">
+        <div className={styles.sideTop}>
+          <div className={styles.brand}><Building2 size={20} aria-hidden="true" /> 운영자 콘솔</div>
+          <button ref={closeButton} type="button" className={styles.menuClose} aria-label="메뉴 닫기"
+            onClick={() => setMenuOpen(false)}><X size={22} aria-hidden="true" /></button>
+        </div>
         {me && (
           <p className={styles.who}>
             <strong>{me.name}</strong>
@@ -71,7 +105,7 @@ export default function OperatorLayout({ title, children, requires, passwordPage
           </p>
         )}
         {me && !me.mustChangePassword && (
-          <nav aria-label="운영 메뉴">
+          <nav aria-label="운영 메뉴" onClick={() => setMenuOpen(false)}>
             {can('business_review') && (
               <NavLink to="/operator" end><ClipboardList size={18} aria-hidden="true" /> 업체 등록 심사</NavLink>
             )}
