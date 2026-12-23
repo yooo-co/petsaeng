@@ -58,7 +58,8 @@
 }
 
 .content {
-  z-index: 50;
+  // 좁은 화면의 업체 메뉴(z-index 70)보다 위, 서버 안내(100)보다 아래
+  z-index: 90;
   inline-size: var(--radix-select-trigger-width);
   min-inline-size: 11rem;
   max-block-size: min(22rem, var(--radix-select-content-available-height));

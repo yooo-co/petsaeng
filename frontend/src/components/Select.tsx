@@ -30,19 +30,35 @@ export default function Select({ options, label, placeholder, value, onChange, n
   // <dialog> 모달은 화면 맨 위 층(top layer)에 그려져서, 목록을 body에 붙이면 모달 뒤로 숨는다.
   // 모달 안에서 열릴 때는 그 모달 안에 붙인다.
   const [container, setContainer] = useState<HTMLElement | null>(null)
+  const [open, setOpen] = useState(false)
+  // 터치로 버튼을 다시 누르면 "바깥 누름"으로 닫힌 뒤, 같은 터치의 클릭이 목록을 또 연다.
+  // 버튼을 눌러 닫은 직후의 열기는 무시한다.
+  const closedByTriggerAt = useRef(-Infinity)
+
+  function changeOpen(next: boolean) {
+    if (next && performance.now() - closedByTriggerAt.current < 400) return
+    if (next) setContainer(trigger.current?.closest('dialog') ?? null)
+    setOpen(next)
+  }
+
+  function isOnTrigger(event: PointerEvent) {
+    const box = trigger.current?.getBoundingClientRect()
+    return !!box && event.clientX >= box.left && event.clientX <= box.right
+      && event.clientY >= box.top && event.clientY <= box.bottom
+  }
 
   return (
     <RadixSelect.Root value={value} defaultValue={defaultValue} onValueChange={onChange} name={name}
-      disabled={disabled}
-      onOpenChange={(open) => {
-        if (open) setContainer(trigger.current?.closest('dialog') ?? null)
-      }}>
+      disabled={disabled} open={open} onOpenChange={changeOpen}>
       <RadixSelect.Trigger ref={trigger} className={styles.trigger} aria-label={label}>
         <RadixSelect.Value placeholder={placeholder} />
         <RadixSelect.Icon className={styles.icon}><ChevronDown size={16} aria-hidden="true" /></RadixSelect.Icon>
       </RadixSelect.Trigger>
       <RadixSelect.Portal container={container ?? undefined}>
-        <RadixSelect.Content className={styles.content} position="popper" sideOffset={6} collisionPadding={12}>
+        <RadixSelect.Content className={styles.content} position="popper" sideOffset={6} collisionPadding={12}
+          onPointerDownOutside={(event) => {
+            if (isOnTrigger(event.detail.originalEvent)) closedByTriggerAt.current = performance.now()
+          }}>
           <RadixSelect.ScrollUpButton className={styles.scrollButton}>
             <ChevronUp size={16} aria-hidden="true" />
           </RadixSelect.ScrollUpButton>
