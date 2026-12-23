@@ -13,7 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class GeminiClientTest {
     private final JsonMapper json = JsonMapper.builder().build();
-    private final GeminiClient client = new GeminiClient("test-key", "", null, json);
+    private final GeminiClient client = new GeminiClient("test-key", "", "", null, json);
 
     @Test
     void readsTheStructuredAnswer() {
@@ -46,7 +46,7 @@ class GeminiClientTest {
 
     @Test
     void refusesWithoutAKey() {
-        var unset = new GeminiClient(" ", null, null, json);
+        var unset = new GeminiClient(" ", null, null, null, json);
         assertThrows(AiUnavailableException.class, () -> unset.answer("rules", "context"));
     }
 }

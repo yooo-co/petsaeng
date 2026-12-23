@@ -106,21 +106,21 @@ public class Holidays {
 
     static List<Holiday> parse(JsonNode response) {
         var root = response.path("response");
-        var code = root.path("header").path("resultCode").asText("");
+        var code = root.path("header").path("resultCode").asString("");
         if (!"00".equals(code) && !"0".equals(code)) {
-            throw new IllegalStateException("특일 정보 오류 " + code + " " + root.path("header").path("resultMsg").asText(""));
+            throw new IllegalStateException("특일 정보 오류 " + code + " " + root.path("header").path("resultMsg").asString(""));
         }
         // 결과가 하나면 item이 배열이 아니라 객체로, 없으면 items가 빈 문자열로 온다.
         var item = root.path("body").path("items").path("item");
         var holidays = new ArrayList<Holiday>();
         Iterable<JsonNode> items = item.isArray() ? item : List.of(item);
         for (var each : items) {
-            if (!each.isObject() || !"Y".equals(each.path("isHoliday").asText(""))) continue;
-            var date = each.path("locdate").asText("");
+            if (!each.isObject() || !"Y".equals(each.path("isHoliday").asString(""))) continue;
+            var date = each.path("locdate").asString("");
             if (date.length() != 8) continue;
             holidays.add(new Holiday(LocalDate.of(Integer.parseInt(date.substring(0, 4)),
                     Integer.parseInt(date.substring(4, 6)), Integer.parseInt(date.substring(6))),
-                    each.path("dateName").asText("공휴일").strip()));
+                    each.path("dateName").asString("공휴일").strip()));
         }
         return holidays;
     }

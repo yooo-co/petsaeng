@@ -39,7 +39,7 @@ function rememberedBusiness() {
  * 좁은 화면에서는 사이드바가 햄버거 버튼으로 여는 서랍이 된다.
  * 로그인하지 않았으면 로그인으로, 아직 승인된 업체가 없으면 신청 내역으로 보낸다.
  */
-export default function BusinessLayout() {
+export function Component() {
   const navigate = useNavigate()
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null)
   const [current, setCurrent] = useState(rememberedBusiness)

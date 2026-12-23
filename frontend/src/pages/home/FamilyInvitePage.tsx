@@ -4,7 +4,7 @@ import { postNotebook } from '../../api/petNotebook'
 import AccountLayout from '../login/AccountLayout'
 import styles from '../login/LoginPage.module.scss'
 
-export default function FamilyInvitePage() {
+export function Component() {
   const navigate = useNavigate()
   const token = window.location.hash.slice(1)
   const [joining, setJoining] = useState(false)

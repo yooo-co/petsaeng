@@ -47,7 +47,7 @@ class AnimalRegistryClient {
                     .body(JsonNode.class);
             if (response == null) throw upstreamError();
             var result = response.path("response");
-            var resultCode = result.path("header").path("resultCode").asText();
+            var resultCode = result.path("header").path("resultCode").asString();
             if ("03".equals(resultCode)) return null;
             if (!"00".equals(resultCode) && !"0".equals(resultCode)
                     && !"0000".equals(resultCode)) throw upstreamError();
@@ -118,7 +118,7 @@ class AnimalRegistryClient {
 
     private static String text(JsonNode item, String... names) {
         for (var name : names) {
-            var value = item.path(name).asText("");
+            var value = item.path(name).asString("");
             if (!value.isBlank()) return value.strip();
         }
         return null;

@@ -117,7 +117,7 @@ export default function PlaceInfoForm({ info, saving, onSave, onDelete, by = 'op
       </fieldset>
 
       {!open24Hours && (
-        <fieldset className={styles.hours}>
+        <fieldset>
           <legend>요일별 운영시간</legend>
           <p className={styles.help}>닫는 시간이 여는 시간보다 이르면 다음 날 그 시각에 닫는 것으로 봐요(예: 18:00~02:00).</p>
           <div className={styles.copyButtons}>

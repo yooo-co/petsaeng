@@ -54,10 +54,10 @@ class AnimalHospitalClient {
                 .body(JsonNode.class);
         if (response == null) throw new IllegalStateException("empty response");
         var root = response.path("response");
-        var code = root.path("header").path("resultCode").asText("");
+        var code = root.path("header").path("resultCode").asString("");
         if (!"0".equals(code) && !"00".equals(code)) {
             throw new IllegalStateException("animal hospital API error: " + code + " "
-                    + root.path("header").path("resultMsg").asText(""));
+                    + root.path("header").path("resultMsg").asString(""));
         }
         var body = root.path("body");
         var item = body.path("items").path("item");
@@ -94,7 +94,7 @@ class AnimalHospitalClient {
     }
 
     private static String text(JsonNode item, String name) {
-        var value = item.path(name).asText("");
+        var value = item.path(name).asString("");
         return value.isBlank() ? null : value.strip();
     }
 

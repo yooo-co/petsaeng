@@ -11,7 +11,7 @@ const accountActions = {
 
 type AccountAction = keyof typeof accountActions
 
-export default function AccountPage({ action }: { action: AccountAction }) {
+export function Component({ action }: { action: AccountAction }) {
   const [message, setMessage] = useState('')
 
   function requestVerification(event: SubmitEvent<HTMLFormElement>) {

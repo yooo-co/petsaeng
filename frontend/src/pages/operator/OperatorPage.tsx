@@ -182,7 +182,7 @@ function ApplicationReview({ detail, onDecide, busy }: {
   )
 }
 
-export default function OperatorPage() {
+export function Component() {
   const navigate = useNavigate()
   const [applications, setApplications] = useState<Application[]>([])
   const [selected, setSelected] = useState('')

@@ -31,7 +31,7 @@ function PetAvatar({ pet, large = false }: { pet: Pet; large?: boolean }) {
   )
 }
 
-export default function GuardianHomePage() {
+export function Component() {
   const navigate = useNavigate()
   const [notebook, setNotebook] = useState<Notebook | null>(null)
   const [selected, setSelected] = useState('')

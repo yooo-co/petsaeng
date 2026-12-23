@@ -128,13 +128,13 @@ class GeminiClient implements AiClient {
     /** 응답의 첫 후보 글을 JSON으로 읽는다. 모양이 다르면 답하지 못한 것으로 본다. */
     Answer read(JsonNode response) {
         var text = response == null ? ""
-                : response.path("candidates").path(0).path("content").path("parts").path(0).path("text").asText("");
+                : response.path("candidates").path(0).path("content").path("parts").path(0).path("text").asString("");
         try {
             var node = json.readTree(text);
-            var answer = node.path("answer").asText("").strip();
+            var answer = node.path("answer").asString("").strip();
             if (answer.isEmpty()) throw new AiUnavailableException("AI가 답을 만들지 못했어요. 다시 물어봐 주세요.", false, null);
             var ids = new ArrayList<String>();
-            node.path("sourceIds").forEach(id -> ids.add(id.asText("")));
+            node.path("sourceIds").forEach(id -> ids.add(id.asString("")));
             return new Answer(answer, node.path("found").asBoolean(false), ids);
         } catch (JacksonException error) {
             throw new AiUnavailableException("AI가 답을 만들지 못했어요. 다시 물어봐 주세요.", false, error);

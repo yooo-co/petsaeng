@@ -7,7 +7,7 @@ import AccountLayout from './AccountLayout'
 import styles from './LoginPage.module.scss'
 import { apiFetch } from '../../api/http'
 
-export default function BusinessApplicationsPage() {
+export function Component() {
   const navigate = useNavigate()
   const [applications, setApplications] = useState<BusinessApplication[] | null>(null)
   const [loadError, setLoadError] = useState(false)

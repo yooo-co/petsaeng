@@ -21,7 +21,7 @@ const signupTitles = {
   business: '업체 등록',
 }
 
-export default function SignupPage() {
+export function Component() {
   const [params] = useSearchParams()
   const type = params.get('type')
   const title = type === 'guardian' || type === 'business' ? signupTitles[type] : null
