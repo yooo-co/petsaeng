@@ -354,18 +354,45 @@
   font-size: 0.85rem;
 }
 
+// 휴대폰: 로고 칸을 낮게 하고 겹치는 여백을 줄인다
 @media (max-width: 38rem) {
   .panel {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 0.5rem;
+    border-radius: 1.5rem;
   }
 
-  .brand {
-    padding-block: 1.15rem;
+  .panel .brand {
+    gap: 0.15rem;
+    padding: 0.8rem 0.75rem;
+    border-radius: 1.1rem;
   }
 
-  .brandLogo.brandLogo {
-    inline-size: 8rem;
+  .panel .brandLogo.brandLogo {
+    inline-size: 6.5rem;
+    margin: 0;
+  }
+
+  .tagline {
+    font-size: 0.8rem;
+  }
+
+  .panel .content {
+    padding: 1rem 0.6rem 0.6rem;
+
+    h1 {
+      margin-block-end: 0.8rem;
+      font-size: 1.35rem;
+      text-align: center;
+    }
+  }
+
+  .form {
+    --form-gap: 0.8rem;
+  }
+
+  .field {
+    gap: 0.35rem;
   }
 }
 
@@ -378,10 +405,14 @@
 
   a {
     padding-block: 0.3rem;
-    color: colors.$color-accent;
+    color: colors.$color-accent-muted;
     font-size: 0.82rem;
-    font-weight: 650;
-    text-underline-offset: 0.2em;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      color: colors.$color-accent;
+    }
 
     &:focus-visible {
       outline: 2px solid colors.$color-accent;
@@ -444,6 +475,8 @@
   .content {
     min-inline-size: 0;
     padding: clamp(1rem, 4vw, 2.5rem);
+
+    @media (max-width: 38rem) { padding: 1rem 0.4rem 0.6rem; }
   }
 }
 
