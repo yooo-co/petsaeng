@@ -38,7 +38,7 @@ export function PetSharingTerms({ businessName }: { businessName: string }) {
     <ul className={styles.shareTerms}>
       <li><b>받는 곳</b> {businessName}</li>
       <li><b>쓰는 곳</b> 이 예약의 진료와 상담</li>
-      <li><b>기간</b> 확정된 때부터 방문 7일 뒤까지. 확정 전에는 이름·종·품종·나이만 보여요.</li>
+      <li><b>기간</b> 예약이 확정된 때부터 방문 7일 뒤까지</li>
       <li><b>선택</b> 동의하지 않아도 예약할 수 있고, 언제든 멈출 수 있어요.</li>
     </ul>
   )

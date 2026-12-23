@@ -19,7 +19,7 @@ export function Component() {
         <ShareRange category="hospital" label="동물병원" />
       </section>
       <section className={styles.panel} aria-labelledby="share-now">
-        <h2 id="share-now"><Eye size={19} aria-hidden="true" /> 지금 볼 수 있는 곳</h2>
+        <h2 id="share-now"><Eye size={19} aria-hidden="true" /> 정보를 보여 주는 곳</h2>
         <SharedPlaces />
       </section>
     </SettingsShell>
@@ -85,7 +85,7 @@ function ShareRange({ category, label }: { category: string; label: string }) {
 
 function SharedPlaces() {
   const { items, error, replace } = useMyReservations()
-  const shared = items?.filter((item) => item.petInfo === 'basic' || item.petInfo === 'full')
+  const shared = items?.filter((item) => item.petInfo === 'waiting' || item.petInfo === 'full')
 
   if (error) return <p className={styles.error} role="alert">{error}</p>
   if (!shared) return <p className={styles.muted} role="status">불러오는 중이에요.</p>
@@ -125,7 +125,7 @@ function SharedPlace({ reservation, onChanged }: {
         <p>
           {reservation.petInfo === 'full'
             ? `${shareItemLabels(reservation.sharedItems)} · ${month}월 ${day}일까지`
-            : '아직 확정 전이라 이름·종·품종·나이만'}
+            : '예약이 확정되면 보여요'}
         </p>
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>

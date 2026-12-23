@@ -19,6 +19,12 @@
   &:hover { border-color: colors.$color-accent; }
 }
 
+// 휴대폰: "정보 보기"로 줄여 시간 변경·예약 취소와 한 줄에 둔다
+@media (max-width: 30rem) {
+  .open { padding-inline: 0.65rem; }
+  .openWide { display: none; }
+}
+
 .info {
   display: grid;
   gap: 1rem;

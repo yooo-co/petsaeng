@@ -141,16 +141,16 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
         </div>
       )}
       {!(moved && proposal) && !refused && businessNote}
-      {reservation.petId && (active || reservation.petInfo === 'full') && (
-        <ReservationSharing reservation={reservation} onChanged={onChanged} />
+      {reservation.requestNote && (
+        <button type="button" className={styles.reservationRequest} aria-expanded={memoOpen}
+          title={memoOpen ? undefined : '누르면 메모를 모두 볼 수 있어요'} onClick={() => setMemoOpen((open) => !open)}>
+          내 메모: {reservation.requestNote}
+        </button>
       )}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.reservationFoot}>
-        {reservation.requestNote && (
-          <button type="button" className={styles.reservationRequest} aria-expanded={memoOpen}
-            title={memoOpen ? undefined : '누르면 메모를 모두 볼 수 있어요'} onClick={() => setMemoOpen((open) => !open)}>
-            내 메모: {reservation.requestNote}
-          </button>
+        {reservation.petId && (active || reservation.petInfo === 'full') && (
+          <ReservationSharing reservation={reservation} onChanged={onChanged} />
         )}
         {active && (confirming ? (
           <span className={styles.reservationConfirm}>

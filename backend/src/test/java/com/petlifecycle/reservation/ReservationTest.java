@@ -402,9 +402,8 @@ class ReservationTest {
 
         var made = guardian.request(placeId, sharing(pet, List.of("vaccine", "profile", "allergy")), principal(guardianId));
         assertEquals(List.of("profile", "allergy", "vaccine"), made.sharedItems());
-        var before = business.pet("0000000521", made.id(), principal(owner));
-        assertEquals("basic", before.level());
-        assertTrue(before.careNotes().isEmpty() && before.records().isEmpty(), "확정 전에는 이름·종·품종·나이만");
+        assertEquals("waiting", made.petInfo());
+        assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "확정 전에는 볼 수 없다");
 
         business.confirm("0000000521", made.id(), null, principal(owner));
         var after = business.pet("0000000521", made.id(), principal(owner));
@@ -414,7 +413,7 @@ class ReservationTest {
         assertHidden(() -> business.pet("0000000521", made.id(), principal(guardianId)), "업체 계정이 아니면 볼 수 없다");
 
         visitedDaysAgo(made.id(), 7);
-        assertEquals("full", business.pet("0000000521", made.id(), principal(owner)).level());
+        assertEquals("콩이", business.pet("0000000521", made.id(), principal(owner)).name());
         visitedDaysAgo(made.id(), 8);
         assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "방문하고 7일이 지나면 볼 수 없다");
         visitedDaysAgo(made.id(), -1);
@@ -422,7 +421,7 @@ class ReservationTest {
         guardian.share(made.id(), new GuardianReservationController.Sharing(List.of()), principal(guardianId));
         assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "멈추면 바로 볼 수 없다");
         guardian.share(made.id(), new GuardianReservationController.Sharing(List.of("allergy")), principal(guardianId));
-        assertEquals("full", business.pet("0000000521", made.id(), principal(owner)).level());
+        assertEquals(List.of("allergy"), business.pet("0000000521", made.id(), principal(owner)).items());
         guardian.cancel(made.id(), principal(guardianId));
         assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "취소하면 볼 수 없다");
     }

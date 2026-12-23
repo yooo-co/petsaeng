@@ -770,26 +770,18 @@
   }
 }
 
-// 카드 맨 아래: 넓은 화면은 내 메모와 버튼을 한 줄에, 좁은 화면은 버튼을 메모 아래로
+// 카드 맨 아래: 왼쪽은 정보 공유, 오른쪽은 버튼. 자리가 모자라면 버튼이 다음 줄로
 .reservationFoot {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem 1rem;
 
   &:empty { display: none; }
 
-  > button {
-    flex: 1;
-    min-inline-size: 0;
-  }
-
   > span {
     flex: none;
     margin-inline-start: auto;
-  }
-
-  @media (max-width: 40rem) {
-    flex-direction: column;
-    align-items: stretch;
   }
 }
 
@@ -1448,9 +1440,10 @@
 
 // 예약 종류(진료·건강검진·예방접종 등)
 // 내 메모: 한 줄만 보이고 넘치면 …, 누르면 모두 펼친다
-.page .reservationFoot .reservationRequest {
+.page .reservations .reservationRequest {
   display: block;
   min-block-size: 0;
+  margin-block-start: 0.4rem;
   padding: 0;
   border: 0;
   border-radius: 0.25rem;
@@ -1537,7 +1530,6 @@
   max-inline-size: 100%;
   min-block-size: 0;
   gap: 0.3rem;
-  margin-block-start: 0.2rem;
   padding: 0.25rem 0;
   border: 0;
   background: none;

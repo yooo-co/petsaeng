@@ -69,8 +69,6 @@ export async function updateSharing(reservationId: string, items: ShareItem[]): 
 
 /** 업체가 보는 반려동물 정보. 보호자가 고르지 않은 값은 null이거나 빈 목록이다. */
 export type SharedPet = {
-  /** basic: 확정 전이라 이름·종·품종·나이만 */
-  level: 'basic' | 'full'
   items: ShareItem[]
   /** 볼 수 있는 마지막 날 */
   until: string | null

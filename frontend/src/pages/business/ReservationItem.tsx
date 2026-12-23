@@ -9,7 +9,7 @@ import styles from './BusinessConsole.module.scss'
 /**
  * 예약 한 건(업체 화면).
  * 윗줄: 시각·상태·예약 경로(·확인 중이면 바꾸기 전 시각), 가운데: 진료 종류·반려동물·보호자·전화를 아이콘과 한 줄로,
- * 보호자가 남긴 말(회색 칸), 아랫줄: 버튼.
+ * 보호자가 남긴 말(회색 칸), 아랫줄: 왼쪽은 반려동물 정보(확정된 예약만), 오른쪽은 버튼.
  * compact: 홈의 오늘 예약처럼 짧게(상태·메모·버튼을 숨긴다)
  */
 export default function ReservationItem({ reservation, compact = false, actions }: {
@@ -20,6 +20,11 @@ export default function ReservationItem({ reservation, compact = false, actions 
   const expired = isExpired(reservation) || undefined
   // 확정된 예약은 지금 시각만 중요해서, 바꾸기 전 시각은 아직 확인 중일 때만 보여 준다.
   const moved = reservation.previousStartsAt && reservation.status === 'requested'
+  const canSeePet = reservation.petInfo === 'full'
+  // 버튼이 없는 까닭을 알 수 있게, 펫생에서 온 확정 예약인데 보호자가 공유하지 않았으면 한마디 적는다.
+  const notShared = !compact && !expired && reservation.status === 'confirmed' && reservation.source === 'petsaeng'
+    && !reservation.sharedItems.length
+  const buttons = !compact && actions
   return (
     <li className={styles.reservation} data-status={reservation.status} data-expired={expired} data-compact={compact || undefined}>
       <div className={styles.reservationTop}>
@@ -67,7 +72,6 @@ export default function ReservationItem({ reservation, compact = false, actions 
         )}
       </ul>
 
-      <SharedPetButton reservation={reservation} />
       {!compact && reservation.requestNote && (
         <p className={styles.requestNote} aria-label="보호자가 남긴 말">{reservation.requestNote}</p>
       )}
@@ -76,7 +80,13 @@ export default function ReservationItem({ reservation, compact = false, actions 
           <MessageSquareText size={14} aria-hidden="true" /> {reservation.businessNote}
         </p>
       )}
-      {!compact && actions && <div className={styles.reservationActions}>{actions}</div>}
+      {(canSeePet || notShared || buttons) && (
+        <div className={styles.reservationFooter}>
+          {canSeePet && <SharedPetButton reservation={reservation} />}
+          {notShared && <p className={styles.notShared}>공유된 반려동물 정보 없음</p>}
+          {buttons && <div className={styles.reservationActions}>{buttons}</div>}
+        </div>
+      )}
     </li>
   )
 }

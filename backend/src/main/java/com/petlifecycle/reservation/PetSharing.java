@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
  * 예약한 업체에 반려동물 정보를 보여 주는 규칙.
  * <ul>
  * <li>보호자가 동의하고 고른 항목만 보여 준다. 고르지 않은 항목은 응답에 담지 않는다.</li>
- * <li>확정 전에는 이름·종·품종·나이만, 확정되면 고른 항목을, 방문하고 7일이 지나면 아무것도 보여 주지 않는다.</li>
+ * <li>확정된 때부터 방문하고 7일까지만 보여 준다. 확정 전에는 아무것도 보여 주지 않는다.</li>
  * <li>거절·취소되거나 보호자가 공유를 멈추면 바로 볼 수 없다.</li>
  * <li>공유한 보호자가 그 반려동물을 더는 관리하지 않으면 볼 수 없다.</li>
  * </ul>
@@ -41,10 +41,10 @@ class PetSharing {
         this.database = database;
     }
 
-    /** none(볼 수 없음), basic(확정 전: 이름·종·품종·나이), full(고른 항목 모두) */
+    /** none(볼 수 없음), waiting(보호자는 동의했고 확정되면 보임), full(고른 항목이 보임) */
     static String level(List<String> items, String status, LocalDateTime startsAt, LocalDateTime endsAt, LocalDateTime now) {
         if (items.isEmpty()) return "none";
-        if ("requested".equals(status)) return items.contains("profile") && startsAt.isAfter(now) ? "basic" : "none";
+        if ("requested".equals(status)) return startsAt.isAfter(now) ? "waiting" : "none";
         if ("confirmed".equals(status)) return now.toLocalDate().isAfter(until(startsAt, endsAt)) ? "none" : "full";
         return "none";
     }
@@ -96,21 +96,18 @@ class PetSharing {
     record Entry(String category, String title, String notes, LocalDate date) {}
 
     /**
-     * 업체에 보이는 반려동물 정보. 보호자가 고르지 않았거나 아직 볼 수 없는 값은 null이나 빈 목록이다.
+     * 업체에 보이는 반려동물 정보. 보호자가 고르지 않은 값은 null이나 빈 목록이다.
      *
-     * @param level basic 또는 full
-     * @param items 보호자가 고른 항목. basic이면 확정된 뒤에 보일 항목이다
-     * @param until 볼 수 있는 마지막 날. basic이면 null
+     * @param items 보호자가 고른 항목
+     * @param until 볼 수 있는 마지막 날
      */
-    record PetInfo(String level, List<String> items, LocalDate until, String name, String species, String breed,
+    record PetInfo(List<String> items, LocalDate until, String name, String species, String breed,
             Integer ageMonths, LocalDate birthDate, String sex, Boolean neutered, boolean photo, String registrationNumber,
             List<Note> careNotes, List<Entry> records) {}
 
     /** 이 업체의 예약일 때만 부른다. 볼 수 없는 때면 404 */
     PetInfo read(Reservation reservation) {
-        var level = reservation.petInfo();
         var pet = visiblePet(reservation);
-        var full = "full".equals(level);
         var items = reservation.sharedItems();
         var profile = items.contains("profile");
         return database.query("""
@@ -119,14 +116,14 @@ class PetSharing {
                 """, (row, n) -> {
             var birth = profile ? row.getObject("birth_date", LocalDate.class) : null;
             var today = ReservationRepository.now().toLocalDate();
-            return new PetInfo(level, items, full ? reservation.petInfoUntil() : null, row.getString("name"),
+            return new PetInfo(items, reservation.petInfoUntil(), row.getString("name"),
                     row.getString("species"), profile ? row.getString("breed") : null,
                     birth == null ? null : (int) Period.between(birth, today).toTotalMonths(),
-                    full ? birth : null, full && profile ? row.getString("sex") : null,
-                    full && profile ? row.getObject("neutered", Boolean.class) : null,
-                    full && profile && row.getBoolean("has_photo"),
-                    full && items.contains("registration") ? row.getString("registration_number") : null,
-                    full ? notes(pet, items) : List.of(), full ? records(pet, items) : List.of());
+                    birth, profile ? row.getString("sex") : null,
+                    profile ? row.getObject("neutered", Boolean.class) : null,
+                    profile && row.getBoolean("has_photo"),
+                    items.contains("registration") ? row.getString("registration_number") : null,
+                    notes(pet, items), records(pet, items));
         }, pet).stream().findFirst().orElseThrow(PetSharing::hidden);
     }
 
@@ -134,7 +131,7 @@ class PetSharing {
 
     Photo photo(Reservation reservation) {
         var pet = visiblePet(reservation);
-        if (!"full".equals(reservation.petInfo()) || !reservation.sharedItems().contains("profile")) throw hidden();
+        if (!reservation.sharedItems().contains("profile")) throw hidden();
         return database.query("SELECT photo_data, photo_content_type FROM pets WHERE id = ? AND photo_data IS NOT NULL",
                 (row, n) -> new Photo(row.getBytes("photo_data"), row.getString("photo_content_type")), pet)
                 .stream().findFirst().orElseThrow(PetSharing::hidden);
@@ -142,7 +139,7 @@ class PetSharing {
 
     /** 지금 볼 수 있는 반려동물의 id. 공유한 보호자가 여전히 관리하는지도 볼 때마다 확인한다. */
     private UUID visiblePet(Reservation reservation) {
-        if ("none".equals(reservation.petInfo()) || reservation.petId() == null) throw hidden();
+        if (!"full".equals(reservation.petInfo()) || reservation.petId() == null) throw hidden();
         return database.query("""
                 SELECT p.id FROM reservations r JOIN pets p ON p.id = r.pet_id
                 LEFT JOIN pet_family_members f ON f.pet_id = p.id AND f.member_id = r.guardian_id

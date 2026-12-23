@@ -20,7 +20,7 @@ import java.util.UUID;
  * @param petSpecies 반려동물 종(dog, cat, rabbit, small, ferret, bird, reptile, other)
  * @param petSpeciesNote 종이 other일 때 적은 이름(예: 고슴도치)
  * @param sharedItems 보호자가 업체에 보여 주기로 한 반려동물 정보(PetSharing.ITEMS). 없으면 빈 목록
- * @param petInfo 업체가 지금 볼 수 있는 만큼: none, basic(확정 전), full
+ * @param petInfo 업체가 지금 볼 수 있는지: none, waiting(확정되면 보임), full
  * @param petInfoUntil 확정되면 볼 수 있는 마지막 날. 공유하지 않으면 null
  */
 record Reservation(UUID id, String businessNumber, String businessName, UUID placeId, String category,
