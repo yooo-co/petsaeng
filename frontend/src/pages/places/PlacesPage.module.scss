@@ -195,20 +195,6 @@
   font-size: 0.85rem;
 }
 
-.reset {
-  align-self: flex-start;
-  margin-block-start: 0.3rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: colors.$color-accent;
-  font: inherit;
-  font-size: 0.82rem;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-
 .searchHere {
   position: absolute;
   inset-block-start: 0.9rem;

@@ -233,8 +233,13 @@ export function Component() {
   }
 
   function findNearby(nextRadius = radius) {
-    setRadius(nextRadius)
     setLocationError('')
+    // 켜진 거리를 다시 누르면 끄고 지도에 보이는 업체로 돌아간다.
+    if (mode.kind === 'nearby' && mode.radius === nextRadius) {
+      backToMap()
+      return
+    }
+    setRadius(nextRadius)
     if (mode.kind === 'nearby') {
       void run({ ...mode, radius: nextRadius })
       return
@@ -342,8 +347,9 @@ export function Component() {
         </div>
         <div className={styles.nearby} role="group" aria-label="내 주변에서 찾기">
           <button type="button" className={styles.nearbyButton} aria-pressed={mode.kind === 'nearby'}
-            disabled={locating} onClick={() => findNearby()}>
+            disabled={locating} onClick={() => (mode.kind === 'nearby' ? backToMap() : findNearby())}>
             <Navigation size={15} aria-hidden="true" /> {locating ? '위치 찾는 중' : '내 주변'}
+            {mode.kind === 'nearby' && <X size={14} aria-hidden="true" />}
           </button>
           {radiusOptions.map((option) => (
             <button key={option} type="button" className={styles.radius} disabled={locating}
@@ -379,9 +385,6 @@ export function Component() {
             {headingOf(mode, mapAvailable)}
             <span>{results.length}{truncated && '+'}곳</span>
           </h2>
-          {mode.kind !== 'map' && mapAvailable && (
-            <button type="button" className={styles.reset} onClick={backToMap}>지도에서 직접 찾기로 돌아가기</button>
-          )}
           <p role="status" className={styles.note}>
             {status === 'loading' && '불러오는 중이에요.'}
             {status === 'error' && '업체를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}
