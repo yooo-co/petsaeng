@@ -105,6 +105,11 @@ export function updateEntry(id: string, data: object) {
   })
 }
 
+/** '했어요': 오늘이거나 지난 일정을 기록으로 바꾼다. */
+export function completeEntry(id: string) {
+  return apiFetch(`${notebookEndpoint}/entries/${id}/complete`, { method: 'POST' })
+}
+
 export function deleteEntry(id: string) {
   return apiFetch(`${notebookEndpoint}/entries/${id}`, { method: 'DELETE' })
 }

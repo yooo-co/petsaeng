@@ -98,7 +98,7 @@ export function Component() {
                 {query || past && category ? '검색 결과가 없어요.' : past ? '아직 저장된 과거 이력이 없어요.' : '다가오는 일정이 없어요.'}
               </p>
             ) : <NotebookList items={shown} pets={pets} showPet={!pet && pets.length > 1}
-              onEdit={edit} />}
+              onEdit={edit} onChanged={saveEntry} />}
       </section>
       <EntryEditor editing={editing} pets={pets} close={() => setEditing(null)} onSaved={saveEntry} onDeleted={removeEntry} />
     </GuardianShell>

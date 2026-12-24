@@ -9,17 +9,18 @@ import styles from './PetNotebook.module.scss'
  * 다가오는 일정·과거 이력 목록. 확정 예약은 '내 예약'에서 바꾸므로 여기서는 보여 주기만 한다.
  * showPet: 여러 반려동물이 섞인 목록에서 반려동물 이름을 함께 보여 준다.
  */
-export default function NotebookList({ items, pets, showPet = false, onEdit }: {
+export default function NotebookList({ items, pets, showPet = false, onEdit, onChanged }: {
   items: NotebookItem[]
   pets: Pet[]
   showPet?: boolean
   onEdit: (entry: NotebookEntry) => void
+  onChanged: (entry: NotebookEntry) => void
 }) {
   const today = localDate()
   return (
     <ul className={styles.entries}>
       {items.map((item) => item.type === 'entry' ? (
-        <NotebookEntryRow key={item.entry.id} entry={item.entry} showPet={showPet} onEdit={onEdit}
+        <NotebookEntryRow key={item.entry.id} entry={item.entry} showPet={showPet} onEdit={onEdit} onChanged={onChanged}
           pet={pets.find(({ id }) => id === item.entry.petId)} />
       ) : (
         <li key={item.reservation.id} className={styles.scheduleReservation}>

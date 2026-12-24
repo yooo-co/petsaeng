@@ -129,6 +129,19 @@ class PetNotebookController {
         return new Entry(entryId, current.petId(), current.kind(), input.category(), title, notes, input.date());
     }
 
+    /** '했어요': 오늘이거나 지난 일정을 기록으로 바꾼다. 이미 기록이면 그대로 둔다(두 번 눌러도 안전하게). */
+    @PostMapping("/entries/{entryId}/complete")
+    @Transactional
+    Entry completeEntry(@PathVariable("entryId") UUID entryId, @AuthenticationPrincipal MemberPrincipal member) {
+        var current = entry(entryId, member);
+        if (current.date().isAfter(LocalDate.now(KOREA))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "아직 날짜가 되지 않은 일정이에요.");
+        }
+        database.update("UPDATE pet_notebook_entries SET kind = 'record' WHERE id = ?", entryId);
+        return new Entry(entryId, current.petId(), "record", current.category(), current.title(), current.notes(),
+                current.date());
+    }
+
     @DeleteMapping("/entries/{entryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional

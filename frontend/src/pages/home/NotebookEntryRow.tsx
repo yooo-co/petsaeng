@@ -1,19 +1,53 @@
-import { SquarePen } from 'lucide-react'
-import { categoryLabels, formatDate } from '../../api/petNotebook'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { Check, SquarePen } from 'lucide-react'
+import { apiError } from '../../api/http'
+import { categoryLabels, completeEntry, formatDate, localDate } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
 
+const failed = '기록으로 바꾸지 못했어요. 다시 시도해 주세요.'
+
 /**
  * 수첩의 기록·일정 한 줄. 그 반려동물을 관리할 수 있으면(주인, 관리 권한이 있는 가족) 누가 적었든 고치고 지울 수 있다.
- * showPet: 여러 반려동물이 섞인 목록(다가오는 일정)에서 반려동물 이름을 함께 보여 준다.
+ * 오늘이거나 지난 일정은 '했어요'를 누르면 기록으로 바뀐다.
+ * showPet: 여러 반려동물이 섞인 목록에서 반려동물 이름을 함께 보여 준다.
  */
-export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit }: {
+export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, onChanged }: {
   entry: NotebookEntry
   pet: Pet | undefined
   showPet?: boolean
   onEdit: (entry: NotebookEntry) => void
+  onChanged: (entry: NotebookEntry) => void
 }) {
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const canManage = !!pet?.canManagePet
+  const canComplete = canManage && entry.kind === 'schedule' && entry.date <= localDate()
+
+  async function complete() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const response = await completeEntry(entry.id)
+      if (response.status === 401) {
+        navigate('/', { replace: true })
+        return
+      }
+      if (!response.ok) {
+        setError((await apiError(response, failed)).message)
+        return
+      }
+      onChanged(await response.json())
+    } catch {
+      setError(failed)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <li className={canManage ? styles.entryRow : undefined}>
       <time dateTime={entry.date}>{formatDate(entry.date)}</time>
@@ -21,6 +55,13 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit }
         <strong>{entry.title}</strong>
         <small>{showPet && pet && `${pet.name} · `}{categoryLabels[entry.category]}</small>
         {entry.notes && <p>{entry.notes}</p>}
+        {canComplete && (
+          <button type="button" className={styles.complete} disabled={busy} aria-label={`${entry.title} 했어요`}
+            onClick={() => void complete()}>
+            <Check size={15} aria-hidden="true" /> 했어요
+          </button>
+        )}
+        {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
       {canManage && (
         <button type="button" className={styles.editIcon} aria-label={`${entry.title} 수정`}

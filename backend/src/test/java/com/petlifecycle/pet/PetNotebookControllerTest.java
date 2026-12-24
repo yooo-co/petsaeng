@@ -244,6 +244,31 @@ class PetNotebookControllerTest {
         assertEquals(List.of(), notebook.list(stranger.member()).reservations(), "남의 예약");
     }
 
+    @Test
+    void scheduleBecomesARecordOnlyWhenItsDayHasCome() {
+        var owner = member("complete-owner@example.test", 'o');
+        var stranger = member("complete-stranger@example.test", 'p');
+        var petId = UUID.randomUUID();
+        database.update("INSERT INTO pets (id, owner_id, name, species) VALUES (?, ?, '콩이', 'dog')",
+                petId, owner.member().id());
+        var today = LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
+        var due = notebook.addEntry(petId, new PetNotebookController.EntryInput("schedule", "medication", "약 먹이기",
+                "식후", today), owner.member());
+        var later = notebook.addEntry(petId, new PetNotebookController.EntryInput("schedule", "vaccine", "접종", "",
+                today.plusDays(1)), owner.member());
+
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> notebook.completeEntry(due.id(), stranger.member())).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> notebook.completeEntry(later.id(), owner.member())).getStatusCode(), "아직 오지 않은 날");
+        var done = notebook.completeEntry(due.id(), owner.member());
+        assertEquals("record", done.kind());
+        assertEquals("식후", done.notes());
+        assertEquals("record", notebook.completeEntry(due.id(), owner.member()).kind(), "두 번 눌러도 그대로");
+        assertEquals("record", notebook.list(owner.member()).entries().stream()
+                .filter(entry -> entry.id().equals(due.id())).findFirst().orElseThrow().kind());
+    }
+
     private UUID reservation(Actor guardian, UUID petId, String status, java.time.LocalDateTime startsAt) {
         var id = UUID.randomUUID();
         database.update("""

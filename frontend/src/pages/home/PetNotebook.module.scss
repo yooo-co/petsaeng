@@ -1047,6 +1047,24 @@
   }
 }
 
+// 오늘이거나 지난 일정을 기록으로 바꾸는 버튼
+.page .complete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-block-size: 2rem;
+  margin-block-start: 0.5rem;
+  padding: 0.2rem 0.75rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 999px;
+  background: none;
+  color: colors.$color-accent;
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  &:hover { background: colors.$color-selected-background; }
+}
+
 // 왼쪽 서랍: 반려동물 목록(수첩에서만) 아래 메뉴
 .side {
   display: grid;

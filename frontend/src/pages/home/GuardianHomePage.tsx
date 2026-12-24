@@ -150,7 +150,7 @@ export function Component() {
             {upcoming.length ? (
               <>
                 <NotebookList items={upcoming.slice(0, shown)} pets={notebook.pets} showPet
-                  onEdit={editEntry} />
+                  onEdit={editEntry} onChanged={saveEntry} />
                 <AllLink to="/home/entries" label="전체 일정 보기" count={upcoming.length} />
               </>
             ) : <p className={styles.muted}>다가오는 일정이 없어요.</p>}
@@ -167,7 +167,7 @@ export function Component() {
               {history.length ? (
                 <>
                   <NotebookList items={history.slice(0, shown)} pets={notebook.pets}
-                    onEdit={editEntry} />
+                    onEdit={editEntry} onChanged={saveEntry} />
                   <AllLink to={`/home/entries?view=past&pet=${pet.id}`} label="전체 이력 보기" count={history.length} />
                 </>
               ) : <p className={styles.muted} role="status">아직 저장된 과거 이력이 없어요.</p>}
