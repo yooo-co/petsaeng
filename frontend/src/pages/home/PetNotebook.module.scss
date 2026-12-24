@@ -514,6 +514,7 @@
 
     // 휴대폰에서도 다섯 개가 한 줄에 들어가게
     @media (max-width: 30rem) { padding-inline: 0.7rem; }
+    @media (max-width: 22rem) { padding-inline: 0.5rem; }
 
     &:has(:checked) {
       border-color: colors.$color-accent;
@@ -548,10 +549,8 @@
 }
 
 .page .careDelete {
-  inline-size: 2.6rem;
   margin-inline-end: auto;
-  padding: 0;
-  border-color: transparent;
+  border-color: colors.$color-danger-border;
   color: colors.$color-danger;
 
   &:hover { background: colors.$color-danger-soft; }
