@@ -144,16 +144,21 @@ export function formatDate(date: string) {
   return date.split('-').map(Number).join('. ')
 }
 
-const pendingInviteKey = 'pet-lifecycle.pending-family-invite'
+/** 로그인해야 열 수 있는 링크: 가족 초대, 기록 넘겨받기. 주소의 토큰은 서버에 남지 않게 # 뒤에 둔다. */
+const linkPages = ['family-invite', 'pet-transfer']
+const pendingLinkKey = 'pet-lifecycle.pending-link'
 
-export function rememberFamilyInvite(hash: string) {
-  if (/^#[0-9a-f-]{36}$/.test(hash)) sessionStorage.setItem(pendingInviteKey, hash)
+export const isLinkPage = (next: string | null) => !!next && linkPages.includes(next)
+
+/** 로그인이나 가입을 마치면 돌아갈 수 있게 링크를 기억한다. */
+export function rememberLink(next: string | null, hash: string) {
+  if (isLinkPage(next) && /^#[0-9a-f-]{36}$/.test(hash)) sessionStorage.setItem(pendingLinkKey, `/${next}${hash}`)
 }
 
-export function takeFamilyInvitePath() {
-  const hash = sessionStorage.getItem(pendingInviteKey)
-  sessionStorage.removeItem(pendingInviteKey)
-  return hash && /^#[0-9a-f-]{36}$/.test(hash) ? `/family-invite${hash}` : null
+export function takeLinkPath() {
+  const path = sessionStorage.getItem(pendingLinkKey)
+  sessionStorage.removeItem(pendingLinkKey)
+  return path && /^\/[a-z-]+#[0-9a-f-]{36}$/.test(path) ? path : null
 }
 
 /** 드롭다운(components/Select)에 넣는 목록 */

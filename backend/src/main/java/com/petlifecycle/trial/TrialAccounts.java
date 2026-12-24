@@ -25,6 +25,11 @@ public final class TrialAccounts {
 
     static final UUID ADULT_DOG = id(11);
     static final UUID PUPPY = id(12);
+    /** 가족(이바다)이 키우다 보호자 체험에게 넘겨주려는 강아지 */
+    static final UUID MOVING_DOG = id(13);
+    static final List<UUID> PETS = List.of(ADULT_DOG, PUPPY, MOVING_DOG);
+    /** 그 강아지를 넘겨받는 링크. 체험 보호자만 쓸 수 있다(PetTransferController). */
+    static final String MOVING_TOKEN = id(21).toString();
 
     static final String CLINIC = "9990000011";
     static final String NIGHT_CLINIC = "9990000012";
@@ -37,6 +42,11 @@ public final class TrialAccounts {
             List.of(CLINIC, NIGHT_CLINIC, PENDING_CLINIC, PENDING_SALON, REJECTED_HOTEL);
 
     private TrialAccounts() {}
+
+    /** 체험에 쓰는 가상 회원인지(로그인할 수 없는 가족·신청자 포함) */
+    public static boolean isMember(UUID member) {
+        return MEMBERS.contains(member);
+    }
 
     /** 체험 계정이면 그 역할, 아니면 null */
     public static Role roleOf(Object principal) {

@@ -41,7 +41,8 @@ public class TrialGuardFilter extends OncePerRequestFilter {
             "/api/signup", "/api/identity-verifications/.*", "/api/businesses/.*");
 
     private static final List<Pattern> MEMBER_CHANGES = patterns(
-            "/api/pet-notebook/pets/" + ID + "/(entries|care-notes|questions|family-invites)",
+            "/api/pet-notebook/pets/" + ID + "/(entries|care-notes|questions|family-invites|transfer)",
+            "/api/pet-notebook/transfers/(preview|accept)",
             "/api/pet-notebook/pets/" + ID + "/family/" + ID + "/permission",
             "/api/pet-notebook/(entries|care-notes)/" + ID,
             "/api/pet-notebook/entries/" + ID + "/complete",

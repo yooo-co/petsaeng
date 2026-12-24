@@ -75,6 +75,13 @@ public class TrialData {
         return places.contains(placeId.toLowerCase(java.util.Locale.ROOT));
     }
 
+    /** 보호자 체험이 넘겨받을 강아지가 아직 기다리고 있는지 */
+    boolean transferWaiting() {
+        var waiting = database.queryForObject("SELECT COUNT(*) FROM pet_transfers WHERE token_hash = ? AND accepted_by IS NULL",
+                Integer.class, Sha256.hex(TrialAccounts.MOVING_TOKEN));
+        return waiting != null && waiting > 0;
+    }
+
     @EventListener(ApplicationReadyEvent.class)
     void prepare() {
         if (!enabled) return;
@@ -116,6 +123,8 @@ public class TrialData {
     // ── 지우기 ──────────────────────────────────────────────
 
     private void clear() {
+        // 넘겨주기로 주인이 바뀌었어도 체험용 반려동물은 모두 처음부터 다시 만든다.
+        for (var pet : TrialAccounts.PETS) database.update("DELETE FROM pets WHERE id = ?", pet);
         for (var member : TrialAccounts.MEMBERS) {
             database.update("DELETE FROM reservations WHERE guardian_id = ?", member);
             database.update("DELETE FROM pets WHERE owner_id = ?", member);
@@ -190,6 +199,9 @@ public class TrialData {
         record(adult, "medical", "건강검진", "혈액검사는 모두 정상 범위였어요. 심장 소리도 괜찮다고 했어요.", 350);
         record(adult, "other", "몸무게 5.0kg", "", 350);
         schedule(adult, "medication", "심장사상충 예방약 먹이기", "저녁 먹고 바로", 9);
+        // '했어요'를 눌러 볼 수 있는 지난 일정과 오늘 일정
+        schedule(adult, "medication", "관절 영양제 먹이기", "아침 사료에 섞어서", -1);
+        schedule(adult, "other", "발톱 깎기", "", 0);
         schedule(adult, "vaccine", "광견병 예방접종", "작년 접종일에서 1년이 되는 날이에요.", 30);
         schedule(adult, "grooming", "미용 예약하기", "", 16);
 
@@ -208,6 +220,24 @@ public class TrialData {
         schedule(puppy, "vaccine", "광견병 예방접종", "", 15);
         schedule(puppy, "medical", "중성화 수술 상담", "6개월이 지나면 상담하기로 했어요.", 35);
         schedule(puppy, "other", "퍼피 클래스 첫 수업", "간식과 긴 리드줄 챙기기", 4);
+
+        // 두부: 이바다가 키우던 강아지. 보호자 체험에서 기록을 넘겨받아 볼 수 있다.
+        var moving = TrialAccounts.MOVING_DOG;
+        database.update("""
+                INSERT INTO pets (id, owner_id, name, species, birth_date, registration_number, sex, breed, neutered)
+                VALUES (?, ?, '두부', 'dog', ?, '000000000000013', ?, '비숑 프리제', TRUE)
+                """, moving, TrialAccounts.FAMILY, today.minusYears(3).minusMonths(2), "male");
+        careNote(moving, "allergy", "소고기를 먹으면 배에 붉은 점이 올라와요.");
+        careNote(moving, "behavior", "처음 보는 강아지에게는 천천히 다가가야 해요.");
+        record(moving, "vaccine", "종합백신 추가접종", "이상 반응은 없었어요.", 60);
+        record(moving, "medical", "슬개골 검사", "왼쪽 1기라 미끄러운 바닥을 조심하라고 했어요.", 60);
+        record(moving, "medication", "심장사상충 예방약", "", 24);
+        record(moving, "grooming", "전체 미용", "", 30);
+        database.update("""
+                INSERT INTO pet_transfers (id, token_hash, pet_id, from_member, items, created_at, expires_at)
+                VALUES (?, ?, ?, ?, 'daily,care_other', ?, ?)
+                """, UUID.randomUUID(), Sha256.hex(TrialAccounts.MOVING_TOKEN), moving, TrialAccounts.FAMILY, now(),
+                Timestamp.from(Instant.now().plus(Duration.ofDays(7))));
     }
 
     private void record(UUID pet, String category, String title, String notes, int daysAgo) {

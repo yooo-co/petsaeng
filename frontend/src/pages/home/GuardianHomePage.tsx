@@ -6,6 +6,8 @@ import type { NotebookEntry, Pet } from '../../api/petNotebook'
 import GuardianShell from './GuardianShell'
 import EntryEditor, { type EntryEditing } from './EntryEditor'
 import NotebookList from './NotebookList'
+import PetTransfer from './PetTransfer'
+import TrialTransfer from './TrialTransfer'
 import { pastItems, upcomingItems } from './notebookLists'
 import useNotebook from './useNotebook'
 import PetChat from './PetChat'
@@ -43,7 +45,7 @@ export function Component() {
   const { notebook, failed, recordArrived, reload, addPet, updatePet, saveEntry, removeEntry } = useNotebook()
   const [params] = useSearchParams()
   const [picked, setPicked] = useState(() => params.get('pet') ?? '')
-  const [editor, setEditor] = useState<'pet' | 'profile' | 'family' | null>(null)
+  const [editor, setEditor] = useState<'pet' | 'profile' | 'family' | 'transfer' | null>(null)
   const [editing, setEditing] = useState<EntryEditing | null>(null)
   const [busy, setBusy] = useState(false)
   // 고른 반려동물. 아직 안 골랐거나 목록에서 없어졌으면 첫 번째
@@ -92,6 +94,10 @@ export function Component() {
       <Modal open={editor === 'family' && !!pet} title={`${pet?.name} 가족 초대`} onClose={() => setEditor(null)}>
         {pet && <PetFamilySharing petId={pet.id} close={() => setEditor(null)} onPermissionChanged={reload} />}
       </Modal>
+      <Modal open={editor === 'transfer' && !!pet} title={`${pet?.name} 기록 넘겨주기`} onClose={() => setEditor(null)}>
+        {pet && <PetTransfer pet={pet} close={() => setEditor(null)} />}
+      </Modal>
+      <TrialTransfer />
       {failed && <p className={styles.error} role="alert">수첩을 불러올 수 없어요. 새로고침해 주세요.</p>}
       {recordArrived && (
         <p className={styles.arrived} role="status">병원이 방문 기록을 남겼어요. 과거 이력에서 확인해 보세요.</p>
@@ -135,6 +141,9 @@ export function Component() {
                     <button type="button" aria-haspopup="dialog" onClick={() => setEditor('family')}>
                       <UserRoundPlus size={16} aria-hidden="true" /> 가족 초대
                     </button>
+                    {pet.owned && (
+                      <button type="button" aria-haspopup="dialog" onClick={() => setEditor('transfer')}>기록 넘겨주기</button>
+                    )}
                   </div>
                 )}
               </div>

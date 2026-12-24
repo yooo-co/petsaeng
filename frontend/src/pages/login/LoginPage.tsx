@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { rememberFamilyInvite, takeFamilyInvitePath } from '../../api/petNotebook'
+import { isLinkPage, rememberLink, takeLinkPath } from '../../api/petNotebook'
 import { rememberLoginId, rememberedLoginId } from '../../api/rememberedLogin'
 import { getMemberProfile, login, memberHome } from '../../api/session'
 import AccountLayout from './AccountLayout'
@@ -29,8 +29,8 @@ export default function LoginPage() {
       const response = await login(form.get('email'), form.get('password'))
       if (response.ok) {
         rememberLoginId(form.get('remember') ? String(form.get('email') ?? '').trim() : null)
-        if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
-        const invitePath = takeFamilyInvitePath()
+        rememberLink(next, window.location.hash)
+        const invitePath = takeLinkPath()
         if (invitePath) {
           navigate(invitePath)
           return
@@ -51,7 +51,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AccountLayout title="로그인" lead={next !== 'family-invite' && <TrialStart />}>
+    <AccountLayout title="로그인" lead={!isLinkPage(next) && <TrialStart />}>
       <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
         <div className={styles.field}>
           <label htmlFor="login-email">이메일</label>
@@ -83,9 +83,9 @@ export default function LoginPage() {
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
         <Link to="/find-account">아이디 찾기</Link>
         <Link to="/reset-password">비밀번호 찾기</Link>
-        <Link to={next === 'family-invite' ? '/signup?type=guardian' : '/signup'}
+        <Link to={isLinkPage(next) ? '/signup?type=guardian' : '/signup'}
           onClick={() => {
-            if (next === 'family-invite') rememberFamilyInvite(window.location.hash)
+            rememberLink(next, window.location.hash)
           }}>회원가입</Link>
       </nav>
       <div className={styles.divider} id="social-login-title">간편 로그인</div>

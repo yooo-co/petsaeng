@@ -33,16 +33,20 @@ class TrialController {
         this.contexts = contexts;
     }
 
-    /** @param role 지금 체험 중인 역할. 체험 계정으로 로그인하지 않았으면 null */
-    record TrialState(boolean enabled, TrialAccounts.Role role) {}
+    /**
+     * @param role 지금 체험 중인 역할. 체험 계정으로 로그인하지 않았으면 null
+     * @param transferToken 보호자 체험에서 기록을 넘겨받아 볼 수 있는 링크의 토큰. 이미 받았거나 다른 역할이면 null
+     */
+    record TrialState(boolean enabled, TrialAccounts.Role role, String transferToken) {}
 
     record TrialLogin(TrialAccounts.Role role) {}
 
     @GetMapping("/api/trial")
     TrialState state() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        return new TrialState(trial.enabled(),
-                authentication == null ? null : TrialAccounts.roleOf(authentication.getPrincipal()));
+        var role = authentication == null ? null : TrialAccounts.roleOf(authentication.getPrincipal());
+        return new TrialState(trial.enabled(), role,
+                role == TrialAccounts.Role.guardian && trial.transferWaiting() ? TrialAccounts.MOVING_TOKEN : null);
     }
 
     @PostMapping("/api/trial/login")
@@ -65,7 +69,7 @@ class TrialController {
                 principal.getAuthorities()));
         SecurityContextHolder.setContext(context);
         contexts.saveContext(context, request, response);
-        return new TrialState(true, input.role());
+        return new TrialState(true, input.role(), null);
     }
 
     private static MemberPrincipal member(UUID id) {

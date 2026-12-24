@@ -1091,6 +1091,116 @@
 
 .writtenTitle { margin: 0; }
 
+// 기록 넘겨주기 창
+.transfer {
+  display: grid;
+  gap: 1rem;
+
+  p, ul { margin: 0; }
+  ul { padding-inline-start: 1.1rem; }
+
+  h3 {
+    margin: 0 0 0.3rem;
+    font-size: 0.95rem;
+  }
+
+  section, li {
+    font-size: 0.93rem;
+    line-height: 1.55;
+  }
+}
+
+.transferItems {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-block-end: 0.4rem;
+    padding: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.93rem;
+  }
+
+  input {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    accent-color: colors.$color-accent;
+  }
+}
+
+.transfer .transferWarning {
+  color: colors.$color-attention;
+  font-size: 0.88rem;
+}
+
+.transfer .transferNote {
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.7rem;
+  background: colors.$color-selected-background;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+// 넘겨받는 화면의 반려동물 요약
+.received {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid colors.$color-selected-border;
+  border-radius: 1rem;
+  background: colors.$color-selected-background;
+
+  strong { font-size: 1.2rem; }
+
+  p, ul { margin: 0; }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+  }
+
+  b { color: colors.$color-accent; }
+}
+
+// 체험에서만 보이는 안내
+.trialTransfer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px dashed colors.$color-selected-border;
+  border-radius: 0.9rem;
+  background: colors.$color-selected-background;
+  font-size: 0.92rem;
+
+  strong {
+    margin-inline-end: 0.3rem;
+    color: colors.$color-accent;
+  }
+
+  a {
+    color: colors.$color-accent;
+    font-weight: 700;
+  }
+}
+
 // 병원이 방금 기록을 보냈다는 알림
 .arrived {
   margin: 0;

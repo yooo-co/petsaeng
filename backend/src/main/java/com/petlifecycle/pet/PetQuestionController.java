@@ -132,8 +132,12 @@ class PetQuestionController {
                     guide == null ? row.getString("notes") : row.getString("notes") + " (집에서 주의할 점: " + guide + ")"));
         }, petId, MAX_SOURCES);
         database.query("""
-                SELECT r.id, r.service_name, r.starts_at, r.request_note, b.name AS business_name
+                SELECT r.id, r.service_name, r.starts_at, b.name AS business_name,
+                       -- 넘겨받은 반려동물이면 이전 보호자가 병원에 쓴 말은 빼고 방문 사실만 쓴다.
+                       CASE WHEN r.guardian_id = p.owner_id OR EXISTS (SELECT 1 FROM pet_family_members f
+                           WHERE f.pet_id = p.id AND f.member_id = r.guardian_id) THEN r.request_note END AS request_note
                 FROM reservations r JOIN businesses b ON b.business_number = r.business_number
+                JOIN pets p ON p.id = r.pet_id
                 WHERE r.pet_id = ? AND r.status = 'confirmed' ORDER BY r.starts_at DESC LIMIT ?
                 """, (row, index) -> {
             var id = "r-" + row.getObject("id", UUID.class);

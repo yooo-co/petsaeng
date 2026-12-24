@@ -6,7 +6,7 @@ import { completeVerification, startIdentityVerification } from '../../api/ident
 import type { VerificationOutcome } from '../../api/identityVerification'
 import { createAccount } from '../../api/signup'
 import { login } from '../../api/session'
-import { takeFamilyInvitePath } from '../../api/petNotebook'
+import { takeLinkPath } from '../../api/petNotebook'
 import AccountLayout from './AccountLayout'
 import BusinessFields from './BusinessFields'
 import PasswordField from './PasswordField'
@@ -240,7 +240,7 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           if (!business) {
             const session = await login(email, password).catch(() => null)
             if (session?.ok) {
-              navigate(takeFamilyInvitePath() ?? '/home', { replace: true })
+              navigate(takeLinkPath() ?? '/home', { replace: true })
               return
             }
           }
