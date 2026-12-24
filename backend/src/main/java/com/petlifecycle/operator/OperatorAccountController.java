@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.petlifecycle.security.OperatorDetailsService;
 import com.petlifecycle.security.OperatorPermission;
 import com.petlifecycle.security.OperatorPrincipal;
+import com.petlifecycle.trial.TrialAccounts;
 
 /**
  * 운영자 계정 관리. 운영자 관리 권한(PERM_operator_admin)이 있어야 쓸 수 있고(SecurityConfig),
@@ -85,7 +86,8 @@ class OperatorAccountController {
         return database.query("SELECT " + COLUMNS + """
                  WHERE deleted_at IS NULL
                  ORDER BY CASE WHEN role = 'super_admin' THEN 0 ELSE 1 END, CASE WHEN active THEN 0 ELSE 1 END, name
-                """, STORED).stream().map(account -> account.view(viewer)).toList();
+                """, STORED).stream().filter(account -> TrialAccounts.showsOperator(viewer.id(), account.id()))
+                .map(account -> account.view(viewer)).toList();
     }
 
     @PostMapping

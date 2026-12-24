@@ -21,6 +21,8 @@ public final class TrialAccounts {
     /** 가입 심사 화면에 보일 신청자. 로그인할 수 없다. */
     static final UUID APPLICANT = id(4);
     static final UUID OPERATOR = id(5);
+    /** 운영자 관리 화면에 보일 가상 동료. 로그인할 수 없다. */
+    static final List<UUID> COLLEAGUES = List.of(id(6), id(7), id(8));
     static final List<UUID> MEMBERS = List.of(GUARDIAN, HOSPITAL, FAMILY, APPLICANT);
 
     static final UUID ADULT_DOG = id(11);
@@ -42,6 +44,15 @@ public final class TrialAccounts {
             List.of(CLINIC, NIGHT_CLINIC, PENDING_CLINIC, PENDING_SALON, REJECTED_HOTEL);
 
     private TrialAccounts() {}
+
+    /**
+     * 이 운영자에게 저 운영자 계정을 보여 줘도 되는지. 체험 운영자에게는 가상 계정만 보이고(실제 운영자의 이름·연락처를 감춘다),
+     * 실제 운영자에게는 가상 동료가 보이지 않는다.
+     */
+    public static boolean showsOperator(UUID viewer, UUID account) {
+        if (OPERATOR.equals(viewer)) return OPERATOR.equals(account) || COLLEAGUES.contains(account);
+        return !COLLEAGUES.contains(account);
+    }
 
     /** 체험에 쓰는 가상 회원인지(로그인할 수 없는 가족·신청자 포함) */
     public static boolean isMember(UUID member) {

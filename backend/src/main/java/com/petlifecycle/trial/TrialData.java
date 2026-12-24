@@ -527,14 +527,17 @@ public class TrialData {
     private void operatorData() {
         if (database.update("""
                 UPDATE operators SET password_hash = ?, name = '체험 운영자', role = 'operator',
-                    permissions = 'business_review,place_info', active = TRUE, must_change_password = FALSE, deleted_at = NULL
+                    permissions = 'business_review,place_info,operator_admin', active = TRUE, must_change_password = FALSE, deleted_at = NULL
                 WHERE id = ?
                 """, NO_PASSWORD, TrialAccounts.OPERATOR) == 0) {
             database.update("""
                     INSERT INTO operators (id, login_id, password_hash, name, role, permissions, created_at)
-                    VALUES (?, 'trial-operator', ?, '체험 운영자', 'operator', 'business_review,place_info', ?)
+                    VALUES (?, 'trial-operator', ?, '체험 운영자', 'operator', 'business_review,place_info,operator_admin', ?)
                     """, TrialAccounts.OPERATOR, NO_PASSWORD, now());
         }
+        colleague(0, "trial-review", "한서준", "운영팀", "과장", "가입 심사 담당", "business_review", true, false);
+        colleague(1, "trial-places", "윤가을", "고객지원팀", "대리", "병원 정보 담당", "place_info", true, true);
+        colleague(2, "trial-left", "도하진", "운영팀", "사원", "가입 심사 담당", "business_review", false, false);
         business(TrialAccounts.PENDING_CLINIC, TrialAccounts.APPLICANT, "새봄 동물병원 (체험)", "최새봄", "02-0000-0013",
                 "서울특별시 중구 세종대로 99", "hospital", "pending_review", null);
         var document = resource("trial/certificate.png");
@@ -546,6 +549,19 @@ public class TrialData {
                 "서울특별시 중구 을지로 30", "grooming", "pending_review", null);
         business(TrialAccounts.REJECTED_HOTEL, TrialAccounts.APPLICANT, "달빛 펫호텔 (체험)", "최새봄", "02-0000-0015",
                 "서울특별시 종로구 종로 1", "hotel", "rejected", "사업장 주소가 사업자등록 정보와 달라요. 확인한 뒤 다시 신청해 주세요.");
+    }
+
+    /** 운영자 관리 화면에 보일 가상 동료. fresh면 아직 임시 비밀번호를 바꾸지 않은 새 운영자 */
+    private void colleague(int number, String loginId, String name, String department, String grade, String title,
+            String permissions, boolean active, boolean fresh) {
+        var id = TrialAccounts.COLLEAGUES.get(number);
+        database.update("DELETE FROM operators WHERE id = ?", id);
+        database.update("""
+                INSERT INTO operators (id, login_id, password_hash, name, email, phone, department, job_grade, job_title,
+                    role, permissions, active, must_change_password, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'operator', ?, ?, ?, ?)
+                """, id, loginId, NO_PASSWORD, name, loginId + "@example.test", "0100000005" + number, department, grade,
+                title, permissions, active, fresh, ago(Duration.ofDays(60 - number * 20L)));
     }
 
     // ── 도우미 ──────────────────────────────────────────────
