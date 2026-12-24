@@ -51,7 +51,9 @@ export default function TrialBar({ router }: { router: ReturnType<typeof createB
     try {
       await startTrial(next)
       setRole(next)
-      await router.navigate(home)
+      // 이미 그 화면이면 주소가 그대로라 앞 역할로 불러온 내용이 남는다. 새로 연다.
+      if (router.state.location.pathname === home) window.location.reload()
+      else await router.navigate(home)
     } catch (failure) {
       setNotice(failure instanceof Error ? failure.message : '역할을 바꾸지 못했어요.')
     } finally {
