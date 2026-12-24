@@ -11,9 +11,11 @@ import EditorButtons from './EditorButtons'
 type Props = {
   mode: 'pet' | 'record' | 'schedule'
   pet?: Pet
+  /** 어느 반려동물의 기록인지 정해지지 않았을 때(pet이 없을 때) 고를 수 있는 반려동물 */
+  pets?: Pet[]
   close: () => void
-  onPet: (pet: Pet) => void
-  onEntry: (entry: NotebookEntry) => void
+  onPet?: (pet: Pet) => void
+  onEntry?: (entry: NotebookEntry) => void
   /** 저장·삭제 중인지. 그동안 모달이 Esc와 바깥 클릭으로 닫히지 않게 화면이 들고 있는다. */
   busy: boolean
   setBusy: (busy: boolean) => void
@@ -23,7 +25,7 @@ type Props = {
 }
 
 /** 모달 안에 들어가는 폼: 반려동물 등록, 기록·일정 추가와 수정. 제목은 모달이 보여 준다. */
-export default function NotebookForm({ mode, pet, close, onPet, onEntry, busy, setBusy, entry, onDeleted }: Props) {
+export default function NotebookForm({ mode, pet, pets = [], close, onPet, onEntry, busy, setBusy, entry, onDeleted }: Props) {
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [number, setNumber] = useState('')
@@ -73,13 +75,13 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, busy, s
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || (!isPet && !pet)) return
+    if (busy) return
     if (isPet && !registryAnimal) {
       await verifyNumber()
       return
     }
 
-    const data = Object.fromEntries(new FormData(event.currentTarget))
+    const { petId = pet?.id, ...data } = Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true)
     setError('')
     try {
@@ -87,7 +89,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, busy, s
         ? postNotebook('/pets', { ...data, species: 'dog', birthDate: data.birthDate || null,
           registrationNumber: number, neutered: parseNeutered(data.neutered ?? null) })
         : entry ? updateEntry(entry.id, data)
-          : postNotebook(`/pets/${pet?.id}/entries`, { ...data, kind: mode }))
+          : postNotebook(`/pets/${petId}/entries`, { ...data, kind: mode }))
       if (response.status === 401) {
         navigate('/', { replace: true })
         return
@@ -102,8 +104,8 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, busy, s
         }
         return
       }
-      if (isPet) onPet(await response.json())
-      else onEntry(await response.json())
+      if (isPet) onPet?.(await response.json())
+      else onEntry?.(await response.json())
       close()
     } catch {
       setError('저장할 수 없어요. 다시 시도해 주세요.')
@@ -171,6 +173,14 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, busy, s
         </>
       ) : (
         <>
+          {!pet && (
+            <fieldset className={styles.careKinds}>
+              <legend>반려동물</legend>
+              {pets.map(({ id, name }) => (
+                <label key={id}><input type="radio" name="petId" value={id} required />{name}</label>
+              ))}
+            </fieldset>
+          )}
           <fieldset className={styles.careKinds}>
             <legend>분류</legend>
             {categoryOptions.map((option) => (

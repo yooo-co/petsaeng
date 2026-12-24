@@ -19,6 +19,7 @@ const router = createBrowserRouter([
       { path: '/find-account', lazy: accountPage('find-account') },
       { path: '/reset-password', lazy: accountPage('reset-password') },
       { path: '/home', lazy: () => import('./pages/home/GuardianHomePage') },
+      { path: '/home/entries', lazy: () => import('./pages/home/NotebookEntriesPage') },
       { path: '/family-invite', lazy: () => import('./pages/home/FamilyInvitePage') },
       { path: '/reservations', lazy: () => import('./pages/home/MyReservationsPage') },
       { path: '/settings', element: <Navigate to="/settings/sharing" replace /> },

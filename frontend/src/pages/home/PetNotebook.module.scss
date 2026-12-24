@@ -225,6 +225,9 @@
   position: relative;
   min-inline-size: 0;
 
+  // 옆에 분류가 없으면 한 줄을 다 쓴다
+  &:only-child { grid-column: 1 / -1; }
+
   svg {
     position: absolute;
     inset-inline-start: 0.7rem;
@@ -942,6 +945,21 @@
   text-decoration: none;
 
   &:hover { color: colors.$color-accent; }
+}
+
+// 목록 아래 가운데의 '전체 보기'
+.allLink {
+  display: flex;
+  justify-content: center;
+  margin-block-start: 0.4rem;
+  padding-block: 0.8rem 0.1rem;
+  border-block-start: 1px solid colors.$color-lavender-line;
+}
+
+// 전체 화면에서 수첩으로 돌아가기
+.backLink {
+  justify-self: start;
+  margin-block-end: -0.4rem;
 }
 
 .reservationConfirm {

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
-import { BookHeart, CalendarCheck, ChevronDown, Settings, Stethoscope, type LucideIcon } from 'lucide-react'
+import { BookHeart, CalendarCheck, ChevronDown, ClipboardList, Settings, Stethoscope, type LucideIcon } from 'lucide-react'
 import { settingsPages } from './settingsPages'
 import styles from './PetNotebook.module.scss'
 
@@ -16,6 +16,7 @@ export default function GuardianMenuItems({ onNavigate, pendingReservations = 0,
   return (
     <ul className={styles.menuItems}>
       <li><MenuLink to="/home" icon={BookHeart} label="내 수첩" onNavigate={onNavigate} /></li>
+      <li><MenuLink to="/home/entries" icon={ClipboardList} label="일정·기록" onNavigate={onNavigate} /></li>
       <li>
         <MenuLink to="/reservations" icon={CalendarCheck} label="내 예약" onNavigate={onNavigate}
           badge={pendingReservations} />
