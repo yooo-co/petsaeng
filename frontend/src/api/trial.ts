@@ -3,9 +3,9 @@ import { apiError, apiFetch } from './http'
 export type TrialRole = 'guardian' | 'hospital' | 'operator'
 
 export const trialRoles: { role: TrialRole; label: string; hint: string; home: string }[] = [
-  { role: 'guardian', label: '보호자', hint: '수첩·AI 질문·예약', home: '/home' },
-  { role: 'hospital', label: '동물병원', hint: '예약·휴진 관리', home: '/business' },
-  { role: 'operator', label: '운영자', hint: '가입 심사 보기', home: '/operator' },
+  { role: 'guardian', label: '보호자', hint: '수첩·예약', home: '/home' },
+  { role: 'hospital', label: '동물병원', hint: '예약 관리', home: '/business' },
+  { role: 'operator', label: '운영자', hint: '가입 심사', home: '/operator' },
 ]
 
 /** 지금 체험 중인 역할. 체험 계정이 아니면 null */

@@ -5,10 +5,12 @@ import styles from './LoginPage.module.scss'
 type AccountLayoutProps = {
   title: string
   variant?: 'signup-choices' | 'business-signup'
+  /** 제목 위에 따로 두는 묶음(로그인 화면의 체험하기) */
+  lead?: ReactNode
   children: ReactNode
 }
 
-export default function AccountLayout({ title, children, variant }: AccountLayoutProps) {
+export default function AccountLayout({ title, children, variant, lead }: AccountLayoutProps) {
   const panelClass = [styles.panel, variant && styles.signupPanel,
     variant === 'business-signup' && styles.businessPanel].filter(Boolean).join(' ')
 
@@ -20,6 +22,7 @@ export default function AccountLayout({ title, children, variant }: AccountLayou
           <p className={styles.tagline}>반려동물의 생애 기록을 한곳에서</p>
         </div>
         <section className={styles.content} aria-labelledby="account-title">
+          {lead}
           <h1 id="account-title">{title}</h1>
           {children}
         </section>

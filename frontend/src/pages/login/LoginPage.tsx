@@ -51,8 +51,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AccountLayout title="로그인">
-      {next !== 'family-invite' && <TrialStart />}
+    <AccountLayout title="로그인" lead={next !== 'family-invite' && <TrialStart />}>
       <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
         <div className={styles.field}>
           <label htmlFor="login-email">이메일</label>

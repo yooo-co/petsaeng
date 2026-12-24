@@ -29,12 +29,13 @@ export default function TrialStart() {
   return (
     <section className={styles.trial} aria-labelledby="trial-title">
       <h2 id="trial-title">가입 없이 체험하기</h2>
+      <p className={styles.guide}>역할을 고르면 가상 데이터로 바로 볼 수 있어요</p>
       <div className={styles.roles}>
         {trialRoles.map(({ role, label, hint, home }) => {
           const Icon = icons[role]
           return (
-            <button key={role} type="button" disabled={!!starting} onClick={() => void start(role, home)}>
-              <Icon size={20} aria-hidden="true" />
+            <button key={role} type="button" data-role={role} disabled={!!starting} onClick={() => void start(role, home)}>
+              <span className={styles.icon}><Icon size={20} aria-hidden="true" /></span>
               <strong>{starting === role ? '여는 중' : label}</strong>
               <small>{hint}</small>
             </button>
