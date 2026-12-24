@@ -22,15 +22,16 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Google Gemini API(generateContent) 구현. 답은 JSON 스키마로 받아(answer, found, sourceIds) 그대로 읽는다.
  *
- * <p>키는 {@code GEMINI_API_KEY}(.env.nts.properties 등), 모델은 {@code GEMINI_MODEL}(기본 gemini-3.5-flash).
+ * <p>키는 {@code GEMINI_API_KEY}(.env.nts.properties 등), 모델은 {@code GEMINI_MODEL}(기본 gemini-3.5-flash-lite).
  * 무료 등급은 사용량 한도가 있고 입력 내용이 Google 서비스 개선에 쓰일 수 있으므로, 데모에는 가상 기록만 쓴다.
  */
 @Component
 class GeminiClient implements AiClient {
 
-    static final String DEFAULT_MODEL = "gemini-3.5-flash";
-    /** 기본 모델이 붐빌 때(503 등) 넘어갈 가벼운 모델 */
-    static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
+    /** 먼저 묻는 가벼운 모델. 기록에서 날짜와 내용을 찾아 옮기는 일이라 이 모델로 충분하고, 큰 모델은 12초를 넘기곤 한다. */
+    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
+    /** 기본 모델이 붐비거나 늦을 때 넘어갈 큰 모델 */
+    static final String FALLBACK_MODEL = "gemini-3.5-flash";
 
     /** 모델이 돌려줄 답의 모양 */
     private static final Map<String, Object> ANSWER_SCHEMA = Map.of(
@@ -75,7 +76,7 @@ class GeminiClient implements AiClient {
                         "temperature", 0.1,
                         "responseMimeType", "application/json",
                         "responseSchema", ANSWER_SCHEMA));
-        // Google 쪽이 붐비거나 답이 늦으면 바로 가벼운 모델에 묻고, 그것도 안 되면 처음 모델에 한 번 더 묻는다.
+        // Google 쪽이 붐비거나 답이 늦으면 바로 다른 모델에 묻고, 그것도 안 되면 처음 모델에 한 번 더 묻는다.
         var attempts = new ArrayList<String>(List.of(model, model));
         if (!fallbackModel.isBlank() && !fallbackModel.equals(model)) attempts.add(1, fallbackModel);
         AiUnavailableException last = null;

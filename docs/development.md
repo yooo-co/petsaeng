@@ -20,7 +20,7 @@
 | `NTS_SERVICE_KEY` | 업체 가입 사업자등록 확인(국세청) |
 | `ANIMAL_REGISTRY_SERVICE_KEY` | 반려동물 등록번호 조회 |
 | `PUBLIC_DATA_SERVICE_KEY` | 동물병원 목록 동기화(없으면 위 키를 쓴다) |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | 기록에 물어보기(AI). 모델 기본값 `gemini-3.5-flash`. 무료 등급은 입력이 Google 서비스 개선에 쓰일 수 있어 가상 기록으로만 시연한다 |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | 기록에 물어보기(AI). 모델 기본값 `gemini-3.5-flash-lite`(늦거나 붐비면 `gemini-3.5-flash`). 무료 등급은 입력이 Google 서비스 개선에 쓰일 수 있어 가상 기록으로만 시연한다 |
 | `VITE_KAKAO_JS_KEY` | 업체 찾기 지도(프런트엔드) |
 
 ## 빌드 확인
