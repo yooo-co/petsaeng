@@ -137,6 +137,17 @@
   inline-size: 7.9rem;
 }
 
+// 아주 좁은 화면: 두 시각이 줄 너비를 나눠 쓴다
+@media (max-width: 24rem) {
+  .range { inline-size: 100%; }
+
+  .range.range > button {
+    flex: 1;
+    inline-size: 0;
+    padding-inline: 0.5rem;
+  }
+}
+
 .breakToggle {
   display: inline-flex;
   align-items: center;
