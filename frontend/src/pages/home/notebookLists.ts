@@ -44,3 +44,17 @@ export function itemCategory(item: NotebookItem) {
   if (category === 'hospital') return visitCategory(serviceName)
   return category === 'grooming' ? 'grooming' : 'other'
 }
+
+/**
+ * 검색어가 날짜면 그 날짜인지. '12.23', '12/23', '12월 23일', '2026.12.23', '12월'처럼 여러 모양으로 찾을 수 있다.
+ * 쓰는 도중에도 걸러지게 일은 앞자리만 맞아도 된다('12.2' → 2일, 20~29일).
+ */
+export function matchesDate(date: string, query: string) {
+  const found = query.replace(/\s/g, '').match(/^(?:(\d{4})[.\-/년])?(\d{1,2})(?:([.\-/월])(\d{0,2})[.일]?)?$/)
+  if (!found) return false
+  const [, year, month, separator, day = ''] = found
+  if (!year && !separator) return false
+  const [dateYear, dateMonth, dateDay] = date.split('-').map(Number)
+  return (!year || Number(year) === dateYear) && Number(month) === dateMonth
+    && String(dateDay).startsWith(day.replace(/^0/, ''))
+}

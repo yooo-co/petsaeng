@@ -7,7 +7,7 @@ import Select from '../../components/Select'
 import EntryEditor, { type EntryEditing } from './EntryEditor'
 import GuardianShell from './GuardianShell'
 import NotebookList from './NotebookList'
-import { type NotebookItem, itemCategory, pastItems, upcomingItems } from './notebookLists'
+import { type NotebookItem, itemCategory, matchesDate, pastItems, upcomingItems } from './notebookLists'
 import useNotebook from './useNotebook'
 import styles from './PetNotebook.module.scss'
 
@@ -15,9 +15,10 @@ import styles from './PetNotebook.module.scss'
 const all = '__all__'
 
 const itemText = (item: NotebookItem) => item.type === 'entry'
-  ? [item.entry.title, item.entry.notes, categoryLabels[item.entry.category], item.entry.date,
+  ? [item.entry.title, item.entry.notes, categoryLabels[item.entry.category], `${item.entry.date.slice(0, 4)}년`, item.entry.date,
     item.entry.writtenBy ?? null, item.entry.careGuide ?? null]
-  : [item.reservation.businessName, item.reservation.petName, item.reservation.serviceName, item.at.slice(0, 10)]
+  : [item.reservation.businessName, item.reservation.petName, item.reservation.serviceName, `${item.at.slice(0, 4)}년`,
+    item.at.slice(0, 10)]
 
 /** 일정·기록 전체. 다가오는 일정과 과거 이력을 나눠 보고, 반려동물·분류·검색어로 찾는다. */
 export function Component() {
@@ -35,7 +36,8 @@ export function Component() {
   const upcoming = notebook ? upcomingItems(notebook, pet?.id) : []
   const history = notebook ? pastItems(notebook, pet?.id) : []
   const shown = (past ? history : upcoming)
-    .filter((item) => (!past || !category || itemCategory(item) === category) && matches(itemText(item)))
+    .filter((item) => (!past || !category || itemCategory(item) === category)
+      && (matches(itemText(item)) || matchesDate(item.at.slice(0, 10), query)))
   const canAdd = pet ? pet.canManagePet : pets.some((item) => item.canManagePet)
   const label = past ? '기록' : '일정'
 

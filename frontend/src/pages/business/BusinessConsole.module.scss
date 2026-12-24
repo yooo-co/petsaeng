@@ -748,7 +748,7 @@
     font: inherit;
     font-size: 0.875rem;
 
-    &::-webkit-search-cancel-button { appearance: none; }
+    &::-webkit-search-cancel-button { display: none; }
   }
 
   svg {
