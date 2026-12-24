@@ -948,6 +948,16 @@
   white-space: pre-line;
 }
 
+// 모래빛 카드(확인이 필요한 예약)에서는 회색 대신 같은 계열로
+.reservation[data-status="requested"]:not([data-expired]) {
+  .requestNote { background: colors.$color-unlisted-mute; }
+
+  .previousPill {
+    background: colors.$color-unlisted-mute;
+    color: colors.$color-unlisted-text;
+  }
+}
+
 .businessNote {
   display: flex;
   align-items: flex-start;
