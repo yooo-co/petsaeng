@@ -36,14 +36,18 @@ export function Component() {
   const [notebook, setNotebook] = useState<Notebook | null>(null)
   const [selected, setSelected] = useState('')
   const [permissionsVersion, setPermissionsVersion] = useState(0)
-  const [editor, setEditor] = useState<'pet' | 'record' | 'schedule' | 'profile' | null>(null)
+  // 열려 있는 편집 창. 기록·일정은 entry가 있으면 수정, 없으면 추가
+  const [editor, setEditor] = useState<'pet' | 'profile' | 'family'
+    | { kind: NotebookEntry['kind']; entry?: NotebookEntry } | null>(null)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [loadError, setLoadError] = useState(false)
   const [error, setError] = useState('')
-  const [familySharingPetId, setFamilySharingPetId] = useState<string | null>(null)
-  const [petFormBusy, setPetFormBusy] = useState(false)
+  const [busy, setBusy] = useState(false)
   const pet = notebook?.pets.find(({ id }) => id === selected)
+  const entryEditor = typeof editor === 'object' ? editor : null
+  // 다가오는 일정에는 다른 반려동물의 일정도 있어서, 고칠 때는 그 일정의 반려동물을 찾는다.
+  const entryPet = entryEditor?.entry ? notebook?.pets.find(({ id }) => id === entryEditor.entry!.petId) : pet
   const today = localDate()
   const birthDate = pet?.birthDate
   const age = birthDate && birthDate <= today
@@ -97,7 +101,6 @@ export function Component() {
 
   function selectPet(id: string) {
     setSelected(id)
-    setFamilySharingPetId(null)
     setSearch('')
     setCategory('')
     setEditor(null)
@@ -118,6 +121,10 @@ export function Component() {
 
   function addEntry(added: NotebookEntry) {
     setNotebook((previous) => previous && { ...previous, entries: [added, ...previous.entries] })
+  }
+
+  function editEntry(entry: NotebookEntry) {
+    setEditor({ kind: entry.kind, entry })
   }
 
   function replaceEntry(saved: NotebookEntry) {
@@ -154,9 +161,25 @@ export function Component() {
         </button>
       </section>
     )}>
-      <Modal open={editor === 'pet'} title="반려동물 등록" onClose={() => setEditor(null)} dismissible={!petFormBusy}>
-        <NotebookForm mode="pet" variant="dialog" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry}
-          onBusyChange={setPetFormBusy} />
+      <Modal open={editor === 'pet'} title="반려동물 등록" onClose={() => setEditor(null)} dismissible={!busy}>
+        <NotebookForm mode="pet" close={() => setEditor(null)} onPet={addPet} onEntry={addEntry}
+          busy={busy} setBusy={setBusy} />
+      </Modal>
+      <Modal open={!!entryEditor && !!entryPet} onClose={() => setEditor(null)} dismissible={!busy}
+        title={`${entryPet?.name} ${entryEditor?.kind === 'schedule' ? '일정' : '기록'} ${entryEditor?.entry ? '수정' : '추가'}`}>
+        {entryEditor && (
+          <NotebookForm mode={entryEditor.kind} pet={entryPet} entry={entryEditor.entry} close={() => setEditor(null)}
+            onPet={addPet} onEntry={entryEditor.entry ? replaceEntry : addEntry} onDeleted={removeEntry}
+            busy={busy} setBusy={setBusy} />
+        )}
+      </Modal>
+      <Modal open={editor === 'profile' && !!pet} title={`${pet?.name} 정보 수정`} onClose={() => setEditor(null)}
+        dismissible={!busy}>
+        {pet && <PetProfileEditor pet={pet} busy={busy} setBusy={setBusy} close={() => setEditor(null)}
+          onSaved={saveProfile} />}
+      </Modal>
+      <Modal open={editor === 'family' && !!pet} title={`${pet?.name} 가족 초대`} onClose={() => setEditor(null)}>
+        {pet && <PetFamilySharing petId={pet.id} close={() => setEditor(null)} onPermissionChanged={reloadNotebook} />}
       </Modal>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {loadError && <p className={styles.error} role="alert">수첩을 불러올 수 없어요. 새로고침해 주세요.</p>}
@@ -195,22 +218,13 @@ export function Component() {
                 </div>
                 {pet.canManagePet && (
                   <div className={styles.profileActions}>
-                    <button type="button" onClick={() => {
-                      setEditor('profile')
-                    }}>정보 수정</button>
-                    <button type="button" aria-expanded={familySharingPetId === pet.id}
-                      aria-controls="pet-family-panel"
-                      onClick={() => setFamilySharingPetId((previous) => previous === pet.id ? null : pet.id)}>
+                    <button type="button" aria-haspopup="dialog" onClick={() => setEditor('profile')}>정보 수정</button>
+                    <button type="button" aria-haspopup="dialog" onClick={() => setEditor('family')}>
                       <UserRoundPlus size={16} aria-hidden="true" /> 가족 초대
                     </button>
                   </div>
                 )}
               </div>
-              {editor === 'profile' && (
-                <PetProfileEditor key={`profile-${pet.id}`} pet={pet} close={() => setEditor(null)} onSaved={saveProfile} />
-              )}
-              {pet.canManagePet && <PetFamilySharing key={`family-${pet.id}`} petId={pet.id} open={familySharingPetId === pet.id}
-                onPermissionChanged={() => setPermissionsVersion((previous) => previous + 1)} />}
             </section>
           )}
           {pet && <PetCareNotes key={`care-${pet.id}`} pet={pet} onChanged={saveCareNotes} />}
@@ -218,19 +232,16 @@ export function Component() {
           <section className={styles.panel} aria-labelledby="notebook-upcoming">
             <div className={styles.sectionHeading}>
               <h2 id="notebook-upcoming"><CalendarDays size={19} aria-hidden="true" /> 다가오는 일정</h2>
-              {pet?.canManagePet && <button className={styles.quickAdd} type="button" aria-label="일정 추가" onClick={() => setEditor('schedule')}>
+              {pet?.canManagePet && <button className={styles.quickAdd} type="button" aria-label="일정 추가" onClick={() => setEditor({ kind: 'schedule' })}>
                   <Plus size={19} aria-hidden="true" />
                 </button>}
             </div>
-            {editor === 'schedule' && (
-              <NotebookForm mode="schedule" pet={pet} close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
-            )}
             {upcoming.length ? (
               <ul className={styles.entries}>
                 {upcoming.map((item) => item.type === 'entry' ? (
                   <NotebookEntryRow key={item.entry.id} entry={item.entry} showPet
                     pet={notebook.pets.find(({ id }) => id === item.entry.petId)}
-                    onSaved={replaceEntry} onDeleted={removeEntry} />
+                    onEdit={editEntry} />
                 ) : (
                   <li key={item.reservation.id} className={styles.scheduleReservation}>
                     <time dateTime={item.reservation.startsAt}>{formatDate(item.reservation.startsAt.slice(0, 10))}</time>
@@ -248,13 +259,10 @@ export function Component() {
             <section className={styles.panel} aria-labelledby="notebook-history">
               <div className={styles.sectionHeading}>
                 <h2 id="notebook-history">{pet.name}의 과거 이력</h2>
-                {pet.canManagePet && <button className={styles.quickAdd} type="button" aria-label="기록 추가" onClick={() => setEditor('record')}>
+                {pet.canManagePet && <button className={styles.quickAdd} type="button" aria-label="기록 추가" onClick={() => setEditor({ kind: 'record' })}>
                   <Plus size={19} aria-hidden="true" />
                 </button>}
               </div>
-              {editor === 'record' && (
-                <NotebookForm mode="record" pet={pet} close={() => setEditor(null)} onPet={addPet} onEntry={addEntry} />
-              )}
               <div className={styles.filters}>
                 <label className={styles.search}>
                   <Search size={18} aria-hidden="true" />
@@ -268,8 +276,7 @@ export function Component() {
               {history.length ? (
                 <ul className={styles.entries}>
                   {history.map((entry) => (
-                    <NotebookEntryRow key={entry.id} entry={entry} pet={pet}
-                      onSaved={replaceEntry} onDeleted={removeEntry} />
+                    <NotebookEntryRow key={entry.id} entry={entry} pet={pet} onEdit={editEntry} />
                   ))}
                 </ul>
               ) : <p className={styles.muted} role="status">{query || category ? '검색 결과가 없어요.' : '아직 저장된 과거 이력이 없어요.'}</p>}

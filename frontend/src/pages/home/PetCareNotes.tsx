@@ -1,10 +1,11 @@
 import { useState, type SubmitEvent } from 'react'
-import { Plus, SquarePen, Trash2 } from 'lucide-react'
+import { Plus, SquarePen } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { careNoteKinds, deleteCareNote, postNotebook, updateCareNote } from '../../api/petNotebook'
 import type { CareNote, CareNoteKind, Pet } from '../../api/petNotebook'
 import { apiError } from '../../api/http'
 import Modal from '../../components/Modal'
+import EditorButtons from './EditorButtons'
 import styles from './PetNotebook.module.scss'
 
 const kindOf = (value: CareNoteKind) => careNoteKinds.find((kind) => kind.value === value)!
@@ -45,7 +46,7 @@ export default function PetCareNotes({ pet, onChanged }: {
               <span className={styles.careKind} data-kind={note.category}>{kindOf(note.category).label}</span>
               <p>{note.content}</p>
               {pet.canManagePet && (
-                <button type="button" className={styles.entryMenuButton} aria-label={`${note.content} 수정`}
+                <button type="button" className={styles.editIcon} aria-label={`${note.content} 수정`}
                   onClick={() => setEditing(note)}>
                   <SquarePen size={17} aria-hidden="true" />
                 </button>
@@ -84,7 +85,6 @@ function CareNoteForm({ petId, note, busy, setBusy, close, onSaved, onDeleted }:
 }) {
   const navigate = useNavigate()
   const [category, setCategory] = useState<CareNoteKind>(note?.category ?? 'allergy')
-  const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
 
   async function send(request: () => Promise<Response>, failed: string, done: (response: Response) => Promise<void> | void) {
@@ -118,7 +118,7 @@ function CareNoteForm({ petId, note, busy, setBusy, close, onSaved, onDeleted }:
   }
 
   return (
-    <form className={`${styles.editor} ${styles.editorInDialog}`} onSubmit={save}>
+    <form className={styles.editor} onSubmit={save}>
       <fieldset className={styles.careKinds}>
         <legend>종류</legend>
         {careNoteKinds.map((kind) => (
@@ -132,24 +132,8 @@ function CareNoteForm({ petId, note, busy, setBusy, close, onSaved, onDeleted }:
       <label>내용<textarea name="content" rows={3} maxLength={500} required defaultValue={note?.content}
         placeholder={kindOf(category).example} /></label>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {confirming && note ? (
-        <div className={styles.careConfirm}>
-          <span>이 특이사항을 지울까요?</span>
-          <button type="button" disabled={busy} onClick={() => setConfirming(false)}>아니요</button>
-          <button type="button" className={styles.dangerButton} disabled={busy}
-            onClick={() => void send(() => deleteCareNote(note.id), '지우지 못했어요. 다시 시도해 주세요.',
-              () => onDeleted(note.id))}>{busy ? '지우는 중' : '지우기'}</button>
-        </div>
-      ) : (
-        <div className={styles.buttons}>
-          {note && <button type="button" className={styles.careDelete} disabled={busy}
-            aria-label="특이사항 삭제" title="삭제" onClick={() => setConfirming(true)}>
-            <Trash2 size={19} aria-hidden="true" />
-          </button>}
-          <button type="button" className="cancel-button" disabled={busy} onClick={close}>취소</button>
-          <button type="submit" className={styles.primary} disabled={busy}>{busy ? '저장 중' : '저장'}</button>
-        </div>
-      )}
+      <EditorButtons busy={busy} onClose={close} what="특이사항" onDelete={note ? () => void send(
+        () => deleteCareNote(note.id), '지우지 못했어요. 다시 시도해 주세요.', () => onDeleted(note.id)) : undefined} />
     </form>
   )
 }

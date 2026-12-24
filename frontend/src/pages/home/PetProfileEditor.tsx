@@ -5,13 +5,17 @@ import { Camera, PawPrint } from 'lucide-react'
 import { neuterOption, notebookEndpoint, parseNeutered, petPhotoUrl, neuterOptions } from '../../api/petNotebook'
 import type { Pet } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
-import { apiFetch } from '../../api/http'
+import { apiError, apiFetch } from '../../api/http'
 import Select from '../../components/Select'
+import EditorButtons from './EditorButtons'
 
 const maxPhotoBytes = 5 * 1024 * 1024
 
-export default function PetProfileEditor({ pet, close, onSaved }: {
+/** 모달 안에 들어가는 반려동물 정보 수정 폼 */
+export default function PetProfileEditor({ pet, busy, setBusy, close, onSaved }: {
   pet: Pet
+  busy: boolean
+  setBusy: (busy: boolean) => void
   close: () => void
   onSaved: (pet: Pet) => void
 }) {
@@ -20,7 +24,6 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
   const [photo, setPhoto] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState('')
   const [removePhoto, setRemovePhoto] = useState(false)
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const picture = previewUrl || (!removePhoto ? petPhotoUrl(pet) : null)
 
@@ -44,7 +47,7 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving) return
+    if (busy) return
 
     const values = new FormData(event.currentTarget)
     const profile = {
@@ -55,7 +58,7 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
     data.set('profile', new Blob([JSON.stringify(profile)], { type: 'application/json' }))
     if (photo) data.set('photo', photo)
 
-    setSaving(true)
+    setBusy(true)
     setError('')
     try {
       const response = await apiFetch(`${notebookEndpoint}/pets/${pet.id}/profile`, { method: 'POST', body: data })
@@ -67,41 +70,37 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
         if (response.status === 413 || response.status === 422) {
           setError('5MB 이하, 1600만 픽셀 이하의 JPG 또는 PNG 사진을 선택해 주세요.')
         } else {
-          setError('프로필을 저장하지 못했어요. 입력 내용을 확인해 주세요.')
+          setError((await apiError(response, '프로필을 저장하지 못했어요. 입력 내용을 확인해 주세요.')).message)
         }
         return
       }
-      // 저장해도 편집 칸은 그대로 두고, 버튼이 '저장 중'에서 '저장'으로 돌아오는 것으로 끝났음을 알린다.
       onSaved(await response.json())
-      setPhoto(null)
-      setPreviewUrl('')
-      setRemovePhoto(false)
+      close()
     } catch {
       setError('프로필을 저장할 수 없어요. 잠시 후 다시 시도해 주세요.')
     } finally {
-      setSaving(false)
+      setBusy(false)
     }
   }
 
   return (
     <form className={styles.editor} onSubmit={save}>
-      <h3>반려동물 정보 수정</h3>
       <div className={styles.profilePhotoEditor}>
         <span className={`${styles.petIcon} ${styles.profileAvatar}`}>
           {picture ? <img src={picture} alt="프로필 사진 미리보기" /> : <PawPrint size={26} aria-hidden="true" />}
         </span>
         <div>
-          <input ref={photoInput} type="file" accept="image/jpeg,image/png" hidden disabled={saving}
+          <input ref={photoInput} type="file" accept="image/jpeg,image/png" hidden disabled={busy}
             onChange={(event) => {
               choosePhoto(event.target.files?.[0])
               event.target.value = ''
             }} />
           <div className={styles.photoActions}>
-            <button type="button" disabled={saving} onClick={() => photoInput.current?.click()}
+            <button type="button" disabled={busy} onClick={() => photoInput.current?.click()}
               aria-describedby="pet-photo-hint">
               <Camera size={17} aria-hidden="true" /> {picture ? '사진 변경' : '사진 올리기'}
             </button>
-            {picture && <button className={styles.removePhoto} type="button" disabled={saving} onClick={() => {
+            {picture && <button className={styles.removePhoto} type="button" disabled={busy} onClick={() => {
               setPhoto(null)
               setPreviewUrl('')
               setRemovePhoto(true)
@@ -112,11 +111,8 @@ export default function PetProfileEditor({ pet, close, onSaved }: {
         </div>
       </div>
       <label>중성화 여부<Select name="neutered" options={neuterOptions} defaultValue={neuterOption(pet.neutered)} /></label>
-      <div className={styles.buttons}>
-        <button type="button" onClick={close} disabled={saving}>닫기</button>
-        <button className={styles.primary} type="submit" disabled={saving}>{saving ? '저장 중' : '저장'}</button>
-      </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
+      <EditorButtons busy={busy} onClose={close} />
     </form>
   )
 }

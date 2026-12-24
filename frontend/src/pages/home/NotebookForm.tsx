@@ -1,11 +1,12 @@
 import { useNavigate } from 'react-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { localDate, neuterOption, parseNeutered, postNotebook, sexLabels, categoryOptions, neuterOptions, updateEntry } from '../../api/petNotebook'
+import { deleteEntry, localDate, neuterOption, parseNeutered, postNotebook, sexLabels, categoryOptions, neuterOptions, updateEntry } from '../../api/petNotebook'
 import type { NotebookEntry, Pet, RegistryAnimal } from '../../api/petNotebook'
 import styles from './PetNotebook.module.scss'
 import Select from '../../components/Select'
 import DateField from '../../components/DateField'
+import EditorButtons from './EditorButtons'
 
 type Props = {
   mode: 'pet' | 'record' | 'schedule'
@@ -13,28 +14,23 @@ type Props = {
   close: () => void
   onPet: (pet: Pet) => void
   onEntry: (entry: NotebookEntry) => void
-  /** dialog: 모달 안에 들어갈 때. 제목은 모달 머리글이 보여 주므로 폼에서는 감춘다. */
-  variant?: 'inline' | 'dialog'
-  /** 저장 중인지 알린다. 모달은 저장 중에 Esc와 바깥 클릭으로 닫히지 않게 한다. */
-  onBusyChange?: (busy: boolean) => void
+  /** 저장·삭제 중인지. 그동안 모달이 Esc와 바깥 클릭으로 닫히지 않게 화면이 들고 있는다. */
+  busy: boolean
+  setBusy: (busy: boolean) => void
   /** 고칠 기록·일정. 있으면 그 값으로 채우고 저장하면 고친다. */
   entry?: NotebookEntry
+  onDeleted?: (id: string) => void
 }
 
-export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant = 'inline', onBusyChange, entry }: Props) {
+/** 모달 안에 들어가는 폼: 반려동물 등록, 기록·일정 추가와 수정. 제목은 모달이 보여 준다. */
+export default function NotebookForm({ mode, pet, close, onPet, onEntry, busy, setBusy, entry, onDeleted }: Props) {
   const navigate = useNavigate()
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [number, setNumber] = useState('')
   const [registryAnimal, setRegistryAnimal] = useState<RegistryAnimal | null>(null)
   const [checking, setChecking] = useState(false)
-  useEffect(() => {
-    onBusyChange?.(saving)
-  }, [saving, onBusyChange])
-  useEffect(() => () => onBusyChange?.(false), [onBusyChange])
   const isPet = mode === 'pet'
   const isSchedule = mode === 'schedule'
-  const title = isPet ? '반려동물 추가하기' : `${isSchedule ? '일정' : '기록'} ${entry ? '수정' : '추가'}`
   const today = localDate()
   // 지난 일정의 메모만 고칠 때는 원래 날짜를 그대로 둘 수 있다.
   const minDate = isSchedule ? (entry && entry.date < today ? entry.date : today) : undefined
@@ -77,14 +73,14 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving || (!isPet && !pet)) return
+    if (busy || (!isPet && !pet)) return
     if (isPet && !registryAnimal) {
       await verifyNumber()
       return
     }
 
     const data = Object.fromEntries(new FormData(event.currentTarget))
-    setSaving(true)
+    setBusy(true)
     setError('')
     try {
       const response = await (isPet
@@ -112,14 +108,32 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
     } catch {
       setError('저장할 수 없어요. 다시 시도해 주세요.')
     } finally {
-      setSaving(false)
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (busy || !entry) return
+    setBusy(true)
+    setError('')
+    try {
+      const response = await deleteEntry(entry.id)
+      if (response.status === 401) {
+        navigate('/', { replace: true })
+        return
+      }
+      if (!response.ok && response.status !== 404) throw new Error()
+      onDeleted?.(entry.id)
+      close()
+    } catch {
+      setError('지우지 못했어요. 다시 시도해 주세요.')
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <form className={variant === 'dialog' ? `${styles.editor} ${styles.editorInDialog}` : styles.editor}
-      onSubmit={submit}>
-      {variant === 'inline' && <h3>{isPet ? title : `${pet?.name} · ${title}`}</h3>}
+    <form className={styles.editor} onSubmit={submit}>
       {isPet ? (
         <>
           <div className={styles.registrationLookup}>
@@ -130,7 +144,7 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
                   setNumber(event.target.value.replace(/[^0-9]/g, '').slice(0, 15))
                   setRegistryAnimal(null)
                   setError('')
-                }} readOnly={checking || saving} placeholder="숫자 15자리" autoFocus
+                }} readOnly={checking || busy} placeholder="숫자 15자리" autoFocus
                 aria-describedby="pet-registration-hint" />
               {!registryAnimal && <button type="button" disabled={checking} onClick={() => void verifyNumber()}>
                 {checking ? '확인 중' : '등록번호 확인'}
@@ -157,24 +171,25 @@ export default function NotebookForm({ mode, pet, close, onPet, onEntry, variant
         </>
       ) : (
         <>
-          <label>제목<input name="title" required maxLength={100} autoFocus defaultValue={entry?.title} /></label>
-          <div className={styles.formGrid}>
-            <label>분류<Select name="category" options={categoryOptions}
-              defaultValue={entry?.category ?? categoryOptions[0].value} /></label>
-            <label>날짜<DateField name="date" value={date} onChange={setDate} min={minDate} max={maxDate} /></label>
-          </div>
+          <fieldset className={styles.careKinds}>
+            <legend>분류</legend>
+            {categoryOptions.map((option) => (
+              <label key={option.value}>
+                <input type="radio" name="category" value={option.value}
+                  defaultChecked={option.value === (entry?.category ?? categoryOptions[0].value)} />
+                {option.label}
+              </label>
+            ))}
+          </fieldset>
+          <label>제목<input name="title" required maxLength={100} defaultValue={entry?.title} /></label>
+          <label>날짜<DateField name="date" value={date} onChange={setDate} min={minDate} max={maxDate} /></label>
           <label>메모 (선택)<textarea name="notes" rows={3} maxLength={1000} defaultValue={entry?.notes} /></label>
         </>
       )}
-      <div className={styles.buttons}>
-        <button type="button" className="cancel-button" onClick={close} disabled={saving}>
-          {variant === 'dialog' ? '취소' : '닫기'}
-        </button>
-        {(!isPet || registryAnimal) && <button className={styles.primary} type="submit" disabled={saving}>
-          {saving ? '저장 중' : isPet ? '반려동물 등록' : '저장'}
-        </button>}
-      </div>
       {error && <p role="alert" className={styles.error}>{error}</p>}
+      <EditorButtons busy={busy} onClose={close} submitLabel={isPet ? '반려동물 등록' : '저장'}
+        canSubmit={!isPet || !!registryAnimal} what={isSchedule ? '일정' : '기록'}
+        onDelete={entry && (() => void remove())} />
     </form>
   )
 }

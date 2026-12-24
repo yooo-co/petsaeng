@@ -17,9 +17,10 @@ const permissionOptions = [
   { value: 'edit', label: '반려동물 관리' },
 ]
 
-export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
+/** 모달 안에 들어가는 가족 초대·권한 */
+export default function PetFamilySharing({ petId, close, onPermissionChanged }: {
   petId: string
-  open: boolean
+  close: () => void
   onPermissionChanged: () => void
 }) {
   const navigate = useNavigate()
@@ -32,7 +33,6 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!open) return
     const controller = new AbortController()
     async function load() {
       try {
@@ -52,7 +52,7 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
     }
     void load()
     return () => controller.abort()
-  }, [open, petId, navigate])
+  }, [petId, navigate])
 
   async function createInvite() {
     setInviting(true)
@@ -105,7 +105,7 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
   }
 
   return (
-    <div id="pet-family-panel" hidden={!open} className={styles.familySharing}>
+    <div className={styles.familySharing}>
       <div className={styles.inviteBox}>
         <label>초대 권한<Select options={permissionOptions} value={permission} disabled={inviting} onChange={(value) => {
           setPermission(value)
@@ -140,6 +140,9 @@ export default function PetFamilySharing({ petId, open, onPermissionChanged }: {
       )}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {message && <p className={styles.muted} role="status">{message}</p>}
+      <div className={styles.buttons}>
+        <button type="button" className="cancel-button" onClick={close}>닫기</button>
+      </div>
     </div>
   )
 }
