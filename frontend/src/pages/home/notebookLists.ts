@@ -1,4 +1,4 @@
-import { localDate } from '../../api/petNotebook'
+import { localDate, visitCategory } from '../../api/petNotebook'
 import type { Notebook, NotebookEntry, ScheduledReservation } from '../../api/petNotebook'
 
 /** 수첩 목록의 한 줄: 직접 적은 기록·일정이거나, 펫생으로 잡아 확정된 예약 */
@@ -41,6 +41,6 @@ export function pastItems(notebook: Notebook, petId = ''): NotebookItem[] {
 export function itemCategory(item: NotebookItem) {
   if (item.type === 'entry') return item.entry.category
   const { category, serviceName } = item.reservation
-  if (category === 'hospital') return serviceName === '예방접종' ? 'vaccine' : 'medical'
+  if (category === 'hospital') return visitCategory(serviceName)
   return category === 'grooming' ? 'grooming' : 'other'
 }

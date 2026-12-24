@@ -196,7 +196,7 @@ public class TrialData {
         record(adult, "grooming", "목욕과 발톱 정리", "", 82);
         record(adult, "medical", "스케일링", "어금니 하나를 뽑았어요. 양치를 하루 한 번으로 늘려요.", 190);
         record(adult, "vaccine", "광견병 예방접종", "", 335);
-        record(adult, "medical", "건강검진", "혈액검사는 모두 정상 범위였어요. 심장 소리도 괜찮다고 했어요.", 350);
+        record(adult, "checkup", "건강검진", "혈액검사는 모두 정상 범위였어요. 심장 소리도 괜찮다고 했어요.", 350);
         record(adult, "other", "몸무게 5.0kg", "", 350);
         schedule(adult, "medication", "심장사상충 예방약 먹이기", "저녁 먹고 바로", 9);
         // '했어요'를 눌러 볼 수 있는 지난 일정과 오늘 일정

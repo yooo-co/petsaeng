@@ -13,7 +13,7 @@ export const shareItems = [
   { value: 'health', label: '질병·약', basic: true },
   { value: 'behavior', label: '성격·주의', basic: true },
   { value: 'vaccine', label: '예방접종 기록', basic: true },
-  { value: 'medical', label: '진료·투약 기록', basic: false },
+  { value: 'medical', label: '진료·건강검진·투약 기록', basic: false },
   { value: 'daily', label: '미용·기타 기록', basic: false },
   { value: 'care_other', label: '기타 특이사항', basic: false },
   { value: 'registration', label: '등록번호', basic: false },
@@ -32,7 +32,7 @@ export function shareCounts(notebook: Notebook, petId: string): Partial<Record<S
   return {
     allergy: noteCount('allergy'), health: noteCount('health'), behavior: noteCount('behavior'),
     care_other: noteCount('other'), vaccine: recordCount('vaccine'),
-    medical: recordCount('medical', 'medication'), daily: recordCount('grooming', 'other'),
+    medical: recordCount('medical', 'checkup', 'medication'), daily: recordCount('grooming', 'other'),
   }
 }
 

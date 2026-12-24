@@ -37,7 +37,8 @@ import com.petlifecycle.security.MemberPrincipal;
 class PetNotebookController {
     private static final Set<String> KINDS = Set.of("record", "schedule");
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
-    private static final Set<String> CATEGORIES = Set.of("medical", "vaccine", "medication", "grooming", "other");
+    private static final Set<String> CATEGORIES = Set.of("medical", "checkup", "vaccine", "medication", "grooming",
+            "other");
 
     private final JdbcTemplate database;
     private final PetAccess access;

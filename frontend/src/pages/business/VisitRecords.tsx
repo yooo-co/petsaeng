@@ -1,12 +1,12 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
-import { categoryLabels } from '../../api/petNotebook'
+import { categoryLabels, visitCategory } from '../../api/petNotebook'
 import { type Reservation, formatDateTime } from '../../api/reservations'
 import { type VisitRecord, listVisitRecords, sendVisitRecord } from '../../api/visitRecords'
 import formStyles from '../../components/ReservationForm.module.scss'
 import styles from './VisitRecords.module.scss'
 
 /** 병원에서 고르는 '한 일' */
-const categories = ['medical', 'vaccine', 'medication', 'other'] as const
+const categories = ['medical', 'checkup', 'vaccine', 'medication', 'other'] as const
 
 /** 방문 기록 창. 보낸 기록이 없으면 바로 쓰는 칸을, 있으면 보낸 기록을 보여 주고 고치거나 더 보낸다. */
 export default function VisitRecords({ reservation, onBusy, onClose, onSent }: {
@@ -75,7 +75,7 @@ function RecordForm({ reservation, record, onBusy, onClose, onSent }: {
 }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const first = record?.category ?? (reservation.serviceName === '예방접종' ? 'vaccine' : 'medical')
+  const first = record?.category ?? visitCategory(reservation.serviceName)
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()

@@ -490,9 +490,11 @@ class ReservationTest {
         assertEquals("산책을 쉬어 주세요", shared.careGuide());
 
         var fixed = records.update("0000000524", visit, sent.id(),
-                new VisitRecordController.RecordInput("medical", "뒷다리 진료", null, null), principal(owner)).getFirst();
+                new VisitRecordController.RecordInput("checkup", "뒷다리 진료", null, null), principal(owner)).getFirst();
         assertEquals("뒷다리 진료", fixed.title());
         assertNull(fixed.careGuide());
+        assertEquals("checkup", business.pet("0000000524", visit, principal(owner)).records().getFirst().category(),
+                "건강검진 기록은 진료 기록과 함께 공유된다");
 
         // 보호자가 지우면 업체 쪽에서도 사라지고 고칠 수 없다.
         database.update("DELETE FROM pet_notebook_entries WHERE id = ?", sent.id());

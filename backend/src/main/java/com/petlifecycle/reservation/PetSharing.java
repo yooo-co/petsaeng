@@ -27,7 +27,7 @@ class PetSharing {
 
     /**
      * 보여 줄 수 있는 항목. profile(사진·종·품종·성별·생일·중성화), allergy·health·behavior·care_other(특이사항 종류),
-     * vaccine(예방접종 기록), medical(진료·투약 기록), daily(미용·기타 기록), registration(등록번호)
+     * vaccine(예방접종 기록), medical(진료·건강검진·투약 기록), daily(미용·기타 기록), registration(등록번호)
      */
     static final List<String> ITEMS = List.of("profile", "allergy", "health", "behavior", "vaccine", "medical", "daily",
             "care_other", "registration");
@@ -165,7 +165,7 @@ class PetSharing {
     private List<Entry> records(UUID pet, List<String> items) {
         var categories = new ArrayList<String>();
         if (items.contains("vaccine")) categories.add("vaccine");
-        if (items.contains("medical")) categories.addAll(List.of("medical", "medication"));
+        if (items.contains("medical")) categories.addAll(List.of("medical", "checkup", "medication"));
         if (items.contains("daily")) categories.addAll(List.of("grooming", "other"));
         if (categories.isEmpty()) return List.of();
         return database.query("SELECT category, title, notes, entry_date, care_guide, written_by IS NOT NULL AS by_business"

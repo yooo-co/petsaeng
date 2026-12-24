@@ -6,7 +6,12 @@ export const speciesLabels: Record<string, string> = {
 }
 
 export const categoryLabels: Record<string, string> = {
-  medical: '진료', vaccine: '예방접종', medication: '투약', grooming: '미용', other: '기타',
+  medical: '진료', checkup: '건강검진', vaccine: '예방접종', medication: '투약', grooming: '미용', other: '기타',
+}
+
+/** 병원 예약 종류에 맞는 기록 분류 */
+export function visitCategory(serviceName: string | null) {
+  return serviceName === '예방접종' ? 'vaccine' : serviceName === '건강검진' ? 'checkup' : 'medical'
 }
 
 export const sexLabels: Record<string, string> = { male: '수컷', female: '암컷' }

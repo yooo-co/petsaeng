@@ -38,7 +38,8 @@ class VisitRecordController {
 
     static final int DAYS_AFTER_VISIT = 30;
     private static final int MAX_PER_VISIT = 10;
-    private static final Set<String> CATEGORIES = Set.of("medical", "vaccine", "medication", "grooming", "other");
+    private static final Set<String> CATEGORIES = Set.of("medical", "checkup", "vaccine", "medication", "grooming",
+            "other");
 
     private final JdbcTemplate database;
     private final ReservationRepository reservations;

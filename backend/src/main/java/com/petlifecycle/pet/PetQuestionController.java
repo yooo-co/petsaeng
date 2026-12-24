@@ -51,7 +51,7 @@ class PetQuestionController {
     static final String NOT_FOUND_ANSWER = "수첩 기록에서 찾지 못했어요. 관련 기록을 남겨 두면 다음에 답할 수 있어요.";
 
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
-    private static final Map<String, String> CATEGORY = Map.of("medical", "진료", "vaccine", "예방접종",
+    private static final Map<String, String> CATEGORY = Map.of("medical", "진료", "checkup", "건강검진", "vaccine", "예방접종",
             "medication", "투약", "grooming", "미용", "other", "기타");
 
     static final String INSTRUCTIONS = """
