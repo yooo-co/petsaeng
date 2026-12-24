@@ -1,7 +1,10 @@
 package com.petlifecycle.pet;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
@@ -61,15 +64,13 @@ class PetNotebookController {
                 """, Pet::map, memberId, memberId, memberId, memberId).stream()
                 .map(pet -> pet.withCareNotes(careNotes.getOrDefault(pet.id(), List.of()))).toList();
         var entries = database.query("""
-                SELECT e.id, e.pet_id, e.kind, e.category, e.title, e.notes, e.entry_date
+                SELECT e.id, e.pet_id, e.kind, e.category, e.title, e.notes, e.entry_date, e.reservation_id,
+                       e.written_by, e.written_at, e.care_guide
                 FROM pet_notebook_entries e JOIN pets p ON p.id = e.pet_id
                 LEFT JOIN pet_family_members family ON family.pet_id = p.id AND family.member_id = ?
                 WHERE p.owner_id = ? OR family.member_id IS NOT NULL
                 ORDER BY e.entry_date DESC, e.id
-                """, (row, index) -> new Entry(
-                        row.getObject("id", UUID.class), row.getObject("pet_id", UUID.class),
-                        row.getString("kind"), row.getString("category"), row.getString("title"),
-                        row.getString("notes"), row.getObject("entry_date", LocalDate.class)), memberId, memberId);
+                """, Entry::map, memberId, memberId);
         // 확정된 예약(지난 것까지): 내가 한 예약과, 함께 돌보는 반려동물로 다른 가족이 한 예약
         var reservations = database.query("""
                 SELECT r.id, r.pet_id, r.pet_name, b.name AS business_name, b.place_id, r.category, r.service_name,
@@ -107,7 +108,7 @@ class PetNotebookController {
                 INSERT INTO pet_notebook_entries (id, pet_id, kind, category, title, notes, entry_date)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, id, petId, input.kind(), input.category(), title, notes, input.date());
-        return new Entry(id, petId, input.kind(), input.category(), title, notes, input.date());
+        return entry(id, member);
     }
 
     /**
@@ -119,6 +120,7 @@ class PetNotebookController {
     Entry updateEntry(@PathVariable("entryId") UUID entryId, @RequestBody EntryInput input,
             @AuthenticationPrincipal MemberPrincipal member) {
         var current = entry(entryId, member);
+        if (current.writtenBy() != null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "병원이 남긴 기록은 고칠 수 없어요.");
         if (input == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         checkEntry(current.kind(), input, current.date());
         var title = Inputs.required(input.title(), 100);
@@ -126,7 +128,7 @@ class PetNotebookController {
         database.update("""
                 UPDATE pet_notebook_entries SET category = ?, title = ?, notes = ?, entry_date = ? WHERE id = ?
                 """, input.category(), title, notes, input.date(), entryId);
-        return new Entry(entryId, current.petId(), current.kind(), input.category(), title, notes, input.date());
+        return entry(entryId, member);
     }
 
     /** '했어요': 오늘이거나 지난 일정을 기록으로 바꾼다. 이미 기록이면 그대로 둔다(두 번 눌러도 안전하게). */
@@ -138,8 +140,7 @@ class PetNotebookController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "아직 날짜가 되지 않은 일정이에요.");
         }
         database.update("UPDATE pet_notebook_entries SET kind = 'record' WHERE id = ?", entryId);
-        return new Entry(entryId, current.petId(), "record", current.category(), current.title(), current.notes(),
-                current.date());
+        return entry(entryId, member);
     }
 
     @DeleteMapping("/entries/{entryId}")
@@ -153,11 +154,9 @@ class PetNotebookController {
     /** 관리할 수 있는 반려동물의 기록·일정. 아니면 404 */
     private Entry entry(UUID entryId, MemberPrincipal member) {
         var entry = database.query("""
-                SELECT id, pet_id, kind, category, title, notes, entry_date FROM pet_notebook_entries WHERE id = ?
-                """, (row, index) -> new Entry(row.getObject("id", UUID.class), row.getObject("pet_id", UUID.class),
-                        row.getString("kind"), row.getString("category"), row.getString("title"),
-                        row.getString("notes"), row.getObject("entry_date", LocalDate.class)), entryId)
-                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                SELECT id, pet_id, kind, category, title, notes, entry_date, reservation_id, written_by, written_at, care_guide
+                FROM pet_notebook_entries WHERE id = ?
+                """, Entry::map, entryId).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         access.requireManager(entry.petId(), member, true);
         return entry;
     }
@@ -184,7 +183,24 @@ class PetNotebookController {
     }
 
     record EntryInput(String kind, String category, String title, String notes, LocalDate date) {}
-    record Entry(UUID id, UUID petId, String kind, String category, String title, String notes, LocalDate date) {}
+    /**
+     * 기록·일정 한 건. 아래 넷은 업체가 보낸 방문 기록에만 있다(보호자가 적은 것은 null).
+     *
+     * @param reservationId 어느 예약의 방문 기록인지
+     * @param writtenBy 기록을 남긴 업체 이름. 있으면 보호자는 고칠 수 없고 지울 수만 있다
+     * @param writtenAt 보내거나 마지막으로 고친 때
+     * @param careGuide 집에서 주의할 점
+     */
+    record Entry(UUID id, UUID petId, String kind, String category, String title, String notes, LocalDate date,
+            UUID reservationId, String writtenBy, OffsetDateTime writtenAt, String careGuide) {
+        static Entry map(ResultSet row, int index) throws SQLException {
+            return new Entry(row.getObject("id", UUID.class), row.getObject("pet_id", UUID.class),
+                    row.getString("kind"), row.getString("category"), row.getString("title"), row.getString("notes"),
+                    row.getObject("entry_date", LocalDate.class), row.getObject("reservation_id", UUID.class),
+                    row.getString("written_by"), row.getObject("written_at", OffsetDateTime.class),
+                    row.getString("care_guide"));
+        }
+    }
     /**
      * 다가오는 일정과 과거 이력에 함께 보여 줄 확정 예약
      *

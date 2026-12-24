@@ -36,9 +36,11 @@ class PetSharing {
     private static final int MAX_RECORDS = 200;
 
     private final JdbcTemplate database;
+    private final ReservationRepository reservations;
 
-    PetSharing(JdbcTemplate database) {
+    PetSharing(JdbcTemplate database, ReservationRepository reservations) {
         this.database = database;
+        this.reservations = reservations;
     }
 
     /** none(볼 수 없음), waiting(보호자는 동의했고 확정되면 보임), full(고른 항목이 보임) */
@@ -93,7 +95,11 @@ class PetSharing {
 
     record Note(String category, String content) {}
 
-    record Entry(String category, String title, String notes, LocalDate date) {}
+    /**
+     * @param careGuide 집에서 주의할 점(업체가 남긴 기록에만). 없으면 null
+     * @param byBusiness 보호자가 아니라 업체가 남긴 기록. 어느 업체인지는 알려 주지 않는다
+     */
+    record Entry(String category, String title, String notes, LocalDate date, String careGuide, boolean byBusiness) {}
 
     /**
      * 업체에 보이는 반려동물 정보. 보호자가 고르지 않은 값은 null이나 빈 목록이다.
@@ -140,12 +146,8 @@ class PetSharing {
     /** 지금 볼 수 있는 반려동물의 id. 공유한 보호자가 여전히 관리하는지도 볼 때마다 확인한다. */
     private UUID visiblePet(Reservation reservation) {
         if (!"full".equals(reservation.petInfo()) || reservation.petId() == null) throw hidden();
-        return database.query("""
-                SELECT p.id FROM reservations r JOIN pets p ON p.id = r.pet_id
-                LEFT JOIN pet_family_members f ON f.pet_id = p.id AND f.member_id = r.guardian_id
-                WHERE r.id = ? AND (p.owner_id = r.guardian_id OR f.can_manage_pet)
-                """, (row, n) -> row.getObject("id", UUID.class), reservation.id())
-                .stream().findFirst().orElseThrow(PetSharing::hidden);
+        if (!reservations.guardianManagesPet(reservation.id())) throw hidden();
+        return reservation.petId();
     }
 
     private List<Note> notes(UUID pet, List<String> items) {
@@ -166,11 +168,13 @@ class PetSharing {
         if (items.contains("medical")) categories.addAll(List.of("medical", "medication"));
         if (items.contains("daily")) categories.addAll(List.of("grooming", "other"));
         if (categories.isEmpty()) return List.of();
-        return database.query("SELECT category, title, notes, entry_date FROM pet_notebook_entries"
+        return database.query("SELECT category, title, notes, entry_date, care_guide, written_by IS NOT NULL AS by_business"
+                + " FROM pet_notebook_entries"
                 + " WHERE pet_id = ? AND kind = 'record' AND category IN (" + marks(categories) + ")"
                 + " ORDER BY entry_date DESC, id LIMIT " + MAX_RECORDS,
                 (row, n) -> new Entry(row.getString("category"), row.getString("title"), row.getString("notes"),
-                        row.getObject("entry_date", LocalDate.class)), args(pet, categories));
+                        row.getObject("entry_date", LocalDate.class), row.getString("care_guide"),
+                        row.getBoolean("by_business")), args(pet, categories));
     }
 
     private static String marks(List<String> values) {

@@ -76,7 +76,7 @@ public class ReservationEvents {
         send(List.of(businessChannel(businessNumber)), type);
     }
 
-    /** 보호자(와 함께 돌보는 가족) 화면에 보낸다. type: confirmed, declined, rescheduled, canceled, updated */
+    /** 보호자(와 함께 돌보는 가족) 화면에 보낸다. type: confirmed, declined, rescheduled, canceled, updated, recorded(방문 기록) */
     public void publishToMembers(java.util.Collection<UUID> memberIds, String type) {
         send(memberIds.stream().filter(java.util.Objects::nonNull).distinct().map(ReservationEvents::memberChannel)
                 .toList(), type);

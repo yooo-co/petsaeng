@@ -15,7 +15,8 @@ import styles from './PetNotebook.module.scss'
 const all = '__all__'
 
 const itemText = (item: NotebookItem) => item.type === 'entry'
-  ? [item.entry.title, item.entry.notes, categoryLabels[item.entry.category], item.entry.date]
+  ? [item.entry.title, item.entry.notes, categoryLabels[item.entry.category], item.entry.date,
+    item.entry.writtenBy ?? null, item.entry.careGuide ?? null]
   : [item.reservation.businessName, item.reservation.petName, item.reservation.serviceName, item.at.slice(0, 10)]
 
 /** 일정·기록 전체. 다가오는 일정과 과거 이력을 나눠 보고, 반려동물·분류·검색어로 찾는다. */

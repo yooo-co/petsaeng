@@ -33,6 +33,7 @@ class ReservationTest {
     @Autowired BusinessReservationController business;
     @Autowired JsonMapper json;
     @Autowired ShareRangeController ranges;
+    @Autowired VisitRecordController records;
 
     LocalDateTime tomorrowAt(int hour) {
         return ReservationRepository.now().toLocalDate().plusDays(1).atTime(hour, 0);
@@ -461,6 +462,49 @@ class ReservationTest {
                 new ShareRangeController.Range(List.of("unknown")), principal(guardianId))).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> ranges.save("grooming",
                 new ShareRangeController.Range(List.of("profile")), principal(guardianId))).getStatusCode());
+    }
+
+    @Test
+    void businessLeavesVisitRecordsInTheGuardiansNotebook() {
+        var owner = member("record-owner@example.test", "김원장");
+        var placeId = place();
+        business("0000000524", owner, placeId, "hospital");
+        var guardianId = member("record-guardian@example.test", "이보호");
+        var pet = pet(guardianId, "콩이");
+        var visit = guardian.request(placeId, sharing(pet, List.of("medical")), principal(guardianId)).id();
+        business.confirm("0000000524", visit, null, principal(owner));
+        var input = new VisitRecordController.RecordInput("medical", " 다리 진료 ", "이상 없음", "산책을 쉬어 주세요");
+
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> records.add("0000000524", visit, input, principal(owner))).getStatusCode(), "아직 오지 않은 방문");
+        visitedDaysAgo(visit, 3);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> records.add("0000000524", visit, input, principal(guardianId))).getStatusCode(), "업체 계정이 아님");
+        var sent = records.add("0000000524", visit, input, principal(owner)).getFirst();
+        assertEquals("다리 진료", sent.title());
+        assertEquals(ReservationRepository.now().toLocalDate().minusDays(3), sent.date(), "방문한 날의 기록");
+        assertEquals(1, repository.find(visit).visitRecords());
+
+        var shared = business.pet("0000000524", visit, principal(owner)).records().getFirst();
+        assertTrue(shared.byBusiness());
+        assertEquals("산책을 쉬어 주세요", shared.careGuide());
+
+        var fixed = records.update("0000000524", visit, sent.id(),
+                new VisitRecordController.RecordInput("medical", "뒷다리 진료", null, null), principal(owner)).getFirst();
+        assertEquals("뒷다리 진료", fixed.title());
+        assertNull(fixed.careGuide());
+
+        // 보호자가 지우면 업체 쪽에서도 사라지고 고칠 수 없다.
+        database.update("DELETE FROM pet_notebook_entries WHERE id = ?", sent.id());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> records.update("0000000524", visit, sent.id(), input, principal(owner))).getStatusCode());
+        visitedDaysAgo(visit, 31);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> records.add("0000000524", visit, input, principal(owner))).getStatusCode(), "방문하고 30일이 지남");
+        visitedDaysAgo(visit, 3);
+        database.update("UPDATE pets SET owner_id = ? WHERE id = ?", owner, pet);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> records.add("0000000524", visit, input, principal(owner))).getStatusCode(), "보호자가 바뀐 반려동물");
     }
 
     private GuardianReservationController.ReservationRequest sharing(UUID pet, List<String> items) {

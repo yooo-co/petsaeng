@@ -5,28 +5,34 @@ import type { Notebook, NotebookEntry, ScheduledReservation } from '../../api/pe
 export type NotebookItem = { type: 'entry'; at: string; entry: NotebookEntry }
   | { type: 'reservation'; at: string; reservation: ScheduledReservation }
 
+/** 병원이 방문 기록을 남긴 예약은 그 기록으로 대신한다(같은 방문이 두 줄로 보이지 않게). */
+function unrecorded({ entries, reservations }: Notebook) {
+  const recorded = new Set(entries.map((entry) => entry.reservationId).filter(Boolean))
+  return reservations.filter(({ id }) => !recorded.has(id))
+}
+
 const entryItem = (entry: NotebookEntry): NotebookItem => ({ type: 'entry', at: entry.date, entry })
 const reservationItem = (reservation: ScheduledReservation): NotebookItem =>
   ({ type: 'reservation', at: reservation.startsAt, reservation })
 
 /** 다가오는 일정: 오늘부터의 일정과 확정 예약을 가까운 날짜부터. petId가 없으면 모든 반려동물 */
-export function upcomingItems({ entries, reservations }: Notebook, petId = ''): NotebookItem[] {
+export function upcomingItems(notebook: Notebook, petId = ''): NotebookItem[] {
   const today = localDate()
   return [
-    ...entries.filter((entry) => entry.kind === 'schedule' && entry.date >= today && (!petId || entry.petId === petId))
+    ...notebook.entries.filter((entry) => entry.kind === 'schedule' && entry.date >= today && (!petId || entry.petId === petId))
       .map(entryItem),
-    ...reservations.filter((item) => item.startsAt.slice(0, 10) >= today && (!petId || item.petId === petId))
+    ...unrecorded(notebook).filter((item) => item.startsAt.slice(0, 10) >= today && (!petId || item.petId === petId))
       .map(reservationItem),
   ].sort((left, right) => left.at.localeCompare(right.at))
 }
 
 /** 과거 이력: 기록, 지난 일정, 지난 확정 예약을 최근 것부터. petId가 없으면 모든 반려동물 */
-export function pastItems({ entries, reservations }: Notebook, petId = ''): NotebookItem[] {
+export function pastItems(notebook: Notebook, petId = ''): NotebookItem[] {
   const today = localDate()
   return [
-    ...entries.filter((entry) => (entry.kind === 'record' || entry.date < today) && (!petId || entry.petId === petId))
+    ...notebook.entries.filter((entry) => (entry.kind === 'record' || entry.date < today) && (!petId || entry.petId === petId))
       .map(entryItem),
-    ...reservations.filter((item) => item.startsAt.slice(0, 10) < today && (!petId || item.petId === petId))
+    ...unrecorded(notebook).filter((item) => item.startsAt.slice(0, 10) < today && (!petId || item.petId === petId))
       .map(reservationItem),
   ].sort((left, right) => right.at.localeCompare(left.at))
 }

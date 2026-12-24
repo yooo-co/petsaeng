@@ -40,7 +40,7 @@ function AllLink({ to, label, count }: { to: string; label: string; count: numbe
 }
 
 export function Component() {
-  const { notebook, failed, reload, addPet, updatePet, saveEntry, removeEntry } = useNotebook()
+  const { notebook, failed, recordArrived, reload, addPet, updatePet, saveEntry, removeEntry } = useNotebook()
   const [params] = useSearchParams()
   const [picked, setPicked] = useState(() => params.get('pet') ?? '')
   const [editor, setEditor] = useState<'pet' | 'profile' | 'family' | null>(null)
@@ -93,6 +93,9 @@ export function Component() {
         {pet && <PetFamilySharing petId={pet.id} close={() => setEditor(null)} onPermissionChanged={reload} />}
       </Modal>
       {failed && <p className={styles.error} role="alert">수첩을 불러올 수 없어요. 새로고침해 주세요.</p>}
+      {recordArrived && (
+        <p className={styles.arrived} role="status">병원이 방문 기록을 남겼어요. 과거 이력에서 확인해 보세요.</p>
+      )}
       {!notebook && !failed && <p role="status">수첩을 불러오는 중이에요.</p>}
       {notebook && notebook.pets.length === 0 && (
         <section className={styles.emptyCard}>

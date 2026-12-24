@@ -171,6 +171,13 @@ export default function NotebookForm({ mode, pet, pets = [], close, onPet, onEnt
             </>
           )}
         </>
+      ) : entry?.writtenBy ? (
+        <>
+          <p className={styles.writtenTitle}><strong>{entry.title}</strong></p>
+          <p className={styles.muted}>
+            {entry.writtenBy}에서 남긴 기록이라 고칠 수 없어요. 내용이 다르면 병원에 고쳐 달라고 해 주세요.
+          </p>
+        </>
       ) : (
         <>
           {!pet && (
@@ -198,7 +205,7 @@ export default function NotebookForm({ mode, pet, pets = [], close, onPet, onEnt
       )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <EditorButtons busy={busy} onClose={close} submitLabel={isPet ? '반려동물 등록' : '저장'}
-        canSubmit={!isPet || !!registryAnimal} what={isSchedule ? '일정' : '기록'}
+        canSubmit={isPet ? !!registryAnimal : !entry?.writtenBy} what={isSchedule ? '일정' : '기록'}
         onDelete={entry && (() => void remove())} />
     </form>
   )

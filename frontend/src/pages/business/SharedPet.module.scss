@@ -107,6 +107,17 @@
   p { white-space: pre-wrap; }
 }
 
+.byBusiness {
+  display: inline-block;
+  margin-inline-start: 0.35rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
 .info .records {
   li {
     display: grid;

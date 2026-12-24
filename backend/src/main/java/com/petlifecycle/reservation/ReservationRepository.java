@@ -30,7 +30,9 @@ class ReservationRepository {
                    COALESCE(r.pet_species, linked_pet.species, 'dog') AS pet_species, r.pet_species_note,
                    -- 업체 찾기에 공개된 번호를 먼저 쓰고, 없으면 업체가 등록한 번호를 쓴다.
                    COALESCE((SELECT NULLIF(place.phone, '') FROM places place WHERE place.id = b.place_id),
-                       b.contact_phone) AS business_phone, r.shared_items
+                       b.contact_phone) AS business_phone, r.shared_items,
+                   (SELECT COUNT(*) FROM pet_notebook_entries written
+                    WHERE written.reservation_id = r.id AND written.written_by IS NOT NULL) AS visit_records
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
             -- 종을 남기기 전에 들어온 예약은 수첩의 종을, 그것도 없으면 강아지로 본다(그때는 강아지만 받았다).
             LEFT JOIN pets linked_pet ON linked_pet.id = r.pet_id
@@ -56,7 +58,9 @@ class ReservationRepository {
                 row.getObject("created_at", OffsetDateTime.class), row.getString("pet_species"),
                 row.getString("pet_species_note"), row.getString("business_phone"),
                 shared, PetSharing.level(shared, row.getString("status"), startsAt, endsAt, now()),
-                shared.isEmpty() ? null : PetSharing.until(startsAt, endsAt));
+                shared.isEmpty() ? null : PetSharing.until(startsAt, endsAt),
+                VisitRecordController.open(row.getString("source"), row.getString("status"), startsAt, petId, now()),
+                row.getInt("visit_records"));
     };
 
     private final JdbcTemplate database;
@@ -92,6 +96,23 @@ class ReservationRepository {
     Reservation find(UUID id) {
         return database.query(SELECT + " WHERE r.id = ?", ROW, id).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** 내가 신청해 승인받은 업체의 예약. 아니면 404 */
+    Reservation ofBusiness(String businessNumber, UUID id, UUID memberId) {
+        return query("r.id = ? AND r.business_number = ? AND b.applicant_id = ? AND b.registration_status = 'approved'",
+                id, businessNumber, memberId).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** 예약한 보호자가 그 반려동물을 지금도 관리하는지(주인이거나 관리 권한이 있는 가족) */
+    boolean guardianManagesPet(UUID id) {
+        var count = database.queryForObject("""
+                SELECT COUNT(*) FROM reservations r JOIN pets p ON p.id = r.pet_id
+                LEFT JOIN pet_family_members f ON f.pet_id = p.id AND f.member_id = r.guardian_id
+                WHERE r.id = ? AND (p.owner_id = r.guardian_id OR f.can_manage_pet)
+                """, Integer.class, id);
+        return count != null && count > 0;
     }
 
     List<Reservation> query(String where, Object... args) {

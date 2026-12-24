@@ -16,6 +16,7 @@ import ReservationTimeFields from '../../components/ReservationTimeFields'
 import formStyles from '../../components/ReservationForm.module.scss'
 import ReservationItem from './ReservationItem'
 import ReservationSettings from './ReservationSettings'
+import VisitRecords from './VisitRecords'
 import { reservationCategory, useBusiness } from './businessContext'
 import styles from './BusinessConsole.module.scss'
 
@@ -68,6 +69,7 @@ function monthsAgo(months: number) {
 type Dialog =
   | { kind: 'add' }
   | { kind: 'settings' }
+  | { kind: 'record'; reservation: Reservation }
   | { kind: 'reschedule' | 'decline' | 'cancel'; reservation: Reservation }
 
 /**
@@ -298,6 +300,11 @@ export function Component() {
                         <button type="button" className="cancel-button" disabled={!!busy}
                           onClick={() => setDialog({ kind: 'cancel', reservation: item })}>예약 취소</button>
                       </>
+                    ) : item.canRecord || item.visitRecords > 0 ? (
+                      <button type="button" className={item.visitRecords ? undefined : styles.primarySmall} disabled={!!busy}
+                        onClick={() => setDialog({ kind: 'record', reservation: item })}>
+                        {item.visitRecords ? `보낸 방문 기록 ${item.visitRecords}건` : '방문 기록 보내기'}
+                      </button>
                     ) : undefined
                   } />
                 ))}
@@ -318,12 +325,22 @@ export function Component() {
         <ReservationSettings businessNumber={business.businessNumber} slots={usesSlots(category)}
           onChanged={() => setVersion((previous) => previous + 1)} />
       </Modal>
-      <Modal open={!!dialog && dialog.kind !== 'add' && dialog.kind !== 'settings'} dismissible={!busy}
+      <Modal open={dialog?.kind === 'record'} dismissible={!busy} onClose={() => setDialog(null)}
+        title={dialog?.kind === 'record' ? `${dialog.reservation.petName} 방문 기록` : ''}>
+        {dialog?.kind === 'record' && (
+          <VisitRecords reservation={dialog.reservation} onBusy={(value) => setBusy(value ? dialog.reservation.id : '')}
+            onClose={() => setDialog(null)} onSent={(message) => {
+              setDialog(null)
+              reload(message)
+            }} />
+        )}
+      </Modal>
+      <Modal open={dialog?.kind === 'reschedule' || dialog?.kind === 'decline' || dialog?.kind === 'cancel'} dismissible={!busy}
         onClose={() => setDialog(null)}
         title={dialog?.kind === 'reschedule'
           ? (dialog.reservation.status === 'confirmed' ? '예약 시간 변경' : '다른 시각 제안')
           : dialog?.kind === 'decline' ? '예약 거절' : '예약 취소'}>
-        {dialog && dialog.kind !== 'add' && dialog.kind !== 'settings' && (
+        {(dialog?.kind === 'reschedule' || dialog?.kind === 'decline' || dialog?.kind === 'cancel') && (
           <DecisionForm kind={dialog.kind} category={category} reservation={dialog.reservation}
             businessNumber={business.businessNumber} onBusy={(value) => setBusy(value ? dialog.reservation.id : '')}
             onClose={() => setDialog(null)} onDone={(message) => {

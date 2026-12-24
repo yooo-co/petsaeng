@@ -1047,6 +1047,60 @@
   }
 }
 
+// 병원이 남긴 방문 기록
+.entries .writtenBy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-block-start: 0.35rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: colors.$color-accent-soft;
+  color: colors.$color-accent;
+  font-size: 0.78rem;
+  font-weight: 650;
+
+  svg { flex: none; }
+}
+
+.newTag {
+  margin-inline-start: 0.4rem;
+  color: colors.$color-attention;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.entries .careGuide {
+  margin-block-start: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.7rem;
+  background: colors.$color-unlisted-background;
+  color: colors.$color-unlisted-text;
+
+  strong {
+    color: colors.$color-unlisted-title;
+    font-size: 0.82rem;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+  }
+}
+
+.writtenTitle { margin: 0; }
+
+// 병원이 방금 기록을 보냈다는 알림
+.arrived {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-title;
+  font-weight: 650;
+}
+
 // 오늘이거나 지난 일정을 기록으로 바꾸는 버튼
 .page .complete {
   display: inline-flex;

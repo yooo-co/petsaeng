@@ -105,6 +105,7 @@ public class TrialData {
             nightClinicInfo(nightClinic);
             guardianReservations();
             clinicReservations();
+            visitRecords();
             operatorData();
             places = Set.of(clinic.toString(), nightClinic.toString());
         });
@@ -331,6 +332,31 @@ public class TrialData {
         // 가족(이바다)이 보리로 요청한 예약
         booking(TrialAccounts.CLINIC, "petsaeng", "requested", at(4, 14, 30)).customer("이바다", "01000000013")
                 .pet("보리", "dog", null).linked(TrialAccounts.FAMILY, adult).service("예방접종", "광견병 접종을 미리 맞을 수 있을까요?").save();
+    }
+
+    /** 병원이 보낸 방문 기록. 나머지 지난 예약은 병원 체험에서 직접 보내 볼 수 있게 비워 둔다. */
+    private void visitRecords() {
+        visitRecord(TrialAccounts.ADULT_DOG, 9, "뒷다리 절뚝거림 진료",
+                "촉진과 엑스레이에서 뼈 이상은 없었어요. 염증을 줄이는 주사를 맞았어요.",
+                "2주 동안 계단과 점프를 쉬어 주세요. 계속 절면 다시 와 주세요.");
+        visitRecord(TrialAccounts.ADULT_DOG, 75, "밤에 토해서 응급 진료",
+                "두 번 토한 뒤 탈수가 있어 수액을 맞았어요. 다른 이상은 없었어요.", "닭고기가 든 간식은 피해 주세요.");
+        visitRecord(TrialAccounts.PUPPY, 28, "종합백신 3차, 켄넬코프 1차", "몸무게 5.2kg, 심장 소리와 체온은 정상이었어요.",
+                "접종한 날은 목욕과 산책을 쉬어 주세요.");
+    }
+
+    /** 그날 적어 둔 같은 제목의 기록을, 그날 다녀온 예약의 병원이 보낸 것으로 바꾼다. */
+    private void visitRecord(UUID pet, int daysAgo, String title, String notes, String careGuide) {
+        var day = today().minusDays(daysAgo);
+        database.query("""
+                SELECT r.id, b.name FROM reservations r JOIN businesses b ON b.business_number = r.business_number
+                WHERE r.pet_id = ? AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at < ?
+                """, (row, n) -> database.update("""
+                        UPDATE pet_notebook_entries SET notes = ?, care_guide = ?, reservation_id = ?, written_by = ?,
+                            written_at = ? WHERE pet_id = ? AND entry_date = ? AND title = ?
+                        """, notes, careGuide, row.getObject("id", UUID.class), row.getString("name"),
+                        Timestamp.from(day.atTime(23, 30).atZone(KOREA).toInstant()), pet, day, title),
+                pet, day.atStartOfDay(), day.plusDays(1).atStartOfDay());
     }
 
     /** 병원 화면에만 보이는 예약: 전화·네이버·카카오·방문으로 받은 것과 강아지가 아닌 동물 */

@@ -66,6 +66,13 @@ export type NotebookEntry = {
   title: string
   notes: string
   date: string
+  /** 아래는 병원이 보낸 방문 기록에만 있다 */
+  reservationId?: string | null
+  /** 기록을 남긴 병원 이름. 있으면 고칠 수 없고 지울 수만 있다 */
+  writtenBy?: string | null
+  writtenAt?: string | null
+  /** 집에서 주의할 점 */
+  careGuide?: string | null
 }
 
 /** 다가오는 일정과 과거 이력에 함께 보여 주는 확정 예약. 시각은 한국 시간 "2026-12-20T10:30:00" */

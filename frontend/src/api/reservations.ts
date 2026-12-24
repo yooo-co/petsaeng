@@ -42,6 +42,10 @@ export type Reservation = {
   petInfo: 'none' | 'waiting' | 'full'
   /** 확정되면 볼 수 있는 마지막 날 'YYYY-MM-DD' */
   petInfoUntil: string | null
+  /** 업체가 지금 방문 기록을 보내거나 고칠 수 있는지(펫생 예약, 방문하고 30일까지) */
+  canRecord: boolean
+  /** 업체가 이 예약에 보낸 방문 기록 수 */
+  visitRecords: number
 }
 
 const statusLabels: Record<ReservationStatus, string> = {

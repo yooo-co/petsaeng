@@ -307,10 +307,7 @@ class BusinessReservationController {
     }
 
     private Reservation ownReservation(String businessNumber, UUID id, MemberPrincipal member) {
-        owned(businessNumber, member);
-        var reservation = reservations.find(id);
-        if (!reservation.businessNumber().equals(businessNumber)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return reservation;
+        return reservations.ofBusiness(businessNumber, id, member.id());
     }
 
     private static String note(Decision decision, boolean required) {

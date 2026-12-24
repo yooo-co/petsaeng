@@ -82,7 +82,8 @@ export type SharedPet = {
   photo: boolean
   registrationNumber: string | null
   careNotes: { category: string; content: string }[]
-  records: { category: string; title: string; notes: string; date: string }[]
+  /** byBusiness: 병원이 남긴 기록(어느 병원인지는 오지 않는다) */
+  records: { category: string; title: string; notes: string; date: string; careGuide: string | null; byBusiness: boolean }[]
 }
 
 const sharedPetPath = (reservation: Pick<Reservation, 'id' | 'businessNumber'>) =>

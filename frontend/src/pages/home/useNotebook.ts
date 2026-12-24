@@ -11,6 +11,8 @@ export default function useNotebook() {
   const [notebook, setNotebook] = useState<Notebook | null>(null)
   const [failed, setFailed] = useState(false)
   const [version, setVersion] = useState(0)
+  // 화면을 보는 동안 병원이 방문 기록을 보내면 알린다.
+  const [recordArrived, setRecordArrived] = useState(false)
   const reload = useCallback(() => setVersion((previous) => previous + 1), [])
 
   useEffect(() => {
@@ -35,7 +37,10 @@ export default function useNotebook() {
   }, [version, navigate])
 
   // 업체가 예약을 확정·변경·취소하면 다가오는 일정도 바로 맞춘다.
-  useEffect(() => subscribeMyReservations(reload), [reload])
+  useEffect(() => subscribeMyReservations((type) => {
+    if (type === 'recorded') setRecordArrived(true)
+    reload()
+  }), [reload])
 
   function changePets(change: (pets: Pet[]) => Pet[]) {
     setNotebook((previous) => previous && { ...previous, pets: change(previous.pets) })
@@ -48,6 +53,7 @@ export default function useNotebook() {
   return {
     notebook,
     failed,
+    recordArrived,
     reload,
     addPet: (added: Pet) => changePets((pets) => [...pets, added]),
     updatePet: (id: string, changed: Partial<Pet>) => changePets((pets) => pets

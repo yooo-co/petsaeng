@@ -91,7 +91,9 @@ function SharedPetInfo({ reservation }: { reservation: Reservation }) {
                   <time dateTime={record.date}>{formatDate(record.date)}</time>
                   <div>
                     <strong>{record.title}</strong> <small>{recordLabel(record.category)}</small>
+                    {record.byBusiness && <span className={styles.byBusiness}>병원이 남긴 기록</span>}
                     {record.notes && <p>{record.notes}</p>}
+                    {record.careGuide && <p>집에서 주의할 점: {record.careGuide}</p>}
                   </div>
                 </li>
               ))}
@@ -100,7 +102,9 @@ function SharedPetInfo({ reservation }: { reservation: Reservation }) {
         </section>
       )}
       <p className={styles.note}>
-        보호자가 직접 적은 내용이라 진료 기록과 다를 수 있어요.
+        {pet.records.some((record) => record.byBusiness)
+          ? '‘병원이 남긴 기록’ 말고는 보호자가 직접 적은 내용이라 진료 기록과 다를 수 있어요.'
+          : '보호자가 직접 적은 내용이라 진료 기록과 다를 수 있어요.'}
         {pet.until && ` ${formatDate(pet.until)}까지 볼 수 있어요.`}
       </p>
     </div>

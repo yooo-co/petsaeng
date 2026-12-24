@@ -1,0 +1,41 @@
+@use "../../styles/colors";
+
+// 이 예약에 보낸 방문 기록
+.sent {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem;
+    padding-block: 0.8rem;
+    border-block-start: 1px solid colors.$color-lavender-line;
+    overflow-wrap: anywhere;
+  }
+
+  small { color: colors.$color-text-secondary; }
+
+  p {
+    margin: 0.3rem 0 0;
+    font-size: 0.92rem;
+    white-space: pre-wrap;
+  }
+
+  button {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.6rem;
+    background: colors.$color-white;
+    color: colors.$color-text-primary;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .guide { color: colors.$color-unlisted-text; }
+}
