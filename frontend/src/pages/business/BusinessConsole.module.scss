@@ -1,5 +1,6 @@
 @use "sass:color";
 @use "../../styles/colors";
+@use "../../styles/tabs";
 
 // 업체 화면: 화면 왼쪽에 붙은 사이드바 + 오른쪽 본문. 좁은 화면에서는 사이드바가 서랍이 된다.
 .shell {
@@ -642,38 +643,7 @@
 }
 
 .tabs {
-  display: flex;
-  gap: 0.35rem;
-  max-inline-size: 100%;
-  min-inline-size: 0;
-  padding: 0.3rem;
-  border-radius: 0.9rem;
-  background: colors.$color-accent-soft;
-  justify-self: start;
-  // 좁은 화면에서는 줄바꿈 대신 옆으로 밀어서 본다(스크롤 막대는 숨김)
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar { display: none; }
-
-  button {
-    flex-shrink: 0;
-    white-space: nowrap;
-    padding: 0.5rem 0.9rem;
-    border: 0;
-    border-radius: 0.7rem;
-    background: none;
-    color: colors.$color-text-secondary;
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
-
-    &[aria-selected="true"] {
-      background: colors.$color-white;
-      color: colors.$color-accent;
-    }
-  }
+  @include tabs.segmented;
 }
 
 // 탭 옆 남은 건수(메뉴 배지와 같은 벽돌색)

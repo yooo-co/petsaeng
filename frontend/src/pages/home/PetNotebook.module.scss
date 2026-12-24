@@ -1,4 +1,5 @@
 @use "../../styles/colors";
+@use "../../styles/tabs";
 
 .page {
   inline-size: min(100%, 75rem);
@@ -973,21 +974,37 @@
 }
 
 // 전체 예약 페이지
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+.page .tabs {
+  @include tabs.segmented;
 
-  button[aria-selected="true"] {
-    border-color: colors.$color-selected-border;
-    background: colors.$color-selected-background;
-    color: colors.$color-text-primary;
-  }
+  button { min-block-size: 0; }
 
+  // 건수: 할 일이 아니라 전체 수라서 업체 화면의 빨간 배지 대신 옅은 글자로
   span {
-    margin-inline-start: 0.15rem;
     color: colors.$color-text-secondary;
     font-weight: 500;
+  }
+
+  // 휴대폰에서도 탭 세 개가 한 줄에 다 보이게
+  @media (max-width: 30rem) {
+    gap: 0.15rem;
+
+    button {
+      gap: 0.3rem;
+      padding-inline: 0.6rem;
+      font-size: 0.88rem;
+    }
+  }
+
+  @media (max-width: 22rem) {
+    gap: 0;
+    padding: 0.25rem;
+
+    button {
+      gap: 0.2rem;
+      padding-inline: 0.5rem;
+      font-size: 0.84rem;
+    }
   }
 }
 
@@ -1351,6 +1368,7 @@
 
 // 전체 예약: 탭(왼쪽)과 반려동물 고르기(오른쪽)
 .reservationFilters {
+  min-inline-size: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;

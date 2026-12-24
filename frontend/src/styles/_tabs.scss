@@ -1,0 +1,37 @@
+@use "colors";
+
+/// 연보라 바탕 위에서 고른 칸만 하얗게 뜨는 탭(업체 예약·운영 관리, 보호자 내 예약)
+@mixin segmented {
+  display: flex;
+  gap: 0.35rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.3rem;
+  border-radius: 0.9rem;
+  background: colors.$color-accent-soft;
+  justify-self: start;
+  // 좁은 화면에서는 줄바꿈 대신 옆으로 밀어서 본다(스크롤 막대는 숨김)
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+
+  button {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: 0.7rem;
+    background: none;
+    color: colors.$color-text-secondary;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+      background: colors.$color-white;
+      color: colors.$color-accent;
+    }
+  }
+}
