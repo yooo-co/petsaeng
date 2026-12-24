@@ -507,7 +507,8 @@
     position: relative;
     display: block;
     padding: 0.45rem 0.85rem;
-    border: 1px solid colors.$color-input-border;
+    border: 1px solid colors.$color-choice-idle;
+    color: colors.$color-choice-idle;
     border-radius: 999px;
     background: colors.$color-white;
     cursor: pointer;

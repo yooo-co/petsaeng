@@ -54,10 +54,10 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.55rem 0.95rem;
-    border: 1px solid colors.$color-input-border;
+    border: 1px solid colors.$color-choice-idle;
     border-radius: 999px;
     background: colors.$color-surface;
-    color: colors.$color-text-primary;
+    color: colors.$color-choice-idle;
     font: inherit;
     font-size: 0.9rem;
     cursor: pointer;
@@ -71,7 +71,6 @@
 
     &:disabled {
       border-style: dashed;
-      color: colors.$color-text-secondary;
       cursor: not-allowed;
     }
 
@@ -171,10 +170,10 @@
 
   button {
     padding: 0.5rem 0.7rem;
-    border: 1px solid colors.$color-input-border;
+    border: 1px solid colors.$color-choice-idle;
     border-radius: 0.65rem;
     background: colors.$color-surface;
-    color: colors.$color-accent;
+    color: colors.$color-choice-idle;
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
@@ -249,10 +248,10 @@
 
   button {
     padding: 0.4rem 0.75rem;
-    border: 1px solid colors.$color-input-border;
+    border: 1px solid colors.$color-choice-idle;
     border-radius: 999px;
     background: colors.$color-surface;
-    color: colors.$color-text-primary;
+    color: colors.$color-choice-idle;
     font: inherit;
     font-size: 0.82rem;
     cursor: pointer;
