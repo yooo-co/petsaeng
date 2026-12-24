@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Check, Hospital, SquarePen } from 'lucide-react'
+import { Check, Hospital } from 'lucide-react'
 import { apiError } from '../../api/http'
-import { categoryLabels, completeEntry, formatDate, localDate } from '../../api/petNotebook'
+import { categoryLabels, completeEntry, localDate } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
+import EntryDate from './EntryDate'
 import styles from './PetNotebook.module.scss'
 
 const failed = '기록으로 바꾸지 못했어요. 다시 시도해 주세요.'
@@ -14,7 +15,7 @@ const isNew = (entry: NotebookEntry) =>
 
 /**
  * 수첩의 기록·일정 한 줄. 그 반려동물을 관리할 수 있으면(주인, 관리 권한이 있는 가족) 누가 적었든 고치고 지울 수 있다.
- * 병원이 남긴 방문 기록은 고치거나 지울 수 없어서 편집 버튼이 없다.
+ * 줄을 누르면 수정 창이 열린다. 병원이 남긴 방문 기록은 고치거나 지울 수 없어서 눌리지 않는다.
  * 오늘이거나 지난 일정은 '했어요'를 누르면 기록으로 바뀐다.
  * showPet: 여러 반려동물이 섞인 목록에서 반려동물 이름을 함께 보여 준다.
  */
@@ -55,8 +56,11 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
   }
 
   return (
-    <li className={canEdit ? styles.entryRow : undefined}>
-      <time dateTime={entry.date}>{formatDate(entry.date)}</time>
+    <li data-complete={canComplete || undefined}>
+      {canEdit && (
+        <button type="button" className={styles.rowAction} aria-label={`${entry.title} 수정`} onClick={() => onEdit(entry)} />
+      )}
+      <EntryDate date={entry.date} />
       <div>
         <strong>{entry.title}{isNew(entry) && <span className={styles.newTag}>새 기록</span>}</strong>
         <small>{showPet && pet && `${pet.name} · `}{categoryLabels[entry.category]}</small>
@@ -77,12 +81,6 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
         )}
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
-      {canEdit && (
-        <button type="button" className={styles.editIcon} aria-label={`${entry.title} 수정`}
-          onClick={() => onEdit(entry)}>
-          <SquarePen size={17} aria-hidden="true" />
-        </button>
-      )}
     </li>
   )
 }
