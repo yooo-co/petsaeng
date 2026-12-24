@@ -8,7 +8,11 @@
 }
 
 .header {
-  padding-block: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  // 보호자 머리(햄버거)와 높이를 맞춰, 로그인 확인이 끝날 때 화면이 밀리지 않게 한다
+  min-block-size: 4.6rem;
 
   a {
     display: inline-flex;
@@ -19,6 +23,17 @@
     font-weight: 750;
     text-decoration: none;
   }
+}
+
+.header .headerLink {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.65rem;
+  background: colors.$color-surface;
+  font-size: 0.875rem;
+  font-weight: 650;
+
+  &:hover { border-color: colors.$color-accent; }
 }
 
 .title {

@@ -1240,11 +1240,20 @@
 }
 
 // 좁은 화면: 왼쪽 메뉴를 숨기고 오른쪽 위 햄버거로 여닫는 메뉴를 쓴다.
-.menuToggle, .drawerLayer {
+// data-always: 왼쪽 메뉴가 없는 화면(업체 찾기)은 넓어도 햄버거를 쓴다.
+.drawerLayer {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
   display: none;
+  pointer-events: none;
+
+  &[data-open] { pointer-events: auto; }
+  &[data-always] { display: block; }
 }
 
-.page .headerActions .menuToggle {
+.headerActions .menuToggle.menuToggle {
+  position: relative;
   display: none;
   place-items: center;
   inline-size: 2.6rem;
@@ -1258,20 +1267,12 @@
     display: none !important;
   }
 
-  .page .headerActions .menuToggle {
-    display: grid;
-  }
+  .drawerLayer { display: block; }
 
-  .drawerLayer {
-    position: fixed;
-    z-index: 50;
-    inset: 0;
-    display: block;
-    pointer-events: none;
-
-    &[data-open] { pointer-events: auto; }
-  }
+  .headerActions .menuToggle.menuToggle { display: grid; }
 }
+
+.headerActions[data-always] .menuToggle.menuToggle { display: grid; }
 
 .drawerBackdrop {
   position: absolute;

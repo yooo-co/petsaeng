@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
 import { Circle, CustomOverlayMap, Map, MapMarker, MarkerClusterer } from 'react-kakao-maps-sdk'
 import { CalendarPlus, List, LocateFixed, MapPinned, Navigation, RotateCw, Search, X } from 'lucide-react'
-import Logo from '../../components/Logo'
 import {
   type Bounds, type InfoFilters, type Nearby, type Place, type PlaceCategory, type PlaceQuery, type Province,
   formatDistance, getRegions, infoFilterLabels, noInfoFilters, placeCategories, searchPlaces, todayHours,
@@ -12,6 +10,7 @@ import Select from '../../components/Select'
 import PlaceCard from '../../components/PlaceCard'
 import Modal from '../../components/Modal'
 import ReservationRequestForm from '../../components/ReservationRequestForm'
+import PlacesHeader from './PlacesHeader'
 import styles from './PlacesPage.module.scss'
 
 type Status = 'idle' | 'loading' | 'error'
@@ -301,9 +300,7 @@ export function Component() {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" aria-label="펫생 홈"><Logo /></Link>
-      </header>
+      <PlacesHeader />
       <h1 className={styles.title}>업체 찾기</h1>
 
       <div className={styles.categories} role="group" aria-label="업종">
