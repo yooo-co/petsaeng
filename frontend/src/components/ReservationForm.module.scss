@@ -118,7 +118,7 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.4rem 0.7rem;
-    border: 1px solid colors.$color-choice-idle;
+    border: 1px solid colors.$color-input-border;
     color: colors.$color-choice-idle;
     border-radius: 0.7rem;
     font-weight: 500;
@@ -268,7 +268,7 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.35rem 0.65rem;
-    border: 1px solid colors.$color-choice-idle;
+    border: 1px solid colors.$color-input-border;
     color: colors.$color-choice-idle;
     border-radius: 0.7rem;
     background: colors.$color-white;

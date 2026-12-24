@@ -244,7 +244,7 @@
   inline-size: 100%;
   min-block-size: 2.6rem;
   padding: 0.55rem 0.65rem;
-  border: 1px solid #dfd3eb;
+  border: 1px solid colors.$color-input-border;
   border-radius: 0.65rem;
   background: colors.$color-white;
   color: inherit;
@@ -510,7 +510,7 @@
     position: relative;
     display: block;
     padding: 0.45rem 0.85rem;
-    border: 1px solid colors.$color-choice-idle;
+    border: 1px solid colors.$color-input-border;
     color: colors.$color-choice-idle;
     border-radius: 999px;
     background: colors.$color-white;
