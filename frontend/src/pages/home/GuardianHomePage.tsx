@@ -3,11 +3,10 @@ import { Link, useSearchParams } from 'react-router'
 import { CalendarDays, Cat, ChevronRight, Dog, PawPrint, Plus, UserRoundPlus } from 'lucide-react'
 import { formatDate, localDate, neuterLabels, neuterOption, petPhotoUrl, sexLabels, speciesLabels } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
-import NotebookEntryRow from './NotebookEntryRow'
 import GuardianShell from './GuardianShell'
 import EntryEditor, { type EntryEditing } from './EntryEditor'
-import UpcomingList from './UpcomingList'
-import { pastEntries, upcomingItems } from './notebookLists'
+import NotebookList from './NotebookList'
+import { pastItems, upcomingItems } from './notebookLists'
 import useNotebook from './useNotebook'
 import PetChat from './PetChat'
 import NotebookForm from './NotebookForm'
@@ -56,7 +55,7 @@ export function Component() {
       - (today.slice(5) < birthDate.slice(5) ? 1 : 0)
     : null
   const upcoming = notebook ? upcomingItems(notebook) : []
-  const history = notebook && pet ? pastEntries(notebook, pet.id) : []
+  const history = notebook && pet ? pastItems(notebook, pet.id) : []
   const editEntry = (entry: NotebookEntry) => setEditing({ kind: entry.kind, entry })
 
   return (
@@ -150,7 +149,8 @@ export function Component() {
             </div>
             {upcoming.length ? (
               <>
-                <UpcomingList items={upcoming.slice(0, shown)} pets={notebook.pets} onEdit={editEntry} />
+                <NotebookList items={upcoming.slice(0, shown)} pets={notebook.pets} showPet
+                  onEdit={editEntry} />
                 <AllLink to="/home/entries" label="전체 일정 보기" count={upcoming.length} />
               </>
             ) : <p className={styles.muted}>다가오는 일정이 없어요.</p>}
@@ -166,11 +166,8 @@ export function Component() {
               </div>
               {history.length ? (
                 <>
-                  <ul className={styles.entries}>
-                    {history.slice(0, shown).map((entry) => (
-                      <NotebookEntryRow key={entry.id} entry={entry} pet={pet} onEdit={editEntry} />
-                    ))}
-                  </ul>
+                  <NotebookList items={history.slice(0, shown)} pets={notebook.pets}
+                    onEdit={editEntry} />
                   <AllLink to={`/home/entries?view=past&pet=${pet.id}`} label="전체 이력 보기" count={history.length} />
                 </>
               ) : <p className={styles.muted} role="status">아직 저장된 과거 이력이 없어요.</p>}

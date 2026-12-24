@@ -1040,8 +1040,12 @@
   color: colors.$color-picked-accent;
   font-size: 0.72rem;
   font-weight: 700;
-}
 
+  &[data-past] {
+    background: colors.$color-selected-background;
+    color: colors.$color-text-secondary;
+  }
+}
 
 // 왼쪽 서랍: 반려동물 목록(수첩에서만) 아래 메뉴
 .side {

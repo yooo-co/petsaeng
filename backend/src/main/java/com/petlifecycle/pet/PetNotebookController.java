@@ -27,7 +27,7 @@ import com.petlifecycle.security.MemberPrincipal;
 
 /**
  * 수첩 조회와 기록·일정(추가·수정·삭제), 특이사항은 CareNoteController, 중성화 여부·사진은 PetProfileController.
- * 다가오는 일정에는 업체가 확정한 예약도 함께 보여 준다(예약 표에서 바로 읽어 취소·변경이 곧바로 반영된다).
+ * 다가오는 일정과 과거 이력에는 업체가 확정한 예약도 함께 보여 준다(예약 표에서 바로 읽어 취소·변경이 곧바로 반영된다).
  */
 @RestController
 @RequestMapping("/api/pet-notebook")
@@ -70,12 +70,12 @@ class PetNotebookController {
                         row.getObject("id", UUID.class), row.getObject("pet_id", UUID.class),
                         row.getString("kind"), row.getString("category"), row.getString("title"),
                         row.getString("notes"), row.getObject("entry_date", LocalDate.class)), memberId, memberId);
-        // 확정된 예약: 내가 한 예약과, 함께 돌보는 반려동물로 다른 가족이 한 예약
+        // 확정된 예약(지난 것까지): 내가 한 예약과, 함께 돌보는 반려동물로 다른 가족이 한 예약
         var reservations = database.query("""
                 SELECT r.id, r.pet_id, r.pet_name, b.name AS business_name, b.place_id, r.category, r.service_name,
                        r.starts_at, r.ends_at
                 FROM reservations r JOIN businesses b ON b.business_number = r.business_number
-                WHERE r.status = 'confirmed' AND r.starts_at >= ?
+                WHERE r.status = 'confirmed'
                   AND (r.guardian_id = ? OR r.pet_id IN (
                       SELECT p.id FROM pets p
                       LEFT JOIN pet_family_members family ON family.pet_id = p.id AND family.member_id = ?
@@ -86,7 +86,7 @@ class PetNotebookController {
                         row.getString("business_name"), row.getObject("place_id", UUID.class),
                         row.getString("category"), row.getString("service_name"),
                         row.getObject("starts_at", LocalDateTime.class), row.getObject("ends_at", LocalDateTime.class)),
-                LocalDate.now(KOREA).atStartOfDay(), memberId, memberId, memberId);
+                memberId, memberId, memberId);
         return new Notebook(pets, entries, reservations);
     }
 
@@ -173,7 +173,7 @@ class PetNotebookController {
     record EntryInput(String kind, String category, String title, String notes, LocalDate date) {}
     record Entry(UUID id, UUID petId, String kind, String category, String title, String notes, LocalDate date) {}
     /**
-     * 다가오는 일정에 함께 보여 줄 확정 예약
+     * 다가오는 일정과 과거 이력에 함께 보여 줄 확정 예약
      *
      * @param petId 반려동물을 골라 예약했으면 그 id, 이름만 적었으면 null
      */

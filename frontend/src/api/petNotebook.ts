@@ -68,7 +68,7 @@ export type NotebookEntry = {
   date: string
 }
 
-/** 다가오는 일정에 함께 보여 주는 확정 예약. 시각은 한국 시간 "2026-12-20T10:30:00" */
+/** 다가오는 일정과 과거 이력에 함께 보여 주는 확정 예약. 시각은 한국 시간 "2026-12-20T10:30:00" */
 export type ScheduledReservation = {
   id: string
   /** 반려동물을 골라 예약했으면 그 id, 이름만 적었으면 null */

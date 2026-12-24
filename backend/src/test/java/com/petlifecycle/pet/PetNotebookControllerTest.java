@@ -221,7 +221,7 @@ class PetNotebookControllerTest {
     }
 
     @Test
-    void upcomingScheduleShowsOnlyConfirmedReservationsOfMyPets() {
+    void notebookShowsOnlyConfirmedReservationsOfMyPetsIncludingPastOnes() {
         var owner = member("reserve-owner@example.test", 'r');
         var stranger = member("reserve-stranger@example.test", 's');
         var petId = UUID.randomUUID();
@@ -236,10 +236,10 @@ class PetNotebookControllerTest {
         var confirmed = reservation(owner, petId, "confirmed", tomorrow.atTime(10, 0));
         reservation(owner, petId, "requested", tomorrow.atTime(11, 0));
         reservation(owner, petId, "canceled", tomorrow.atTime(12, 0));
-        reservation(owner, petId, "confirmed", tomorrow.minusDays(3).atTime(9, 0));
+        var visited = reservation(owner, petId, "confirmed", tomorrow.minusDays(3).atTime(9, 0));
 
         var shown = notebook.list(owner.member()).reservations();
-        assertEquals(List.of(confirmed), shown.stream().map(PetNotebookController.ScheduledReservation::id).toList());
+        assertEquals(List.of(visited, confirmed), shown.stream().map(PetNotebookController.ScheduledReservation::id).toList());
         assertEquals("콩이 병원", shown.getFirst().businessName());
         assertEquals(List.of(), notebook.list(stranger.member()).reservations(), "남의 예약");
     }

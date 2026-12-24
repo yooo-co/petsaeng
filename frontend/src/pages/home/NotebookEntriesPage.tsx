@@ -6,17 +6,16 @@ import type { NotebookEntry } from '../../api/petNotebook'
 import Select from '../../components/Select'
 import EntryEditor, { type EntryEditing } from './EntryEditor'
 import GuardianShell from './GuardianShell'
-import NotebookEntryRow from './NotebookEntryRow'
-import UpcomingList from './UpcomingList'
-import { type UpcomingItem, pastEntries, upcomingItems } from './notebookLists'
+import NotebookList from './NotebookList'
+import { type NotebookItem, itemCategory, pastItems, upcomingItems } from './notebookLists'
 import useNotebook from './useNotebook'
 import styles from './PetNotebook.module.scss'
 
 /** 드롭다운 항목에는 빈 값을 못 써서 '전체'를 이 값으로 대신한다. */
 const all = '__all__'
 
-const entryText = (entry: NotebookEntry) => [entry.title, entry.notes, categoryLabels[entry.category], entry.date]
-const upcomingText = (item: UpcomingItem) => item.type === 'entry' ? entryText(item.entry)
+const itemText = (item: NotebookItem) => item.type === 'entry'
+  ? [item.entry.title, item.entry.notes, categoryLabels[item.entry.category], item.entry.date]
   : [item.reservation.businessName, item.reservation.petName, item.reservation.serviceName, item.at.slice(0, 10)]
 
 /** 일정·기록 전체. 다가오는 일정과 과거 이력을 나눠 보고, 반려동물·분류·검색어로 찾는다. */
@@ -33,9 +32,9 @@ export function Component() {
   const matches = (text: (string | null)[]) => text.join(' ').toLocaleLowerCase().includes(query)
 
   const upcoming = notebook ? upcomingItems(notebook, pet?.id) : []
-  const history = notebook ? pastEntries(notebook, pet?.id) : []
-  const shownUpcoming = upcoming.filter((item) => matches(upcomingText(item)))
-  const shownHistory = history.filter((entry) => (!category || entry.category === category) && matches(entryText(entry)))
+  const history = notebook ? pastItems(notebook, pet?.id) : []
+  const shown = (past ? history : upcoming)
+    .filter((item) => (!past || !category || itemCategory(item) === category) && matches(itemText(item)))
   const canAdd = pet ? pet.canManagePet : pets.some((item) => item.canManagePet)
   const label = past ? '기록' : '일정'
 
@@ -94,18 +93,12 @@ export function Component() {
         </div>
         {failed ? <p className={styles.error} role="alert">일정과 기록을 불러올 수 없어요. 새로고침해 주세요.</p>
           : !notebook ? <p className={styles.muted} role="status">불러오는 중이에요.</p>
-            : (past ? shownHistory : shownUpcoming).length === 0 ? (
+            : shown.length === 0 ? (
               <p className={styles.muted} role="status">
                 {query || past && category ? '검색 결과가 없어요.' : past ? '아직 저장된 과거 이력이 없어요.' : '다가오는 일정이 없어요.'}
               </p>
-            ) : past ? (
-              <ul className={styles.entries}>
-                {shownHistory.map((entry) => (
-                  <NotebookEntryRow key={entry.id} entry={entry} showPet={!pet && pets.length > 1} onEdit={edit}
-                    pet={pets.find(({ id }) => id === entry.petId)} />
-                ))}
-              </ul>
-            ) : <UpcomingList items={shownUpcoming} pets={pets} onEdit={edit} />}
+            ) : <NotebookList items={shown} pets={pets} showPet={!pet && pets.length > 1}
+              onEdit={edit} />}
       </section>
       <EntryEditor editing={editing} pets={pets} close={() => setEditing(null)} onSaved={saveEntry} onDeleted={removeEntry} />
     </GuardianShell>
