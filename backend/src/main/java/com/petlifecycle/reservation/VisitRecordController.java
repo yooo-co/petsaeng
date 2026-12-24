@@ -28,7 +28,7 @@ import com.petlifecycle.security.MemberPrincipal;
  * 방문 기록: 다녀간 예약에 업체가 한 일과 주의할 점을 적어 보내면 보호자 수첩의 기록으로 저장된다.
  * <ul>
  * <li>펫생으로 예약해 확정됐고 방문 시각이 지난 예약에만, 방문하고 30일까지 보내고 고칠 수 있다.</li>
- * <li>업체는 자기가 그 예약에 쓴 기록만 보고 고친다. 보호자는 고칠 수 없고 지울 수만 있다.</li>
+ * <li>업체는 자기가 그 예약에 쓴 기록만 보고 고친다. 보호자는 고치거나 지울 수 없다.</li>
  * <li>예약한 보호자가 그 반려동물을 더는 관리하지 않으면 보낼 수 없다.</li>
  * </ul>
  */
@@ -100,7 +100,7 @@ class VisitRecordController {
                 WHERE id = ? AND reservation_id = ? AND written_by IS NOT NULL
                 """, record.category(), record.title(), record.notes(), record.careGuide(),
                 Timestamp.from(Instant.now()), recordId, id);
-        if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "보호자가 지웠거나 없는 기록이에요.");
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "없는 기록이에요.");
         return publish(reservation);
     }
 

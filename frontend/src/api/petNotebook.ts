@@ -73,7 +73,7 @@ export type NotebookEntry = {
   date: string
   /** 아래는 병원이 보낸 방문 기록에만 있다 */
   reservationId?: string | null
-  /** 기록을 남긴 병원 이름. 있으면 고칠 수 없고 지울 수만 있다 */
+  /** 기록을 남긴 병원 이름. 있으면 보호자는 고치거나 지울 수 없다 */
   writtenBy?: string | null
   writtenAt?: string | null
   /** 집에서 주의할 점 */

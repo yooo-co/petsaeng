@@ -123,7 +123,7 @@ function RecordForm({ reservation, record, onBusy, onClose, onSent }: {
         <textarea name="careGuide" maxLength={500} defaultValue={record?.careGuide ?? ''}
           placeholder="예: 2주 동안 계단과 점프를 쉬어 주세요." />
       </label>
-      <p className={formStyles.hint}>보호자 수첩에 병원 이름과 함께 저장돼요. 보호자는 고칠 수 없고, 지울 수는 있어요.</p>
+      <p className={formStyles.hint}>보호자 수첩에 병원 이름과 함께 저장돼요. 보호자는 고치거나 지울 수 없어요. 잘못 보냈으면 방문하고 30일까지 여기서 고칠 수 있어요.</p>
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>
         <button type="button" className="cancel-button" onClick={onClose} disabled={saving}>취소</button>

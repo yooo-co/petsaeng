@@ -23,7 +23,7 @@ import java.util.UUID;
  * @param petInfo 업체가 지금 볼 수 있는지: none, waiting(확정되면 보임), full
  * @param petInfoUntil 확정되면 볼 수 있는 마지막 날. 공유하지 않으면 null
  * @param canRecord 업체가 지금 방문 기록을 보내거나 고칠 수 있는지
- * @param visitRecords 업체가 이 예약에 보낸 방문 기록 수(보호자가 지운 것은 뺀다)
+ * @param visitRecords 업체가 이 예약에 보낸 방문 기록 수
  */
 record Reservation(UUID id, String businessNumber, String businessName, UUID placeId, String category,
         String source, String status, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,

@@ -148,7 +148,9 @@ class PetNotebookController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void deleteEntry(@PathVariable("entryId") UUID entryId, @AuthenticationPrincipal MemberPrincipal member) {
-        entry(entryId, member);
+        if (entry(entryId, member).writtenBy() != null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "병원이 남긴 기록은 지울 수 없어요.");
+        }
         database.update("DELETE FROM pet_notebook_entries WHERE id = ?", entryId);
     }
 
@@ -188,7 +190,7 @@ class PetNotebookController {
      * 기록·일정 한 건. 아래 넷은 업체가 보낸 방문 기록에만 있다(보호자가 적은 것은 null).
      *
      * @param reservationId 어느 예약의 방문 기록인지
-     * @param writtenBy 기록을 남긴 업체 이름. 있으면 보호자는 고칠 수 없고 지울 수만 있다
+     * @param writtenBy 기록을 남긴 업체 이름. 있으면 보호자는 고치거나 지울 수 없다
      * @param writtenAt 보내거나 마지막으로 고친 때
      * @param careGuide 집에서 주의할 점
      */

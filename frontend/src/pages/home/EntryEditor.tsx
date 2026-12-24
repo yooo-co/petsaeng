@@ -20,7 +20,7 @@ export default function EntryEditor({ editing, pets, close, onSaved, onDeleted }
   const pet = pets.find(({ id }) => id === petId)
   return (
     <Modal open={!!editing} onClose={close} dismissible={!busy}
-      title={[pet?.name, editing?.kind === 'schedule' ? '일정' : '기록', !editing?.entry ? '추가' : editing.entry.writtenBy ? '' : '수정'].filter(Boolean).join(' ')}>
+      title={[pet?.name, editing?.kind === 'schedule' ? '일정' : '기록', editing?.entry ? '수정' : '추가'].filter(Boolean).join(' ')}>
       {editing && (
         <NotebookForm mode={editing.kind} pet={pet} pets={manageable} entry={editing.entry} close={close}
           onEntry={onSaved} onDeleted={onDeleted} busy={busy} setBusy={setBusy} />

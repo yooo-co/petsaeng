@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Check, Ellipsis, Hospital, SquarePen } from 'lucide-react'
+import { Check, Hospital, SquarePen } from 'lucide-react'
 import { apiError } from '../../api/http'
 import { categoryLabels, completeEntry, formatDate, localDate } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
@@ -14,7 +14,7 @@ const isNew = (entry: NotebookEntry) =>
 
 /**
  * 수첩의 기록·일정 한 줄. 그 반려동물을 관리할 수 있으면(주인, 관리 권한이 있는 가족) 누가 적었든 고치고 지울 수 있다.
- * 병원이 남긴 방문 기록은 고칠 수 없고 지울 수만 있다.
+ * 병원이 남긴 방문 기록은 고치거나 지울 수 없어서 편집 버튼이 없다.
  * 오늘이거나 지난 일정은 '했어요'를 누르면 기록으로 바뀐다.
  * showPet: 여러 반려동물이 섞인 목록에서 반려동물 이름을 함께 보여 준다.
  */
@@ -29,6 +29,7 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const canManage = !!pet?.canManagePet
+  const canEdit = canManage && !entry.writtenBy
   const canComplete = canManage && entry.kind === 'schedule' && entry.date <= localDate()
 
   async function complete() {
@@ -54,7 +55,7 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
   }
 
   return (
-    <li className={canManage ? styles.entryRow : undefined}>
+    <li className={canEdit ? styles.entryRow : undefined}>
       <time dateTime={entry.date}>{formatDate(entry.date)}</time>
       <div>
         <strong>{entry.title}{isNew(entry) && <span className={styles.newTag}>새 기록</span>}</strong>
@@ -76,10 +77,10 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
         )}
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>
-      {canManage && (
-        <button type="button" className={styles.editIcon} aria-label={`${entry.title} ${entry.writtenBy ? '기록 지우기' : '수정'}`}
+      {canEdit && (
+        <button type="button" className={styles.editIcon} aria-label={`${entry.title} 수정`}
           onClick={() => onEdit(entry)}>
-          {entry.writtenBy ? <Ellipsis size={18} aria-hidden="true" /> : <SquarePen size={17} aria-hidden="true" />}
+          <SquarePen size={17} aria-hidden="true" />
         </button>
       )}
     </li>

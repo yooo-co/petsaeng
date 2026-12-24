@@ -496,7 +496,7 @@ class ReservationTest {
         assertEquals("checkup", business.pet("0000000524", visit, principal(owner)).records().getFirst().category(),
                 "건강검진 기록은 진료 기록과 함께 공유된다");
 
-        // 보호자가 지우면 업체 쪽에서도 사라지고 고칠 수 없다.
+        // 없어진 기록은 고칠 수 없다.
         database.update("DELETE FROM pet_notebook_entries WHERE id = ?", sent.id());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> records.update("0000000524", visit, sent.id(), input, principal(owner))).getStatusCode());

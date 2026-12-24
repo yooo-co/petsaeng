@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @Transactional
@@ -218,6 +219,14 @@ class PetNotebookControllerTest {
                 () -> notebook.deleteEntry(familysEntry.id(), family.member())).getStatusCode(), "읽기 권한");
         notebook.deleteEntry(familysEntry.id(), owner.member());
         assertFalse(notebook.list(owner.member()).entries().stream().anyMatch(e -> e.id().equals(familysEntry.id())));
+
+        // 병원이 남긴 기록은 주인도 고치거나 지울 수 없다.
+        database.update("UPDATE pet_notebook_entries SET written_by = '테스트 병원' WHERE id = ?", ownersEntry.id());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> notebook.updateEntry(ownersEntry.id(), record, owner.member())).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> notebook.deleteEntry(ownersEntry.id(), owner.member())).getStatusCode());
+        assertTrue(notebook.list(owner.member()).entries().stream().anyMatch(e -> e.id().equals(ownersEntry.id())));
     }
 
     @Test
