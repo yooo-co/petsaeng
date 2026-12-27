@@ -63,6 +63,7 @@ function SharedPetInfo({ reservation }: { reservation: Reservation }) {
           {pet.ageMonths !== null && (
             <p>{formatAge(pet.ageMonths)}{pet.birthDate && ` (${formatDate(pet.birthDate)})`}</p>
           )}
+          {pet.weight && <p>몸무게 {pet.weight.kg}kg ({formatDate(pet.weight.date)})</p>}
           {pet.registrationNumber && <p>등록번호 {pet.registrationNumber}</p>}
         </div>
       </div>

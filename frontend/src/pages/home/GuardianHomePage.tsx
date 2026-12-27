@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { CalendarDays, Cat, ChevronRight, Dog, PawPrint, Plus, UserRoundPlus } from 'lucide-react'
+import { CalendarDays, Cat, ChevronRight, Dog, PawPrint, Plus } from 'lucide-react'
 import { formatDate, localDate, neuterLabels, neuterOption, petPhotoUrl, sexLabels, speciesLabels } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
 import GuardianShell from './GuardianShell'
@@ -15,6 +15,7 @@ import NotebookForm from './NotebookForm'
 import Modal from '../../components/Modal'
 import PetProfileEditor from './PetProfileEditor'
 import PetCareNotes from './PetCareNotes'
+import PetWeights from './PetWeights'
 import PetFamilySharing from './PetFamilySharing'
 import MyReservations from './MyReservations'
 import styles from './PetNotebook.module.scss'
@@ -134,13 +135,12 @@ export function Component() {
                       {formatDate(birthDate)}{age !== null && ` (만 ${age}세)`}
                     </p>
                   )}
+                  <PetWeights key={`weight-${pet.id}`} pet={pet} onChanged={(id, weights) => updatePet(id, { weights })} />
                 </div>
                 {pet.canManagePet && (
                   <div className={styles.profileActions}>
                     <button type="button" aria-haspopup="dialog" onClick={() => setEditor('profile')}>정보 수정</button>
-                    <button type="button" aria-haspopup="dialog" onClick={() => setEditor('family')}>
-                      <UserRoundPlus size={16} aria-hidden="true" /> 가족 초대
-                    </button>
+                    <button type="button" aria-haspopup="dialog" onClick={() => setEditor('family')}>가족 초대</button>
                     {pet.owned && (
                       <button type="button" aria-haspopup="dialog" onClick={() => setEditor('transfer')}>기록 넘겨주기</button>
                     )}

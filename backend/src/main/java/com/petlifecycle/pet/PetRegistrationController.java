@@ -96,7 +96,8 @@ class PetRegistrationController {
                 throw new ResponseStatusException(HttpStatus.CONFLICT);
             }
             session.removeAttribute(VERIFIED_REGISTRATION);
-            return new Pet(id, name, DOG, birthDate, true, number, animal.sex(), animal.breed(), input.neutered(), null, List.of(), true);
+            return new Pet(id, name, DOG, birthDate, true, number, animal.sex(), animal.breed(), input.neutered(), null, List.of(),
+                    List.of(), true);
         }
     }
 

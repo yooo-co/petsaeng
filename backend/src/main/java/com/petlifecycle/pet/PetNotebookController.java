@@ -29,7 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.petlifecycle.security.MemberPrincipal;
 
 /**
- * 수첩 조회와 기록·일정(추가·수정·삭제), 특이사항은 CareNoteController, 중성화 여부·사진은 PetProfileController.
+ * 수첩 조회와 기록·일정(추가·수정·삭제), 특이사항은 CareNoteController, 몸무게는 PetWeightController, 중성화 여부·사진은 PetProfileController.
  * 다가오는 일정과 과거 이력에는 업체가 확정한 예약도 함께 보여 준다(예약 표에서 바로 읽어 취소·변경이 곧바로 반영된다).
  */
 @RestController
@@ -43,17 +43,20 @@ class PetNotebookController {
     private final JdbcTemplate database;
     private final PetAccess access;
     private final CareNotes careNotes;
+    private final PetWeights weights;
 
-    PetNotebookController(JdbcTemplate database, PetAccess access, CareNotes careNotes) {
+    PetNotebookController(JdbcTemplate database, PetAccess access, CareNotes careNotes, PetWeights weights) {
         this.database = database;
         this.access = access;
         this.careNotes = careNotes;
+        this.weights = weights;
     }
 
     @GetMapping
     Notebook list(@AuthenticationPrincipal MemberPrincipal member) {
         var memberId = member.id();
         var careNotes = this.careNotes.visibleTo(memberId);
+        var weights = this.weights.visibleTo(memberId);
         var pets = database.query("""
                 SELECT p.id, p.name, p.species, p.birth_date, p.owner_id = ? AS owned, p.registration_number,
                        p.sex, p.breed, p.neutered, p.photo_version,
@@ -63,7 +66,8 @@ class PetNotebookController {
                 WHERE p.owner_id = ? OR family.member_id IS NOT NULL
                 ORDER BY p.name, p.id
                 """, Pet::map, memberId, memberId, memberId, memberId).stream()
-                .map(pet -> pet.withCareNotes(careNotes.getOrDefault(pet.id(), List.of()))).toList();
+                .map(pet -> pet.with(careNotes.getOrDefault(pet.id(), List.of()),
+                        weights.getOrDefault(pet.id(), List.of()))).toList();
         var entries = database.query("""
                 SELECT e.id, e.pet_id, e.kind, e.category, e.title, e.notes, e.entry_date, e.reservation_id,
                        e.written_by, e.written_at, e.care_guide

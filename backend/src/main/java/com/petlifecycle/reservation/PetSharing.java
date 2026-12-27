@@ -1,5 +1,6 @@
 package com.petlifecycle.reservation;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
@@ -26,11 +27,11 @@ import org.springframework.web.server.ResponseStatusException;
 class PetSharing {
 
     /**
-     * 보여 줄 수 있는 항목. profile(사진·종·품종·성별·생일·중성화), allergy·health·behavior·care_other(특이사항 종류),
+     * 보여 줄 수 있는 항목. profile(사진·종·품종·성별·생일·중성화), weight(최근 몸무게), allergy·health·behavior·care_other(특이사항 종류),
      * vaccine(예방접종 기록), medical(진료·건강검진·투약 기록), daily(미용·기타 기록), registration(등록번호)
      */
-    static final List<String> ITEMS = List.of("profile", "allergy", "health", "behavior", "vaccine", "medical", "daily",
-            "care_other", "registration");
+    static final List<String> ITEMS = List.of("profile", "weight", "allergy", "health", "behavior", "vaccine", "medical",
+            "daily", "care_other", "registration");
 
     static final int DAYS_AFTER_VISIT = 7;
     private static final int MAX_RECORDS = 200;
@@ -93,6 +94,9 @@ class PetSharing {
         return joined;
     }
 
+    /** 가장 최근에 잰 몸무게 */
+    record Weight(BigDecimal kg, LocalDate date) {}
+
     record Note(String category, String content) {}
 
     /**
@@ -109,7 +113,7 @@ class PetSharing {
      */
     record PetInfo(List<String> items, LocalDate until, String name, String species, String breed,
             Integer ageMonths, LocalDate birthDate, String sex, Boolean neutered, boolean photo, String registrationNumber,
-            List<Note> careNotes, List<Entry> records) {}
+            Weight weight, List<Note> careNotes, List<Entry> records) {}
 
     /** 이 업체의 예약일 때만 부른다. 볼 수 없는 때면 404 */
     PetInfo read(Reservation reservation) {
@@ -129,8 +133,15 @@ class PetSharing {
                     profile ? row.getObject("neutered", Boolean.class) : null,
                     profile && row.getBoolean("has_photo"),
                     items.contains("registration") ? row.getString("registration_number") : null,
+                    items.contains("weight") ? weight(pet) : null,
                     notes(pet, items), records(pet, items));
         }, pet).stream().findFirst().orElseThrow(PetSharing::hidden);
+    }
+
+    private Weight weight(UUID pet) {
+        return database.query("SELECT weight_kg, measured_on FROM pet_weights WHERE pet_id = ? ORDER BY measured_on DESC LIMIT 1",
+                (row, n) -> new Weight(row.getBigDecimal("weight_kg"), row.getObject("measured_on", LocalDate.class)), pet)
+                .stream().findFirst().orElse(null);
     }
 
     record Photo(byte[] data, String contentType) {}

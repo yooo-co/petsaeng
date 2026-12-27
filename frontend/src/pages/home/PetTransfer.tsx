@@ -100,7 +100,7 @@ export default function PetTransfer({ pet, close }: { pet: Pet; close: () => voi
         <>
           <section>
             <h3>늘 함께 넘어가요</h3>
-            <p>기본 정보와 등록번호, 진료·건강검진·예방접종·투약 기록, 병원이 남긴 기록, 알레르기·질병·성격 메모</p>
+            <p>기본 정보와 등록번호, 몸무게, 진료·건강검진·예방접종·투약 기록, 병원이 남긴 기록, 알레르기·질병·성격 메모</p>
           </section>
           <fieldset className={styles.transferItems}>
             <legend>함께 넘길지 골라 주세요</legend>

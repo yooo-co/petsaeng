@@ -1,4 +1,6 @@
 import { apiFetch } from './http'
+import type { PetWeight } from './petWeights'
+
 export const notebookEndpoint = '/api/pet-notebook'
 
 export const speciesLabels: Record<string, string> = {
@@ -57,6 +59,8 @@ export type Pet = {
   registrationNumber: string | null
   photoVersion: string | null
   careNotes: CareNote[]
+  /** 최근 것부터 */
+  weights: PetWeight[]
   canManagePet: boolean
   sex: string | null
   breed: string | null

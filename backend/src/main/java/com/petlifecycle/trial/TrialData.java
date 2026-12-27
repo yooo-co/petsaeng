@@ -186,18 +186,19 @@ public class TrialData {
         // 보리: 8살. 해마다 하는 관리와 요즘 살펴보는 증상
         var adult = TrialAccounts.ADULT_DOG;
         record(adult, "medical", "뒷다리 절뚝거림 진료", "계단을 내려온 뒤 오른쪽 뒷다리를 절었어요. 촉진과 엑스레이에서 뼈 이상은 없었고, 2주 동안 계단과 점프를 쉬기로 했어요.", 9);
-        record(adult, "other", "몸무게 5.4kg", "한 달 전보다 0.2kg 늘었어요. 간식을 줄이기로 했어요.", 9);
         record(adult, "medication", "심장사상충 예방약", "저녁 먹고 바로 먹였어요. 토하지 않았어요.", 21);
         record(adult, "grooming", "전체 미용", "얼굴은 둥글게, 몸은 짧게. 귀 털도 정리했어요.", 26);
         record(adult, "vaccine", "종합백신 추가접종", "접종 뒤 이상 반응은 없었어요. 다음은 1년 뒤예요.", 40);
         record(adult, "medication", "심장사상충 예방약", "", 51);
-        record(adult, "other", "몸무게 5.2kg", "", 40);
         record(adult, "medical", "밤에 토해서 응급 진료", "닭고기 간식을 먹고 두 번 토했어요. 수액을 맞고 다음 날부터 괜찮아졌어요. 닭고기는 피하기로 했어요.", 75);
         record(adult, "grooming", "목욕과 발톱 정리", "", 82);
         record(adult, "medical", "스케일링", "어금니 하나를 뽑았어요. 양치를 하루 한 번으로 늘려요.", 190);
         record(adult, "vaccine", "광견병 예방접종", "", 335);
         record(adult, "checkup", "건강검진", "혈액검사는 모두 정상 범위였어요. 심장 소리도 괜찮다고 했어요.", 350);
-        record(adult, "other", "몸무게 5.0kg", "", 350);
+        weight(adult, "5.4", 9);
+        weight(adult, "5.2", 40);
+        weight(adult, "5.1", 190);
+        weight(adult, "5.0", 350);
         schedule(adult, "medication", "심장사상충 예방약 먹이기", "저녁 먹고 바로", 9);
         // '했어요'를 눌러 볼 수 있는 지난 일정과 오늘 일정
         schedule(adult, "medication", "관절 영양제 먹이기", "아침 사료에 섞어서", -1);
@@ -208,15 +209,17 @@ public class TrialData {
         // 콩이: 5개월. 예방접종을 차례로 맞는 중
         var puppy = TrialAccounts.PUPPY;
         record(puppy, "vaccine", "종합백신 4차, 켄넬코프 2차", "주사 맞은 자리를 하루 정도 긁었어요.", 14);
-        record(puppy, "other", "몸무게 6.1kg", "2주 만에 0.9kg 늘었어요.", 14);
         record(puppy, "other", "앞니가 빠졌어요", "이갈이를 시작했어요. 장난감에 피가 조금 묻어 있었어요.", 6);
         record(puppy, "medication", "구충제", "", 18);
         record(puppy, "vaccine", "종합백신 3차, 켄넬코프 1차", "", 28);
-        record(puppy, "other", "몸무게 5.2kg", "", 28);
         record(puppy, "vaccine", "종합백신 2차, 코로나 장염 2차", "", 42);
         record(puppy, "medical", "무른 변 진료", "사료를 바꾸고 이틀 동안 변이 묽었어요. 검사에서 기생충은 없었고, 사료를 천천히 바꾸기로 했어요.", 50);
         record(puppy, "vaccine", "종합백신 1차, 코로나 장염 1차", "처음 병원에 간 날. 씩씩하게 맞았어요.", 56);
         record(puppy, "other", "우리 집에 온 날", "담요에서 푹 잤어요.", 70);
+        weight(puppy, "6.1", 14);
+        weight(puppy, "5.2", 28);
+        weight(puppy, "4.3", 42);
+        weight(puppy, "3.4", 56);
         schedule(puppy, "vaccine", "광견병 예방접종", "", 15);
         schedule(puppy, "medical", "중성화 수술 상담", "6개월이 지나면 상담하기로 했어요.", 35);
         schedule(puppy, "other", "퍼피 클래스 첫 수업", "간식과 긴 리드줄 챙기기", 4);
@@ -233,6 +236,7 @@ public class TrialData {
         record(moving, "medical", "슬개골 검사", "왼쪽 1기라 미끄러운 바닥을 조심하라고 했어요.", 60);
         record(moving, "medication", "심장사상충 예방약", "", 24);
         record(moving, "grooming", "전체 미용", "", 30);
+        weight(moving, "4.8", 60);
         database.update("""
                 INSERT INTO pet_transfers (id, token_hash, pet_id, from_member, items, created_at, expires_at)
                 VALUES (?, ?, ?, ?, 'daily,care_other', ?, ?)
@@ -246,6 +250,11 @@ public class TrialData {
 
     private void schedule(UUID pet, String category, String title, String notes, int daysLater) {
         entry(pet, "schedule", category, title, notes, today().plusDays(daysLater));
+    }
+
+    private void weight(UUID pet, String kg, int daysAgo) {
+        database.update("INSERT INTO pet_weights (id, pet_id, weight_kg, measured_on) VALUES (?, ?, ?, ?)",
+                UUID.randomUUID(), pet, new java.math.BigDecimal(kg), today().minusDays(daysAgo));
     }
 
     /** 같은 종류끼리는 넣은 순서대로 보인다. */
@@ -418,7 +427,7 @@ public class TrialData {
         return booking(business, "petsaeng", status, startsAt).customer("이하루", "01000000011")
                 .pet(pet.equals(TrialAccounts.ADULT_DOG) ? "보리" : "콩이", "dog", null)
                 .linked(TrialAccounts.GUARDIAN, pet).service(service, note)
-                .sharing("profile,allergy,health,behavior,vaccine");
+                .sharing("profile,weight,allergy,health,behavior,vaccine");
     }
 
     private void guest(String business, String source, int day, int hour, int minute, String customer, int phone,

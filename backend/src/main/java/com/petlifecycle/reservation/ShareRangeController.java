@@ -30,7 +30,7 @@ class ShareRangeController {
 
     /** 지금 보호자가 예약할 수 있는 업종과 처음 값. 업종을 열 때 여기에 더한다. */
     private static final Map<String, List<String>> DEFAULTS = Map.of(
-            "hospital", List.of("profile", "allergy", "health", "behavior", "vaccine"));
+            "hospital", List.of("profile", "weight", "allergy", "health", "behavior", "vaccine"));
 
     private final JdbcTemplate database;
 

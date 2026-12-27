@@ -411,6 +411,7 @@ class ReservationTest {
         assertEquals(List.of("닭고기"), after.careNotes().stream().map(PetSharing.Note::content).toList(), "고르지 않은 종류는 뺀다");
         assertEquals(List.of("광견병"), after.records().stream().map(PetSharing.Entry::title).toList());
         assertNull(after.registrationNumber());
+        assertNull(after.weight(), "고르지 않은 몸무게는 보내지 않는다");
         assertHidden(() -> business.pet("0000000521", made.id(), principal(guardianId)), "업체 계정이 아니면 볼 수 없다");
 
         visitedDaysAgo(made.id(), 7);
@@ -423,6 +424,11 @@ class ReservationTest {
         assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "멈추면 바로 볼 수 없다");
         guardian.share(made.id(), new GuardianReservationController.Sharing(List.of("allergy")), principal(guardianId));
         assertEquals(List.of("allergy"), business.pet("0000000521", made.id(), principal(owner)).items());
+        weight(pet, "5.20", LocalDate.of(2026, 1, 2));
+        weight(pet, "5.40", LocalDate.of(2026, 2, 2));
+        guardian.share(made.id(), new GuardianReservationController.Sharing(List.of("weight")), principal(guardianId));
+        assertEquals(LocalDate.of(2026, 2, 2), business.pet("0000000521", made.id(), principal(owner)).weight().date(),
+                "가장 최근 몸무게만 보여 준다");
         guardian.cancel(made.id(), principal(guardianId));
         assertHidden(() -> business.pet("0000000521", made.id(), principal(owner)), "취소하면 볼 수 없다");
     }
@@ -450,13 +456,13 @@ class ReservationTest {
         var pet = pet(guardianId, "콩이");
         var made = guardian.request(placeId, sharing(pet, List.of("profile")), principal(guardianId));
 
-        assertEquals(List.of("profile", "allergy", "health", "behavior", "vaccine"),
+        assertEquals(List.of("profile", "weight", "allergy", "health", "behavior", "vaccine"),
                 ranges.ranges(principal(guardianId)).get("hospital"), "정한 적이 없으면 처음 값");
         ranges.save("hospital", new ShareRangeController.Range(List.of("medical", "profile")), principal(guardianId));
         assertEquals(List.of("profile", "medical"), ranges.ranges(principal(guardianId)).get("hospital"));
         ranges.save("hospital", new ShareRangeController.Range(List.of()), principal(guardianId));
         assertEquals(List.of(), ranges.ranges(principal(guardianId)).get("hospital"), "모두 꺼 둘 수 있다");
-        assertEquals(5, ranges.ranges(principal(owner)).get("hospital").size(), "다른 회원은 그대로");
+        assertEquals(6, ranges.ranges(principal(owner)).get("hospital").size(), "다른 회원은 그대로");
         assertEquals(List.of("profile"), repository.find(made.id()).sharedItems(), "이미 동의한 예약은 바뀌지 않는다");
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class, () -> ranges.save("hospital",
                 new ShareRangeController.Range(List.of("unknown")), principal(guardianId))).getStatusCode());
@@ -532,6 +538,11 @@ class ReservationTest {
                 INSERT INTO pet_notebook_entries (id, pet_id, kind, category, title, notes, entry_date)
                 VALUES (?, ?, 'record', ?, ?, '', ?)
                 """, UUID.randomUUID(), pet, category, title, LocalDate.of(2026, 1, 2));
+    }
+
+    private void weight(UUID pet, String kg, LocalDate date) {
+        database.update("INSERT INTO pet_weights (id, pet_id, weight_kg, measured_on) VALUES (?, ?, ?, ?)",
+                UUID.randomUUID(), pet, new java.math.BigDecimal(kg), date);
     }
 
     private UUID member(String email, String name) {

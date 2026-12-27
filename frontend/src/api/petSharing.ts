@@ -9,6 +9,7 @@ import type { Reservation } from './reservations'
  */
 export const shareItems = [
   { value: 'profile', label: '기본 정보', basic: true },
+  { value: 'weight', label: '최근 몸무게', basic: true },
   { value: 'allergy', label: '알레르기', basic: true },
   { value: 'health', label: '질병·약', basic: true },
   { value: 'behavior', label: '성격·주의', basic: true },
@@ -25,11 +26,14 @@ export const basicShareItems: ShareItem[] = shareItems.filter((item) => item.bas
 
 /** 항목마다 수첩에 적힌 개수. 비어 있는 항목을 미리 알 수 있게 한다. 개수로 세지 않는 항목은 없다. */
 export function shareCounts(notebook: Notebook, petId: string): Partial<Record<ShareItem, number>> {
-  const notes = notebook.pets.find((pet) => pet.id === petId)?.careNotes ?? []
+  const pet = notebook.pets.find(({ id }) => id === petId)
+  const notes = pet?.careNotes ?? []
   const noteCount = (kind: string) => notes.filter((note) => note.category === kind).length
   const recordCount = (...categories: string[]) => notebook.entries.filter((entry) =>
     entry.petId === petId && entry.kind === 'record' && categories.includes(entry.category)).length
   return {
+    // 가장 최근 것만 보여 주므로 개수 대신 없을 때만 알린다.
+    ...(!pet?.weights?.length && { weight: 0 }),
     allergy: noteCount('allergy'), health: noteCount('health'), behavior: noteCount('behavior'),
     care_other: noteCount('other'), vaccine: recordCount('vaccine'),
     medical: recordCount('medical', 'checkup', 'medication'), daily: recordCount('grooming', 'other'),
@@ -81,6 +85,8 @@ export type SharedPet = {
   neutered: boolean | null
   photo: boolean
   registrationNumber: string | null
+  /** 가장 최근에 잰 몸무게 */
+  weight?: { kg: number; date: string } | null
   careNotes: { category: string; content: string }[]
   /** byBusiness: 병원이 남긴 기록(어느 병원인지는 오지 않는다) */
   records: { category: string; title: string; notes: string; date: string; careGuide: string | null; byBusiness: boolean }[]

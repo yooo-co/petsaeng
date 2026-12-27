@@ -1,0 +1,164 @@
+@use '../../styles/colors';
+
+// 반려동물 정보의 몸무게 한 줄(버튼)
+.summary.summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  min-block-size: 2.25rem;
+  margin: 0.55rem 0 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 0.75rem;
+  background: colors.$color-lavender-tint;
+  color: colors.$color-text-primary;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+
+  > svg {
+    flex: none;
+    color: colors.$color-accent;
+  }
+
+  strong { font-weight: 750; }
+
+  &:hover { background: colors.$color-selected-background; }
+}
+
+.change {
+  color: colors.$color-text-secondary;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.history {
+  display: grid;
+  gap: 0.9rem;
+  min-inline-size: 0;
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    border-block-start: 1px solid colors.$color-lavender-line;
+
+    > :is(button, div) {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.6rem;
+      inline-size: 100%;
+      min-block-size: 2.75rem;
+      padding: 0.3rem 0.4rem;
+      border: 0;
+      border-radius: 0.6rem;
+      background: none;
+      color: colors.$color-text-primary;
+      font: inherit;
+      text-align: start;
+    }
+
+    > button {
+      cursor: pointer;
+
+      &:active { background: colors.$color-selected-background; }
+
+      @media (hover: hover) {
+        &:hover { background: colors.$color-selected-background; }
+      }
+    }
+  }
+
+  time {
+    color: colors.$color-accent;
+    font-size: 0.85rem;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-block-size: 2.6rem;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid colors.$color-input-border;
+    border-radius: 0.75rem;
+    background: colors.$color-white;
+    color: colors.$color-text-primary;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .add {
+    border-color: colors.$color-accent;
+    background: colors.$color-accent;
+    color: colors.$color-white;
+
+    &:hover { background: colors.$color-accent-hover; }
+  }
+}
+
+.chart {
+  margin: 0;
+
+  figcaption {
+    color: colors.$color-text-secondary;
+    font-size: 0.88rem;
+
+    strong {
+      margin-inline-end: 0.25rem;
+      color: colors.$color-text-primary;
+      font-size: 1.35rem;
+    }
+  }
+
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    touch-action: pan-y;
+  }
+
+  text {
+    fill: colors.$color-text-secondary;
+    font-size: 11px;
+  }
+}
+
+.grid {
+  stroke: colors.$color-lavender-line;
+  stroke-width: 1;
+}
+
+.guide {
+  stroke: colors.$color-input-border;
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: colors.$color-accent;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: colors.$color-accent;
+  stroke: colors.$color-surface;
+  stroke-width: 2;
+}

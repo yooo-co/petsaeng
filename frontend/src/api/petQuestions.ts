@@ -4,7 +4,7 @@ import { notebookEndpoint } from './petNotebook'
 /** AI 답의 근거가 된 수첩 자료 */
 type QuestionSource = {
   id: string
-  kind: 'record' | 'schedule' | 'reservation' | 'care-note'
+  kind: 'record' | 'schedule' | 'reservation' | 'care-note' | 'weight'
   /** "2026-11-03". 특이사항은 null */
   date: string | null
   /** 분류(진료, 예방접종 등). 특이사항은 알레르기, 질병·약 등 */
