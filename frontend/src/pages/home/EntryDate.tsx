@@ -10,7 +10,7 @@ function addDays(date: string, days: number) {
 }
 
 /**
- * 수첩 목록의 날짜. 넓은 화면은 '2026. 12. 24', 휴대폰은 달력처럼 '12.24'와 요일(오늘·내일)로 좁게 보여 준다.
+ * 수첩 목록의 날짜. 넓은 화면은 '2026. 12. 24', 휴대폰은 달력처럼 '12.24'와 요일(어제·오늘·내일)로 좁게 보여 준다.
  * 휴대폰에서 빠지는 연도는 NotebookList가 해가 바뀌는 곳에 한 번 보여 준다.
  */
 export default function EntryDate({ date }: { date: string }) {
@@ -22,7 +22,8 @@ export default function EntryDate({ date }: { date: string }) {
       <span className={styles.fullDate}>{formatDate(date)}</span>
       <span className={styles.shortDate} aria-hidden="true">
         <b>{month}.{day}</b>
-        <small>{date === today ? '오늘' : date === addDays(today, 1) ? '내일' : weekday}</small>
+        <small>{date === today ? '오늘' : date === addDays(today, 1) ? '내일'
+          : date === addDays(today, -1) ? '어제' : weekday}</small>
       </span>
     </time>
   )

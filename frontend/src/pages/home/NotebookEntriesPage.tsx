@@ -22,7 +22,7 @@ const itemText = (item: NotebookItem) => item.type === 'entry'
 
 /** 일정·기록 전체. 다가오는 일정과 과거 이력을 나눠 보고, 반려동물·분류·검색어로 찾는다. */
 export function Component() {
-  const { notebook, failed, saveEntry, removeEntry } = useNotebook()
+  const { notebook, failed, completed, saveEntry, completeEntry, removeEntry } = useNotebook()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
@@ -86,7 +86,7 @@ export function Component() {
         <div className={styles.filters}>
           <label className={styles.search}>
             <Search size={18} aria-hidden="true" />
-            <input type="search" aria-label={`${label} 검색`} placeholder="제목, 메모 또는 날짜로 검색"
+            <input type="search" aria-label={`${label} 검색`} placeholder="예: 광견병, 12월"
               value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
           {past && (
@@ -94,6 +94,7 @@ export function Component() {
               onChange={(value) => setCategory(value === all ? '' : value)} />
           )}
         </div>
+        {!past && completed && <p className={styles.completed} role="status">‘{completed}’ 일정을 과거 이력에 저장했어요.</p>}
         {failed ? <p className={styles.error} role="alert">일정과 기록을 불러올 수 없어요. 새로고침해 주세요.</p>
           : !notebook ? <p className={styles.muted} role="status">불러오는 중이에요.</p>
             : shown.length === 0 ? (
@@ -101,7 +102,7 @@ export function Component() {
                 {query || past && category ? '검색 결과가 없어요.' : past ? '아직 저장된 과거 이력이 없어요.' : '다가오는 일정이 없어요.'}
               </p>
             ) : <NotebookList items={shown} pets={pets} showPet={!pet && pets.length > 1}
-              onEdit={edit} onChanged={saveEntry} />}
+              onEdit={edit} onChanged={completeEntry} />}
       </section>
       <EntryEditor editing={editing} pets={pets} close={() => setEditing(null)} onSaved={saveEntry} onDeleted={removeEntry} />
     </GuardianShell>

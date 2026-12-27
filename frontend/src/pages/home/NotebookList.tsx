@@ -33,7 +33,7 @@ export default function NotebookList({ items, pets, showPet = false, onEdit, onC
               <NotebookEntryRow entry={item.entry} showPet={showPet} onEdit={onEdit} onChanged={onChanged}
                 pet={pets.find(({ id }) => id === item.entry.petId)} />
             ) : (
-              <li className={styles.scheduleReservation}>
+              <li>
                 <Link className={styles.rowAction} aria-label={`${item.reservation.businessName} 예약 보기`}
                   to={`/reservations?${new URLSearchParams({
                     ...(item.reservation.petId && { pet: item.reservation.petId }),
@@ -41,9 +41,7 @@ export default function NotebookList({ items, pets, showPet = false, onEdit, onC
                   })}`} />
                 <EntryDate date={item.reservation.startsAt.slice(0, 10)} />
                 <div>
-                  <strong>{item.reservation.businessName}
-                    {item.at.slice(0, 10) < today && <span className={styles.reservationTag}>지난 예약</span>}
-                  </strong>
+                  <strong>{item.reservation.businessName}</strong>
                   <small>{[formatTime(item.reservation.startsAt), showPet && item.reservation.petName,
                     item.reservation.serviceName].filter(Boolean).join(' · ')}</small>
                 </div>

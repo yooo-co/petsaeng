@@ -168,7 +168,7 @@ class PetQuestionController {
             var source = item.source();
             var kind = switch (source.kind()) {
                 case "record" -> "지난 기록";
-                case "schedule" -> "일정";
+                case "schedule" -> source.date().isBefore(LocalDate.now(KOREA)) ? "지난 일정(했는지 확인 안 됨)" : "일정";
                 case "reservation" -> "병원 예약(확정)";
                 default -> "특이사항";
             };

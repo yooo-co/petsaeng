@@ -1049,23 +1049,6 @@
   }
 }
 
-// 다가오는 일정 속 확정 예약
-.scheduleReservation strong {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.reservationTag {
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  background: colors.$color-selected-background;
-  color: colors.$color-text-secondary;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
 // 휴대폰에서만 쓰는 달력 모양 날짜와, 해가 바뀌는 곳의 연도
 .shortDate, .entries .yearRow { display: none; }
 
@@ -1296,6 +1279,24 @@
   border-radius: 0.9rem;
   background: colors.$color-picked-background;
   color: colors.$color-picked-title;
+  font-weight: 650;
+}
+
+// 날짜가 지났는데 '했어요'를 누르지 않은 일정
+.entries .overdue {
+  color: colors.$color-attention;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+// '했어요'를 누른 뒤의 안내
+.completed {
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.75rem;
+  background: colors.$color-picked-background;
+  color: colors.$color-picked-title;
+  font-size: 0.88rem;
   font-weight: 650;
 }
 

@@ -15,22 +15,25 @@ const entryItem = (entry: NotebookEntry): NotebookItem => ({ type: 'entry', at: 
 const reservationItem = (reservation: ScheduledReservation): NotebookItem =>
   ({ type: 'reservation', at: reservation.startsAt, reservation })
 
-/** 다가오는 일정: 오늘부터의 일정과 확정 예약을 가까운 날짜부터. petId가 없으면 모든 반려동물 */
+/**
+ * 다가오는 일정: 아직 '했어요'를 누르지 않은 일정과 오늘부터의 확정 예약을 가까운 날짜부터. petId가 없으면 모든 반려동물.
+ * 날짜가 지난 일정은 실제로 했는지 알 수 없어서 과거 이력에 넣지 않고 여기 맨 위에 남겨 둔다.
+ */
 export function upcomingItems(notebook: Notebook, petId = ''): NotebookItem[] {
   const today = localDate()
   return [
-    ...notebook.entries.filter((entry) => entry.kind === 'schedule' && entry.date >= today && (!petId || entry.petId === petId))
+    ...notebook.entries.filter((entry) => entry.kind === 'schedule' && (!petId || entry.petId === petId))
       .map(entryItem),
     ...unrecorded(notebook).filter((item) => item.startsAt.slice(0, 10) >= today && (!petId || item.petId === petId))
       .map(reservationItem),
   ].sort((left, right) => left.at.localeCompare(right.at))
 }
 
-/** 과거 이력: 기록, 지난 일정, 지난 확정 예약을 최근 것부터. petId가 없으면 모든 반려동물 */
+/** 과거 이력: 기록과 지난 확정 예약을 최근 것부터. petId가 없으면 모든 반려동물 */
 export function pastItems(notebook: Notebook, petId = ''): NotebookItem[] {
   const today = localDate()
   return [
-    ...notebook.entries.filter((entry) => (entry.kind === 'record' || entry.date < today) && (!petId || entry.petId === petId))
+    ...notebook.entries.filter((entry) => entry.kind === 'record' && (!petId || entry.petId === petId))
       .map(entryItem),
     ...unrecorded(notebook).filter((item) => item.startsAt.slice(0, 10) < today && (!petId || item.petId === petId))
       .map(reservationItem),

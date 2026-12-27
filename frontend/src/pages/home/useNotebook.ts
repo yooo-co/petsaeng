@@ -13,6 +13,8 @@ export default function useNotebook() {
   const [version, setVersion] = useState(0)
   // 화면을 보는 동안 병원이 방문 기록을 보내면 알린다.
   const [recordArrived, setRecordArrived] = useState(false)
+  // 방금 '했어요'를 눌러 기록으로 바꾼 일정의 제목
+  const [completed, setCompleted] = useState('')
   const reload = useCallback(() => setVersion((previous) => previous + 1), [])
 
   useEffect(() => {
@@ -50,17 +52,24 @@ export default function useNotebook() {
     setNotebook((previous) => previous && { ...previous, entries: change(previous.entries) })
   }
 
+  /** 새 기록·일정이면 넣고, 있던 것이면 바꾼다 */
+  const saveEntry = (saved: NotebookEntry) => changeEntries((entries) => entries.some(({ id }) => id === saved.id)
+    ? entries.map((entry) => entry.id === saved.id ? saved : entry) : [saved, ...entries])
+
   return {
     notebook,
     failed,
     recordArrived,
+    completed,
     reload,
     addPet: (added: Pet) => changePets((pets) => [...pets, added]),
     updatePet: (id: string, changed: Partial<Pet>) => changePets((pets) => pets
       .map((pet) => pet.id === id ? { ...pet, ...changed } : pet)),
-    /** 새 기록·일정이면 넣고, 있던 것이면 바꾼다 */
-    saveEntry: (saved: NotebookEntry) => changeEntries((entries) => entries.some(({ id }) => id === saved.id)
-      ? entries.map((entry) => entry.id === saved.id ? saved : entry) : [saved, ...entries]),
+    saveEntry,
+    completeEntry: (saved: NotebookEntry) => {
+      saveEntry(saved)
+      setCompleted(saved.title)
+    },
     removeEntry: (id: string) => changeEntries((entries) => entries.filter((entry) => entry.id !== id)),
   }
 }

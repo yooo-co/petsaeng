@@ -42,7 +42,7 @@ function AllLink({ to, label, count }: { to: string; label: string; count: numbe
 }
 
 export function Component() {
-  const { notebook, failed, recordArrived, reload, addPet, updatePet, saveEntry, removeEntry } = useNotebook()
+  const { notebook, failed, recordArrived, completed, reload, addPet, updatePet, saveEntry, completeEntry, removeEntry } = useNotebook()
   const [params] = useSearchParams()
   const [picked, setPicked] = useState(() => params.get('pet') ?? '')
   const [editor, setEditor] = useState<'pet' | 'profile' | 'family' | 'transfer' | null>(null)
@@ -159,10 +159,11 @@ export function Component() {
                   <Plus size={19} aria-hidden="true" />
                 </button>}
             </div>
+            {completed && <p className={styles.completed} role="status">‘{completed}’ 일정을 과거 이력에 저장했어요.</p>}
             {upcoming.length ? (
               <>
                 <NotebookList items={upcoming.slice(0, shown)} pets={notebook.pets} showPet
-                  onEdit={editEntry} onChanged={saveEntry} />
+                  onEdit={editEntry} onChanged={completeEntry} />
                 <AllLink to="/home/entries" label="전체 일정 보기" count={upcoming.length} />
               </>
             ) : <p className={styles.muted}>다가오는 일정이 없어요.</p>}
@@ -179,7 +180,7 @@ export function Component() {
               {history.length ? (
                 <>
                   <NotebookList items={history.slice(0, shown)} pets={notebook.pets}
-                    onEdit={editEntry} onChanged={saveEntry} />
+                    onEdit={editEntry} onChanged={completeEntry} />
                   <AllLink to={`/home/entries?view=past&pet=${pet.id}`} label="전체 이력 보기" count={history.length} />
                 </>
               ) : <p className={styles.muted} role="status">아직 저장된 과거 이력이 없어요.</p>}

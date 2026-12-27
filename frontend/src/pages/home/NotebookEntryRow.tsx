@@ -16,7 +16,7 @@ const isNew = (entry: NotebookEntry) =>
 /**
  * 수첩의 기록·일정 한 줄. 그 반려동물을 관리할 수 있으면(주인, 관리 권한이 있는 가족) 누가 적었든 고치고 지울 수 있다.
  * 줄을 누르면 수정 창이 열린다. 병원이 남긴 방문 기록은 고치거나 지울 수 없어서 눌리지 않는다.
- * 오늘이거나 지난 일정은 '했어요'를 누르면 기록으로 바뀐다.
+ * 오늘이거나 지난 일정은 '했어요'를 누르면 기록으로 바뀐다. 날짜가 지났으면 했는지 묻는다.
  * showPet: 여러 반려동물이 섞인 목록에서 반려동물 이름을 함께 보여 준다.
  */
 export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, onChanged }: {
@@ -31,6 +31,7 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
   const [error, setError] = useState('')
   const canManage = !!pet?.canManagePet
   const canEdit = canManage && !entry.writtenBy
+  const overdue = entry.kind === 'schedule' && entry.date < localDate()
   const canComplete = canManage && entry.kind === 'schedule' && entry.date <= localDate()
 
   async function complete() {
@@ -70,6 +71,7 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
           </span>
         )}
         {entry.notes && <p>{entry.notes}</p>}
+        {overdue && <p className={styles.overdue}>날짜가 지났어요.{canComplete && ' 하셨나요?'}</p>}
         {entry.careGuide && (
           <div className={styles.careGuide}><strong>집에서 주의할 점</strong><p>{entry.careGuide}</p></div>
         )}
