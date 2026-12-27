@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Check, Hospital } from 'lucide-react'
 import { apiError } from '../../api/http'
-import { categoryLabels, completeEntry, localDate } from '../../api/petNotebook'
+import { addDays, categoryLabels, completeEntry, localDate } from '../../api/petNotebook'
 import type { NotebookEntry, Pet } from '../../api/petNotebook'
 import EntryDate from './EntryDate'
 import styles from './PetNotebook.module.scss'
@@ -34,6 +34,9 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
   const overdue = entry.kind === 'schedule' && entry.date < localDate()
   const canComplete = canManage && entry.kind === 'schedule' && entry.date <= localDate()
 
+  const question = !overdue ? '오늘 하셨나요?'
+    : entry.date === addDays(localDate(), -1) ? '어제 하셨나요?' : '날짜가 지났어요. 하셨나요?'
+
   async function complete() {
     if (busy) return
     setBusy(true)
@@ -57,7 +60,7 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
   }
 
   return (
-    <li data-complete={canComplete || undefined}>
+    <li>
       {canEdit && (
         <button type="button" className={styles.rowAction} aria-label={`${entry.title} 수정`} onClick={() => onEdit(entry)} />
       )}
@@ -71,15 +74,18 @@ export default function NotebookEntryRow({ entry, pet, showPet = false, onEdit, 
           </span>
         )}
         {entry.notes && <p>{entry.notes}</p>}
-        {overdue && <p className={styles.overdue}>날짜가 지났어요.{canComplete && ' 하셨나요?'}</p>}
+        {overdue && !canComplete && <p className={styles.overdue}>날짜가 지났어요.</p>}
         {entry.careGuide && (
           <div className={styles.careGuide}><strong>집에서 주의할 점</strong><p>{entry.careGuide}</p></div>
         )}
         {canComplete && (
-          <button type="button" className={styles.complete} disabled={busy} aria-label={`${entry.title} 했어요`}
-            onClick={() => void complete()}>
-            <Check size={15} aria-hidden="true" /> 했어요
-          </button>
+          <div className={styles.ask}>
+            <span className={overdue ? styles.overdue : undefined}>{question}</span>
+            <button type="button" className={styles.complete} disabled={busy} aria-label={`${entry.title} 했어요`}
+              onClick={() => void complete()}>
+              <Check size={15} aria-hidden="true" /> 했어요
+            </button>
+          </div>
         )}
         {error && <p className={styles.error} role="alert">{error}</p>}
       </div>

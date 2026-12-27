@@ -149,6 +149,12 @@ export function localDate() {
   return `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
 }
 
+/** date("2026-12-24")에서 며칠 뒤인지 더한 날짜 */
+export function addDays(date: string, days: number) {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
 export function formatDate(date: string) {
   return date.split('-').map(Number).join('. ')
 }

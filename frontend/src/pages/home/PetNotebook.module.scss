@@ -1107,17 +1107,7 @@
     }
   }
 
-  // '했어요'는 오른쪽에 둔다
-  .entries li[data-complete] {
-    > div { padding-inline-end: 5.4rem; }
-
-    .complete {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-end: 0;
-      margin: 0;
-    }
-  }
+  .ask { justify-content: space-between; }
 }
 
 // 병원이 남긴 방문 기록
@@ -1282,6 +1272,17 @@
   font-weight: 650;
 }
 
+// 묻는 말과 '했어요'. 휴대폰에서는 버튼을 같은 줄 오른쪽 끝에 둔다
+.ask {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block-start: 0.5rem;
+  color: colors.$color-text-secondary;
+  font-size: 0.85rem;
+  word-break: keep-all;
+}
+
 // 날짜가 지났는데 '했어요'를 누르지 않은 일정
 .entries .overdue {
   color: colors.$color-attention;
@@ -1306,7 +1307,7 @@
   align-items: center;
   gap: 0.3rem;
   min-block-size: 2rem;
-  margin-block-start: 0.5rem;
+  flex: none;
   padding: 0.2rem 0.75rem;
   border: 1px solid colors.$color-input-border;
   border-radius: 999px;
