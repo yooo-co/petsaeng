@@ -271,6 +271,8 @@ export type ReservationSummary = {
   upcoming: number
   /** 최근 하루 동안 보호자가 취소한 예약 수 */
   recentGuardianCancels: number
+  /** 다녀갔는데 아직 방문 기록을 보내지 않은 예약 수 */
+  toRecord: number
 }
 
 const businessPath = (businessNumber: string) => `/api/me/businesses/${businessNumber}/reservations`

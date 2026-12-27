@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
-import { AlertCircle, CalendarClock, CalendarDays, CalendarSync, ChevronRight, Inbox } from 'lucide-react'
+import { AlertCircle, CalendarClock, CalendarDays, CalendarSync, ChevronRight, ClipboardPen, Inbox } from 'lucide-react'
 import { getMyPlace } from '../../api/businessHome'
 import { type ReservationSummary, getReservationSummary } from '../../api/reservations'
 import type { Place } from '../../api/places'
@@ -64,6 +64,16 @@ export function Component() {
               <span><small>내일 이후 예약</small><strong>{summary ? `${summary.upcoming}건` : '–'}</strong></span>
               <ChevronRight size={18} aria-hidden="true" />
             </Link>
+            {!!summary?.toRecord && (
+              <Link to="/business/reservations?view=past&kind=unrecorded" className={styles.stat} data-wide>
+                <ClipboardPen size={20} aria-hidden="true" />
+                <span>
+                  <small>방문 기록 보낼 예약</small><strong>{summary.toRecord}건</strong>
+                </span>
+                <em>다녀간 보호자에게 한 일과 주의할 점을 보내 주세요.</em>
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
           <section className={styles.panel} aria-labelledby="today-title">

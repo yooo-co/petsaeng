@@ -32,7 +32,11 @@ class ReservationRepository {
                    COALESCE((SELECT NULLIF(place.phone, '') FROM places place WHERE place.id = b.place_id),
                        b.contact_phone) AS business_phone, r.shared_items,
                    (SELECT COUNT(*) FROM pet_notebook_entries written
-                    WHERE written.reservation_id = r.id AND written.written_by IS NOT NULL) AS visit_records
+                    WHERE written.reservation_id = r.id AND written.written_by IS NOT NULL) AS visit_records,
+                   -- 예약한 보호자가 지금도 그 반려동물을 관리하는지(보호자가 바뀌었으면 방문 기록을 보낼 수 없다)
+                   (linked_pet.owner_id = r.guardian_id OR EXISTS (SELECT 1 FROM pet_family_members managing
+                       WHERE managing.pet_id = r.pet_id AND managing.member_id = r.guardian_id
+                         AND managing.can_manage_pet)) AS guardian_manages
             FROM reservations r JOIN businesses b ON b.business_number = r.business_number
             -- 종을 남기기 전에 들어온 예약은 수첩의 종을, 그것도 없으면 강아지로 본다(그때는 강아지만 받았다).
             LEFT JOIN pets linked_pet ON linked_pet.id = r.pet_id
@@ -59,7 +63,7 @@ class ReservationRepository {
                 row.getString("pet_species_note"), row.getString("business_phone"),
                 shared, PetSharing.level(shared, row.getString("status"), startsAt, endsAt, now()),
                 shared.isEmpty() ? null : PetSharing.until(startsAt, endsAt),
-                VisitRecordController.open(row.getString("source"), row.getString("status"), startsAt, petId, now()),
+                row.getBoolean("guardian_manages") && VisitRecordController.open(row.getString("source"), row.getString("status"), startsAt, petId, now()),
                 row.getInt("visit_records"));
     };
 

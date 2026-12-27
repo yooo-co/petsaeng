@@ -115,9 +115,10 @@ class BusinessReservationController {
      * @param changeRequests 보호자가 시각을 바꿔 다시 확인을 기다리는 요청 수
      * @param today 오늘(한국) 확정 예약
      * @param recentGuardianCancels 최근 하루 동안 보호자가 취소한 예약 수(업체가 놓치지 않게 알린다)
+     * @param toRecord 다녀갔는데 아직 방문 기록을 보내지 않은 예약 수(지금 보낼 수 있는 것만)
      */
     record Summary(int requested, int newRequests, int changeRequests, List<Reservation> today, int upcoming,
-            int recentGuardianCancels) {}
+            int recentGuardianCancels, int toRecord) {}
 
     /**
      * 예약 소식 연결(SSE). 보호자가 요청·변경·취소하면 'reservation' 이벤트가 온다.
@@ -156,8 +157,12 @@ class BusinessReservationController {
                 r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at < ?
                 ORDER BY r.starts_at
                 """, businessNumber, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+        var toRecord = reservations.query("""
+                r.business_number = ? AND r.source = 'petsaeng' AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at <= ?
+                """, businessNumber, today.minusDays(VisitRecordController.DAYS_AFTER_VISIT).atStartOfDay(), now).stream()
+                .filter(visit -> visit.canRecord() && visit.visitRecords() == 0).count();
         return new Summary(fresh + changes, fresh, changes, todays, upcoming == null ? 0 : upcoming,
-                recentCancels == null ? 0 : recentCancels);
+                recentCancels == null ? 0 : recentCancels, (int) toRecord);
     }
 
     /** 전화·네이버·방문 등으로 받은 예약. 업체가 받은 것이라 바로 확정 상태다. */

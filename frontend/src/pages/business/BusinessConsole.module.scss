@@ -579,6 +579,16 @@
     }
   }
 
+  // 넉 장 아래에 한 줄을 다 쓰는 카드
+  &[data-wide] { grid-column: 1 / -1; }
+
+  em {
+    color: colors.$color-text-secondary;
+    font-size: 0.88rem;
+    font-style: normal;
+    word-break: keep-all;
+  }
+
   &:hover {
     border-color: colors.$color-lavender-glow;
   }

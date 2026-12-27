@@ -43,7 +43,9 @@ export default function VisitRecords({ reservation, onBusy, onClose, onSent }: {
   }
   return (
     <div className={formStyles.form}>
-      <p className={formStyles.hint}>보호자 수첩에 저장된 기록이에요. 고치면 수첩에도 바로 바뀌어요.</p>
+      <p className={formStyles.hint}>
+        보호자 수첩에 저장된 기록이에요. {reservation.canRecord ? '수정하면 수첩에도 바로 바뀌어요.' : '이제 수정할 수 없어요.'}
+      </p>
       <ul className={styles.sent}>
         {records.map((record) => (
           <li key={record.id}>
@@ -53,7 +55,7 @@ export default function VisitRecords({ reservation, onBusy, onClose, onSent }: {
               {record.careGuide && <p className={styles.guide}>집에서 주의할 점: {record.careGuide}</p>}
             </div>
             {reservation.canRecord && (
-              <button type="button" aria-label={`${record.title} 고치기`} onClick={() => setEditing(record)}>고치기</button>
+              <button type="button" aria-label={`${record.title} 수정`} onClick={() => setEditing(record)}>수정</button>
             )}
           </li>
         ))}
@@ -88,7 +90,7 @@ function RecordForm({ reservation, record, onBusy, onClose, onSent }: {
     try {
       await sendVisitRecord(reservation, { category: text('category'), title: text('title'), notes: text('notes'),
         careGuide: text('careGuide') || null }, record?.id)
-      onSent(record ? '고친 기록을 보호자 수첩에 반영했어요.' : `${reservation.customerName}님 수첩에 방문 기록을 보냈어요.`)
+      onSent(record ? '수정한 기록을 보호자 수첩에 반영했어요.' : `${reservation.customerName}님 수첩에 방문 기록을 보냈어요.`)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '기록을 보내지 못했어요. 다시 시도해 주세요.')
     } finally {
@@ -123,11 +125,11 @@ function RecordForm({ reservation, record, onBusy, onClose, onSent }: {
         <textarea name="careGuide" maxLength={500} defaultValue={record?.careGuide ?? ''}
           placeholder="예: 2주 동안 계단과 점프를 쉬어 주세요." />
       </label>
-      <p className={formStyles.hint}>보호자 수첩에 병원 이름과 함께 저장돼요. 보호자는 고치거나 지울 수 없어요. 잘못 보냈으면 방문하고 30일까지 여기서 고칠 수 있어요.</p>
+      <p className={formStyles.hint}>보호자 수첩에 병원 이름과 함께 저장돼요. 보호자는 고치거나 지울 수 없어요. 잘못 보냈으면 방문하고 30일까지 수정할 수 있어요.</p>
       {error && <p className={formStyles.error} role="alert">{error}</p>}
       <div className={formStyles.actions}>
         <button type="button" className="cancel-button" onClick={onClose} disabled={saving}>취소</button>
-        <button type="submit" disabled={saving}>{saving ? '보내는 중' : record ? '고치기' : '보호자에게 보내기'}</button>
+        <button type="submit" disabled={saving}>{saving ? '보내는 중' : record ? '수정하기' : '보호자에게 보내기'}</button>
       </div>
     </form>
   )

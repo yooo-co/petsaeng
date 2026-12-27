@@ -486,7 +486,9 @@ class ReservationTest {
         visitedDaysAgo(visit, 3);
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> records.add("0000000524", visit, input, principal(guardianId))).getStatusCode(), "업체 계정이 아님");
+        assertEquals(1, business.summary("0000000524", principal(owner)).toRecord());
         var sent = records.add("0000000524", visit, input, principal(owner)).getFirst();
+        assertEquals(0, business.summary("0000000524", principal(owner)).toRecord(), "보낸 방문은 세지 않는다");
         assertEquals("다리 진료", sent.title());
         assertEquals(ReservationRepository.now().toLocalDate().minusDays(3), sent.date(), "방문한 날의 기록");
         assertEquals(1, repository.find(visit).visitRecords());
@@ -513,6 +515,7 @@ class ReservationTest {
         database.update("UPDATE pets SET owner_id = ? WHERE id = ?", owner, pet);
         assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
                 () -> records.add("0000000524", visit, input, principal(owner))).getStatusCode(), "보호자가 바뀐 반려동물");
+        assertEquals(0, business.summary("0000000524", principal(owner)).toRecord());
     }
 
     private GuardianReservationController.ReservationRequest sharing(UUID pet, List<String> items) {

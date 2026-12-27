@@ -121,11 +121,11 @@ class VisitRecordController {
 
     private Reservation writable(String businessNumber, UUID id, MemberPrincipal member) {
         var reservation = reservations.ofBusiness(businessNumber, id, member.id());
+        if (reservation.petId() != null && !reservations.guardianManagesPet(id)) {
+            throw ReservationKind.invalid("예약한 보호자가 더는 관리하지 않는 반려동물이라 기록을 보낼 수 없어요.");
+        }
         if (!reservation.canRecord()) {
             throw ReservationKind.invalid("펫생으로 예약해 다녀간 지 " + DAYS_AFTER_VISIT + "일이 지나지 않은 방문에만 기록을 보낼 수 있어요.");
-        }
-        if (!reservations.guardianManagesPet(id)) {
-            throw ReservationKind.invalid("예약한 보호자가 더는 관리하지 않는 반려동물이라 기록을 보낼 수 없어요.");
         }
         return reservation;
     }

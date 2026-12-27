@@ -32,6 +32,7 @@ const emptyTimes: ReservationTimes = { startDate: '', startTime: '', endDate: ''
 /** 지난·취소에서 상태별로 보기 */
 const pastKinds = [
   { id: 'all', label: '전체' },
+  { id: 'unrecorded', label: '기록 보낼 예약' },
   { id: 'done', label: '지난 예약' },
   { id: 'canceled', label: '취소' },
   { id: 'declined', label: '거절' },
@@ -46,8 +47,14 @@ const upcomingKinds = [
   { id: 'proposal', label: '보호자 확인 중' },
 ] as const
 
+/** 다녀갔는데 아직 방문 기록을 보내지 않은 예약인지(지금 보낼 수 있는 것만) */
+const isUnrecorded = (item: Reservation) => item.canRecord && item.visitRecords === 0
+
+const inPastKind = (item: Reservation, kind: string, now: string) =>
+  kind === 'unrecorded' ? isUnrecorded(item) : pastKindOf(item, now) === kind
+
 /** 지난·취소 목록의 한 예약이 어느 상태 묶음인지 */
-function pastKindOf(item: Reservation, now: string): Exclude<PastKind, 'all'> {
+function pastKindOf(item: Reservation, now: string): Exclude<PastKind, 'all' | 'unrecorded'> {
   if (item.status === 'canceled') return 'canceled'
   if (item.status === 'declined') return 'declined'
   if (isExpired(item, now)) return 'expired'
@@ -64,6 +71,13 @@ function monthsAgo(months: number) {
   const date = new Date(year, month - 1 - months, day)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/** 방문 기록을 보낼 수 있는 30일을 모두 덮는 기간(한 달 전이 28일 전인 달도 있다) */
+function recordRange(): PastRange {
+  const date = new Date(`${koreanDate()}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - 30)
+  return { from: date.toISOString().slice(0, 10), to: '' }
 }
 
 type Dialog =
@@ -86,9 +100,11 @@ export function Component() {
   const view = (views.some(({ id }) => id === asked) ? asked : 'new') as ReservationView
   // 다가오는 예약: 하루만 보기(비우면 전체). 지난·취소: 최근 n개월 또는 직접 정한 기간
   const [date, setDate] = useState('')
-  const [past, setPast] = useState<PastRange>(() => ({ from: monthsAgo(1), to: '' }))
+  // 홈의 '방문 기록 보낼 예약'에서 오면 그 예약만 보여 준다.
+  const askedUnrecorded = view === 'past' && params.get('kind') === 'unrecorded'
+  const [past, setPast] = useState<PastRange>(() => askedUnrecorded ? recordRange() : { from: monthsAgo(1), to: '' })
   // 상태(다가오는 예약: 확정·보호자 확인 중, 지난·취소: 지난 예약·취소·거절·응답 없이 지남)와 이름 검색
-  const [kind, setKind] = useState('all')
+  const [kind, setKind] = useState(askedUnrecorded ? 'unrecorded' : 'all')
   const [query, setQuery] = useState('')
   // 보호자 취소 안내를 닫으면, 그때의 건수보다 늘어날 때(새 취소)까지 숨긴다. 브라우저 탭을 닫기 전까지 기억한다.
   const hiddenKey = `petsaeng_hidden_cancels_${business.businessNumber}`
@@ -112,7 +128,7 @@ export function Component() {
   const words = query.trim().toLowerCase()
   const digits = query.replace(/\D/g, '')
   const shown = items?.filter((item) => {
-    if (view === 'past' && kind !== 'all' && pastKindOf(item, now) !== kind) return false
+    if (view === 'past' && kind !== 'all' && !inPastKind(item, kind, now)) return false
     if (view === 'upcoming' && kind !== 'all' && (kind === 'proposal') !== isProposal(item)) return false
     if (!words) return true
     return [item.customerName, item.petName ?? ''].some((text) => text.toLowerCase().includes(words))
@@ -243,11 +259,14 @@ export function Component() {
           </label>
           {(view === 'upcoming' || view === 'past') && (
             <span className={styles.kindSelect}>
-              <Select label="상태" value={kind} onChange={setKind}
+              <Select label="상태" value={kind} onChange={(value) => {
+                setKind(value)
+                if (value === 'unrecorded') setPast(recordRange())
+              }}
                 options={(view === 'past' ? pastKinds : upcomingKinds).map(({ id, label }) => ({
                   value: id, label,
                   hint: items && id !== 'all'
-                    ? `${items.filter((item) => view === 'past' ? pastKindOf(item, now) === id
+                    ? `${items.filter((item) => view === 'past' ? inPastKind(item, id, now)
                       : (id === 'proposal') === isProposal(item)).length}건` : undefined,
                 }))} />
             </span>
@@ -277,6 +296,7 @@ export function Component() {
                   : view === 'new' ? '새로 들어온 예약 요청이 없어요.'
                   : view === 'changes' ? '시간 변경 요청이 없어요.'
                   : view === 'upcoming' ? (date ? '이 날짜에 확정된 예약이 없어요.' : '다가오는 예약이 없어요.')
+                    : kind === 'unrecorded' && !words ? '방문 기록을 보낼 예약이 없어요.'
                     : items.length > 0 ? '찾는 조건에 맞는 예약이 없어요.'
                       : '이 기간에 지난·취소된 예약이 없어요.'}
               </p>
@@ -303,7 +323,7 @@ export function Component() {
                     ) : item.canRecord || item.visitRecords > 0 ? (
                       <button type="button" className={item.visitRecords ? undefined : styles.primarySmall} disabled={!!busy}
                         onClick={() => setDialog({ kind: 'record', reservation: item })}>
-                        {item.visitRecords ? `보낸 방문 기록 ${item.visitRecords}건` : '방문 기록 보내기'}
+                        {!item.visitRecords ? '방문 기록 보내기' : item.canRecord ? '방문 기록 수정' : '방문 기록 보기'}
                       </button>
                     ) : undefined
                   } />

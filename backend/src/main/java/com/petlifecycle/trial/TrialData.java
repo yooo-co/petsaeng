@@ -355,7 +355,9 @@ public class TrialData {
                 .movedFrom(at(11, 12, 0), "business").save();
         mine(TrialAccounts.CLINIC, adult, "confirmed", at(14, 10, 0), "건강검진", "1년에 한 번 하는 검진이에요.")
                 .answered("혈액검사가 있어요. 전날 밤 10시부터는 물만 주세요.").save();
-        // 지난 예약
+        // 지난 예약. 앞의 둘은 병원 체험에서 방문 기록을 보내 볼 수 있게 기록 없이 둔다.
+        mine(TrialAccounts.CLINIC, puppy, "confirmed", at(-1, 11, 30), "건강검진", "우리 집에 온 뒤 첫 건강검진이에요.").save();
+        mine(TrialAccounts.CLINIC, adult, "confirmed", at(-3, 10, 0), "진료", "눈곱이 자주 껴요.").save();
         mine(TrialAccounts.CLINIC, adult, "confirmed", at(-9, 10, 30), "진료", "계단을 내려온 뒤부터 다리를 절어요.").save();
         mine(TrialAccounts.CLINIC, puppy, "confirmed", at(-14, 11, 0), "예방접종", "종합백신 4차").save();
         mine(TrialAccounts.CLINIC, puppy, "confirmed", at(-28, 11, 0), "예방접종", "종합백신 3차").save();
