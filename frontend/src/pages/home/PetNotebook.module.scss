@@ -1190,12 +1190,38 @@
     align-items: center;
     gap: 0.5rem;
     font-size: 0.93rem;
+    line-height: 1.55;
+  }
+}
+
+// 수첩의 글 입력 칸 모양(.page input)이 체크·선택 칸에 섞이지 않게 되돌린다.
+.page .transferItems input {
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: colors.$color-accent;
+}
+
+.transferEmail {
+  display: grid;
+  gap: 0.4rem;
+
+  label {
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.93rem;
+    font-weight: 700;
   }
 
-  input {
-    inline-size: 1.1rem;
-    block-size: 1.1rem;
-    accent-color: colors.$color-accent;
+  input { font-weight: 400; }
+
+  p {
+    color: colors.$color-text-secondary;
+    font-size: 0.85rem;
+    line-height: 1.55;
   }
 }
 
@@ -1237,8 +1263,8 @@
   b { color: colors.$color-accent; }
 }
 
-// 체험에서만 보이는 안내
-.trialTransfer {
+// 다른 보호자가 기록을 넘겨주려고 할 때의 알림
+.transferOffer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1246,15 +1272,10 @@
   gap: 0.5rem 1rem;
   margin: 0;
   padding: 0.75rem 1rem;
-  border: 1px dashed colors.$color-selected-border;
+  border: 1px solid colors.$color-selected-border;
   border-radius: 0.9rem;
   background: colors.$color-selected-background;
   font-size: 0.92rem;
-
-  strong {
-    margin-inline-end: 0.3rem;
-    color: colors.$color-accent;
-  }
 
   a {
     color: colors.$color-accent;

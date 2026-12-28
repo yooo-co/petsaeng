@@ -15,13 +15,6 @@ export async function getTrialRole(signal?: AbortSignal): Promise<TrialRole | nu
   return (await response.json()).role
 }
 
-/** 보호자 체험에서 기록을 넘겨받아 볼 수 있는 링크. 체험이 아니거나 이미 받았으면 null */
-export async function getTrialTransfer(signal: AbortSignal): Promise<string | null> {
-  const response = await apiFetch('/api/trial', { cache: 'no-store', signal })
-  if (!response.ok) return null
-  return (await response.json()).transferToken ?? null
-}
-
 export async function startTrial(role: TrialRole) {
   const response = await apiFetch('/api/trial/login', {
     method: 'POST',

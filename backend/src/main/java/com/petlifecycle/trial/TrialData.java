@@ -75,13 +75,6 @@ public class TrialData {
         return places.contains(placeId.toLowerCase(java.util.Locale.ROOT));
     }
 
-    /** 보호자 체험이 넘겨받을 강아지가 아직 기다리고 있는지 */
-    boolean transferWaiting() {
-        var waiting = database.queryForObject("SELECT COUNT(*) FROM pet_transfers WHERE token_hash = ? AND accepted_by IS NULL",
-                Integer.class, Sha256.hex(TrialAccounts.MOVING_TOKEN));
-        return waiting != null && waiting > 0;
-    }
-
     @EventListener(ApplicationReadyEvent.class)
     void prepare() {
         if (!enabled) return;
@@ -238,9 +231,9 @@ public class TrialData {
         record(moving, "grooming", "전체 미용", "", 30);
         weight(moving, "4.8", 60);
         database.update("""
-                INSERT INTO pet_transfers (id, token_hash, pet_id, from_member, items, created_at, expires_at)
+                INSERT INTO pet_transfers (id, to_member, pet_id, from_member, items, created_at, expires_at)
                 VALUES (?, ?, ?, ?, 'daily,care_other', ?, ?)
-                """, UUID.randomUUID(), Sha256.hex(TrialAccounts.MOVING_TOKEN), moving, TrialAccounts.FAMILY, now(),
+                """, UUID.randomUUID(), TrialAccounts.GUARDIAN, moving, TrialAccounts.FAMILY, now(),
                 Timestamp.from(Instant.now().plus(Duration.ofDays(7))));
     }
 

@@ -30,8 +30,6 @@ public final class TrialAccounts {
     /** 가족(이바다)이 키우다 보호자 체험에게 넘겨주려는 강아지 */
     static final UUID MOVING_DOG = id(13);
     static final List<UUID> PETS = List.of(ADULT_DOG, PUPPY, MOVING_DOG);
-    /** 그 강아지를 넘겨받는 링크. 체험 보호자만 쓸 수 있다(PetTransferController). */
-    static final String MOVING_TOKEN = id(21).toString();
 
     static final String CLINIC = "9990000011";
     static final String NIGHT_CLINIC = "9990000012";

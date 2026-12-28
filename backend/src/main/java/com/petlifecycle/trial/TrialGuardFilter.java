@@ -42,7 +42,9 @@ public class TrialGuardFilter extends OncePerRequestFilter {
 
     private static final List<Pattern> MEMBER_CHANGES = patterns(
             "/api/pet-notebook/pets/" + ID + "/(entries|care-notes|questions|family-invites|transfer|weights)",
+            "/api/pet-notebook/pets/" + ID + "/transfer/member",
             "/api/pet-notebook/transfers/(preview|accept)",
+            "/api/pet-notebook/transfers/received/" + ID + "(/accept)?",
             "/api/pet-notebook/pets/" + ID + "/family/" + ID + "/permission",
             "/api/pet-notebook/(entries|care-notes|weights)/" + ID,
             "/api/pet-notebook/entries/" + ID + "/complete",
