@@ -24,12 +24,19 @@ public final class MemberPrincipal implements UserDetails, CredentialsContainer 
     private final UUID id;
     private final String email;
     private String passwordHash;
+    private final int sessionVersion;
     private final List<GrantedAuthority> authorities;
 
     public MemberPrincipal(UUID id, String email, String passwordHash) {
+        this(id, email, passwordHash, 0);
+    }
+
+    /** @param sessionVersion 로그인할 때의 members.session_version. 비밀번호를 재설정하면 DB 값이 올라 이 세션이 끊긴다. */
+    public MemberPrincipal(UUID id, String email, String passwordHash, int sessionVersion) {
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
+        this.sessionVersion = sessionVersion;
         this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + MEMBER));
     }
 
@@ -40,6 +47,10 @@ public final class MemberPrincipal implements UserDetails, CredentialsContainer 
 
     public UUID id() {
         return id;
+    }
+
+    int sessionVersion() {
+        return sessionVersion;
     }
 
     @Override

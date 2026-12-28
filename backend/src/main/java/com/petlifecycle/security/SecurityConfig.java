@@ -45,13 +45,13 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contexts,
-            OperatorDetailsService operators, TrialData trial) throws Exception {
+            OperatorDetailsService operators, MemberDetailsService members, TrialData trial) throws Exception {
         http
                 .authorizeHttpRequests(requests -> requests
                         // SSE(예약 알림)처럼 비동기로 이어지는 응답과 오류 화면은 처음 요청에서 이미 권한을 확인했다.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/health", "/api/csrf", "/api/login", "/api/signup",
-                                "/api/identity-verifications/**", "/api/businesses/**",
+                                "/api/identity-verifications/**", "/api/account-recovery/**", "/api/businesses/**",
                                 "/api/trial", "/api/trial/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**").permitAll()
                         // 운영자: 따로 로그인하고, 메뉴마다 권한이 있어야 한다.
@@ -70,6 +70,7 @@ class SecurityConfig {
                 // CSRF 토큰은 기본값대로 세션에 저장한다. 프런트엔드는 GET /api/csrf로 받아 헤더에 붙인다.
                 .securityContext(context -> context.securityContextRepository(contexts))
                 .addFilterBefore(new OperatorSessionFilter(operators, contexts), AuthorizationFilter.class)
+                .addFilterBefore(new MemberSessionFilter(members), AuthorizationFilter.class)
                 .addFilterBefore(new TrialGuardFilter(trial), AuthorizationFilter.class)
                 .requestCache(cache -> cache.disable())
                 .exceptionHandling(errors -> errors

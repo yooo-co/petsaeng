@@ -5,7 +5,8 @@ import LoginPage from './pages/login/LoginPage'
 
 const accountPage = (action: 'find-account' | 'reset-password') => async () => {
   const { Component } = await import('./pages/login/AccountPage')
-  return { element: <Component action={action} /> }
+  // 두 화면이 같은 컴포넌트라, 오갈 때 앞 화면의 상태가 남지 않게 key를 준다.
+  return { element: <Component key={action} action={action} /> }
 }
 
 // 첫 화면(로그인)만 바로 싣고, 나머지는 들어갈 때 불러와 처음 여는 속도를 줄인다.

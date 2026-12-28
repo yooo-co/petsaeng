@@ -16,7 +16,7 @@
 | --- | --- |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL 접속(로컬 기본값은 `compose.yaml`과 같다) |
 | `SUPER_ADMIN_LOGIN`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | 최고 관리자 계정을 처음 한 번 만든다 |
-| `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입 본인확인 |
+| `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입·휴대폰 번호 변경·아이디 찾기·비밀번호 재설정 본인확인 |
 | `NTS_SERVICE_KEY` | 업체 가입 사업자등록 확인(국세청) |
 | `ANIMAL_REGISTRY_SERVICE_KEY` | 반려동물 등록번호 조회 |
 | `PUBLIC_DATA_SERVICE_KEY` | 동물병원 목록 동기화(없으면 위 키를 쓴다) |
@@ -41,7 +41,7 @@ Compose는 로컬 전용 PostgreSQL을 포트 5432에 띄운다. 접속 설정�
 ```
 backend/src/main/java/com/petlifecycle/
 ├── security/   Spring Security 설정, 회원·운영자 로그인 정보, 운영자 권한, CSRF 토큰 발급
-├── member/     회원 로그인, 회원가입, 포트원 본인확인, /api/me
+├── member/     회원 로그인, 회원가입, 포트원 본인확인, 아이디 찾기·비밀번호 재설정, /api/me
 ├── operator/   운영자 로그인·비밀번호 변경, 운영자 계정 관리, 최고 관리자 생성
 ├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사, 업체 홈(내 업체·연락처 수정)
 ├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급), 펫생 직접 등록 업체·합치기
@@ -66,7 +66,7 @@ frontend/src/
 ## 인증과 보안
 
 - Spring Security가 세션 기반으로 인증한다. 회원은 `POST /api/login`(이메일), 운영자는 `POST /api/operator/login`(아이디)으로 로그인하고, 성공하면 기존 세션을 버리고 새 세션을 만든다.
-- 로그인 없이 쓰는 API: `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`,
+- 로그인 없이 쓰는 API: `/api/health`, `/api/csrf`, `/api/login`, `/api/signup`, `/api/identity-verifications/**`, `/api/account-recovery/**`,
   `/api/businesses/**`, `/api/operator/login`, 업체 찾기 조회(`GET /api/places`, `GET /api/places/regions`). 나머지는 로그인이 필요하다(없으면 401).
 - `/api/operator/**`는 운영자만, 그 외 `/api/**`는 회원만 쓸 수 있다(아니면 403). 운영자 메뉴는 권한별로 다시 나뉜다([기능 상세의 운영자 콘솔](features.md#운영자-콘솔) 참고).
 - 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 토큰은 세션에 저장되고, 프런트엔드의 `apiFetch`가 `GET /api/csrf`에서 받아 `X-CSRF-TOKEN` 헤더로 보낸다. 로그인·로그아웃으로 세션이 바뀌어 토큰이 거절되면(응답 헤더 `X-CSRF-Rejected`) 새 토큰으로 한 번 다시 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
@@ -90,6 +90,16 @@ Flyway 도입 전부터 쓰던 로컬 DB는 처음 실행할 때 자동으로 �
 API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나 Git에 저장하지 않는다.
 개발 화면은 프런트엔드 주소의 `/signup`에서 확인한다.
 이메일 가입에서는 본인확인 뒤 가입하기를 누르면 회원 계정이 PostgreSQL에 저장된다. 서버는 세션에 보관된 인증 요청 ID로 포트원 결과를 다시 조회하고, CI 해시의 고유 제약으로 중복 가입을 차단한다. 이메일 로그인은 저장된 비밀번호 해시와 대조한다. 소셜 가입은 미리보기다.
+
+## 아이디 찾기와 비밀번호 재설정
+
+로그인하지 않고 `/find-account`, `/reset-password`에서 한다. 회원가입과 같은 본인확인을 쓰고, 가입할 때 저장한 CI 해시로 회원을 찾는다(휴대폰 번호가 바뀌어도 찾는다).
+
+1. 본인확인(`/api/identity-verifications/start`, `complete`)
+2. `POST /api/account-recovery/account`: 가입 이메일을 돌려주고, 세션에 재설정 권한을 10분 동안 둔다. 가입한 계정이 없으면 404
+3. `POST /api/account-recovery/password`: 새 비밀번호를 저장한다. 권한은 한 번만 쓸 수 있고, 없거나 지났으면 428
+
+재설정하면 `members.session_version`이 올라간다. `MemberSessionFilter`가 회원 요청마다 세션에 담긴 값과 비교해, 전에 로그인한 세션을 모두 끊는다.
 
 ## 배포
 

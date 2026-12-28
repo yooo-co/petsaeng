@@ -149,6 +149,24 @@
   }
 }
 
+// 버튼 모양의 링크(예: 비밀번호를 바꾼 뒤 로그인하기)
+.submitLink {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.secondarySubmit {
+  min-block-size: 3.1rem;
+  border: 1px solid colors.$color-input-border;
+  border-radius: 0.85rem;
+  background: transparent;
+  color: colors.$color-text-primary;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .signupPanel {
   grid-template-columns: minmax(0, 1fr);
   inline-size: min(100%, 48rem);

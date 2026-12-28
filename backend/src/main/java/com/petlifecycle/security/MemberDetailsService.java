@@ -21,10 +21,17 @@ public class MemberDetailsService implements UserDetailsService {
     @Override
     public MemberPrincipal loadUserByUsername(String username) {
         var email = username == null ? "" : username.strip().toLowerCase(Locale.ROOT);
-        return database.query("SELECT id, email, password_hash FROM members WHERE email = ?",
+        return database.query("SELECT id, email, password_hash, session_version FROM members WHERE email = ?",
                         (row, index) -> new MemberPrincipal(row.getObject("id", UUID.class), row.getString("email"),
-                                row.getString("password_hash")), email)
+                                row.getString("password_hash"), row.getInt("session_version")), email)
                 .stream().findFirst()
                 .orElseThrow(() -> new UsernameNotFoundException("member not found"));
+    }
+
+    /** 로그인한 뒤 비밀번호를 재설정하지 않았는지. 회원이 없어졌으면 false */
+    boolean isCurrent(MemberPrincipal member) {
+        return database.query("SELECT session_version FROM members WHERE id = ?",
+                        (row, index) -> row.getInt("session_version"), member.id())
+                .stream().anyMatch(version -> version == member.sessionVersion());
     }
 }
