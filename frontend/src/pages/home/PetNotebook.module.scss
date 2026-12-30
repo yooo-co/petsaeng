@@ -1,4 +1,5 @@
 @use "../../styles/colors";
+@use "../../styles/buttons";
 @use "../../styles/tabs";
 
 .page {
@@ -23,7 +24,12 @@
     font-size: 0.875rem;
     font-weight: 650;
     cursor: pointer;
+
+    @include buttons.phone-small;
   }
+
+  // 모달의 저장·취소 같은 버튼은 카드 안의 버튼보다 조금 크게. :where라서 버튼마다 따로 준 모양은 그대로 앞선다
+  :where(dialog) button { @include buttons.phone-action; }
 
   button:disabled {
     opacity: 0.6;
@@ -177,6 +183,12 @@
   &[aria-pressed="true"] {
     border-color: colors.$color-selected-border;
     background: colors.$color-selected-background;
+  }
+
+  // 버튼이 아니라 고르는 목록이라 휴대폰에서도 글자를 줄이지 않는다
+  @media (max-width: 30rem) {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.875rem;
   }
 }
 

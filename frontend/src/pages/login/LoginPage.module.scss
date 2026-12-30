@@ -1,5 +1,6 @@
 @use "sass:color";
 @use "../../styles/colors";
+@use "../../styles/buttons";
 
 .page {
   display: grid;
@@ -150,6 +151,8 @@
     color: colors.$color-text-secondary;
     cursor: not-allowed;
   }
+
+  @include buttons.phone-submit;
 }
 
 // 버튼 모양의 링크(예: 비밀번호를 바꾼 뒤 로그인하기)
@@ -168,6 +171,8 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+
+  @include buttons.phone-submit;
 }
 
 .signupPanel {
@@ -355,6 +360,15 @@
     inset-inline-start: 0;
     inline-size: 3rem;
     block-size: 3rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .socialButton[data-provider] { min-block-size: 2.6rem; }
+
+  .socialButton[data-provider="naver"] .socialLogo {
+    inline-size: 2.6rem;
+    block-size: 2.6rem;
   }
 }
 

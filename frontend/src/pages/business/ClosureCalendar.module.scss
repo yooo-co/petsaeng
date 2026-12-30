@@ -1,4 +1,5 @@
 @use "../../styles/colors";
+@use "../../styles/buttons";
 
 // 휴진 일정(업체 > 운영 관리). 왼쪽 달력, 오른쪽 고른 날의 시간 칸. 좁으면 위아래로.
 .layout {
@@ -280,6 +281,8 @@
       opacity: 0.5;
       cursor: default;
     }
+
+    @include buttons.phone-action;
   }
 }
 

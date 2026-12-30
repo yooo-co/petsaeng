@@ -1,4 +1,5 @@
 @use "../styles/colors";
+@use "../styles/buttons";
 
 // 운영 정보 입력 폼(PlaceInfoForm). 운영자 콘솔은 --teal·--ink·--muted·--line을 정해 두어 청록색으로,
 // 그 변수가 없는 업체 홈은 기본값(보라색)으로 보인다.
@@ -200,6 +201,8 @@
     font: inherit;
     font-weight: 650;
     cursor: pointer;
+
+    @include buttons.phone-action;
   }
 
   .save {

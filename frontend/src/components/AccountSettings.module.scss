@@ -1,4 +1,5 @@
 @use "../styles/colors";
+@use "../styles/buttons";
 
 // 로그인 계정 정보(이메일·비밀번호 바꾸기)
 .rows {
@@ -58,10 +59,8 @@
 
     // 둘러싼 화면의 버튼 크기보다 앞서게 클래스를 두 번 쓴다
     &.rows button {
-      min-block-size: 2rem;
-      padding: 0.35rem 0.65rem;
       border-radius: 0.6rem;
-      font-size: 0.8rem;
+      @include buttons.phone-small;
     }
   }
 }

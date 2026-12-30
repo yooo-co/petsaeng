@@ -1,4 +1,5 @@
 @use "../styles/colors";
+@use "../styles/buttons";
 
 // 예약 요청(보호자)·예약 추가(업체) 모달 폼
 .form {
@@ -181,6 +182,8 @@
       opacity: 0.6;
       cursor: default;
     }
+
+    @include buttons.phone-action;
   }
 
   button[type="submit"] {
@@ -200,6 +203,8 @@
   color: colors.$color-white;
   font-weight: 650;
   text-decoration: none;
+
+  @include buttons.phone-action;
 }
 
 // 업체에 보여 줄 반려동물 정보 고르기와 동의

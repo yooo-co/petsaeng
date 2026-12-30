@@ -1,5 +1,6 @@
 @use "sass:color";
 @use "../../styles/colors";
+@use "../../styles/buttons";
 @use "../../styles/tabs";
 
 // 업체 화면: 화면 왼쪽에 붙은 사이드바 + 오른쪽 본문. 좁은 화면에서는 사이드바가 서랍이 된다.
@@ -651,6 +652,8 @@
   &:hover {
     background: colors.$color-accent-hover;
   }
+
+  @include buttons.phone-action;
 }
 
 .tabs {
@@ -1238,6 +1241,8 @@
   &:hover {
     border-color: colors.$color-accent;
   }
+
+  @include buttons.phone-action;
 }
 
 .slotSettings {
