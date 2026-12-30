@@ -27,7 +27,7 @@ export function Component() {
       </header>
       <section className={styles.panel} aria-labelledby="account-title">
         <h2 id="account-title">로그인 계정</h2>
-        <AccountSettings />
+        <AccountSettings runsBusiness />
       </section>
       <section className={styles.panel} aria-labelledby="contact-title">
         <div className={styles.panelTitleRow}>

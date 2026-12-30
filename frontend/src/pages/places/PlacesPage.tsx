@@ -9,6 +9,7 @@ import { kakaoMapConfigured, useKakaoMap } from '../../lib/kakaoMap'
 import Select from '../../components/Select'
 import PlaceCard from '../../components/PlaceCard'
 import Modal from '../../components/Modal'
+import SiteFooter from '../../components/SiteFooter'
 import ReservationRequestForm from '../../components/ReservationRequestForm'
 import PlacesHeader from './PlacesHeader'
 import styles from './PlacesPage.module.scss'
@@ -460,6 +461,7 @@ export function Component() {
       </Modal>
       {reserveNotice && <p className={styles.reserveNotice} role="status">{reserveNotice}</p>}
       <p className={styles.source}>병원 정보: 행정안전부 동물병원 조회서비스(공공데이터포털). 실제 운영 여부는 방문 전에 확인해 주세요.</p>
+      <SiteFooter />
     </main>
   )
 }

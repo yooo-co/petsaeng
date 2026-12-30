@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { type Account, changePassword, changePhone, formatPhone, getAccount } from '../api/account'
 import { completeVerification, startIdentityVerification, takeVerificationReturn, type VerificationOutcome } from '../api/identityVerification'
 import { socialName } from '../pages/login/socialProviders'
@@ -11,8 +11,9 @@ import styles from './AccountSettings.module.scss'
 /**
  * 로그인 계정: 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다. 소셜로 가입해 없으면 본인확인으로 만든다), 휴대폰 번호 바꾸기(다시 본인확인한다).
  * 가입 이메일은 로그인 아이디라, 이름은 본인확인한 정보라 보여 주기만 한다.
+ * runsBusiness: 승인된 업체의 회원. 화면에서 바로 탈퇴할 수 없어 이메일로 요청한다(WithdrawPage).
  */
-export default function AccountSettings() {
+export default function AccountSettings({ runsBusiness = false }: { runsBusiness?: boolean }) {
   const navigate = useNavigate()
   const [account, setAccount] = useState<Account | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -104,10 +105,13 @@ export default function AccountSettings() {
         </div>
       </dl>
       {phoneError && <p role="alert" className={styles.error}>{phoneError}</p>}
-      <p className={styles.accountLinks}>
-        <Link to="/privacy" target="_blank">개인정보처리방침</Link>
-        <Link to="/withdraw">회원 탈퇴</Link>
-      </p>
+      <dl className={`${styles.rows} ${styles.withdraw}`}>
+        <div>
+          <dt>회원 탈퇴</dt>
+          <dd>{runsBusiness ? '운영 중인 업체가 있으면 이메일로 요청해 주세요' : '탈퇴해도 30일 안에는 되살릴 수 있어요'}</dd>
+          <button type="button" onClick={() => navigate('/withdraw')}>{runsBusiness ? '요청하기' : '탈퇴하기'}</button>
+        </div>
+      </dl>
 
       {/* 둘러싼 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
       {createPortal(<Modal open={editing} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(false)}>

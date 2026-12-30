@@ -3,8 +3,9 @@
 
 .page {
   inline-size: min(100%, 75rem);
+  min-block-size: 100svh;
   margin-inline: auto;
-  padding: 0 clamp(0.9rem, 4vw, 2.5rem) 3rem;
+  padding: 0 clamp(0.9rem, 4vw, 2.5rem) 1.75rem;
   color: colors.$color-text-primary;
 
   button {
@@ -1689,8 +1690,8 @@
 }
 
 
-.chatSpacer {
-  block-size: 3.5rem;
+.footerAboveButton {
+  @media (max-width: 60rem) { margin-block-end: 3.5rem; }
 }
 
 // 병원이 시각을 바꿔 내 수락을 기다리는 예약: 벽돌색 테두리

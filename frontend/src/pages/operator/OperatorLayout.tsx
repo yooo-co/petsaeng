@@ -4,6 +4,7 @@ import { Building2, ClipboardList, Clock3, KeyRound, LogOut, Menu, UsersRound, X
 import { logout } from '../../api/businessApplications'
 import { type OperatorMe, type OperatorPermission, getOperatorMe } from '../../api/operatorAuth'
 import { OperatorContext } from './operatorContext'
+import SiteFooter from '../../components/SiteFooter'
 import styles from './OperatorPage.module.scss'
 
 type Props = {
@@ -128,6 +129,7 @@ export default function OperatorLayout({ title, children, requires, passwordPage
         {state === 'ready' && (allowed
           ? <OperatorContext.Provider value={me}>{children}</OperatorContext.Provider>
           : <p role="alert" className={styles.empty}>이 메뉴를 쓸 권한이 없어요. 필요하면 최고 관리자에게 요청해 주세요.</p>)}
+        <SiteFooter />
       </div>
     </main>
   )

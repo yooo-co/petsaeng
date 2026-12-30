@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import Logo from '../../components/Logo'
+import SiteFooter from '../../components/SiteFooter'
 import { privacyInfo } from './privacyInfo'
 import styles from './PrivacyPage.module.scss'
 
@@ -185,6 +186,7 @@ export function Component() {
           <p>이 방침을 바꾸면 시행일과 함께 이 화면에 올립니다.</p>
         </Section>
       </main>
+      <SiteFooter />
     </div>
   )
 }

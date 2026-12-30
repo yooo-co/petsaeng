@@ -55,6 +55,14 @@
       grid-column: 1 / -1;
       font-size: 0.85rem;
     }
+
+    // 둘러싼 화면의 버튼 크기보다 앞서게 클래스를 두 번 쓴다
+    &.rows button {
+      min-block-size: 2rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 0.6rem;
+      font-size: 0.8rem;
+    }
   }
 }
 
@@ -76,11 +84,17 @@
   color: colors.$color-error;
 }
 
-.accountLinks {
-  display: flex;
-  gap: 1rem;
-  margin: 1rem 0 0;
-  font-size: 0.85rem;
+.withdraw {
+  margin-block-start: 0.65rem;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid colors.$color-lavender-line;
 
-  a { color: colors.$color-text-secondary; }
+  dd {
+    color: colors.$color-text-secondary;
+    font-size: 0.85rem;
+    word-break: keep-all;
+  }
+
+  // 둘러싼 화면의 버튼 글자색보다 앞서게 클래스를 두 번 쓴다. 모양은 다른 줄의 버튼과 같다.
+  &.withdraw button { color: colors.$color-danger; }
 }

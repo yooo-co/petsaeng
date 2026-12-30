@@ -10,6 +10,7 @@ import { type ReservationSummary, getReservationSummary } from '../../api/reserv
 import { businessHome } from '../../api/session'
 import Logo from '../../components/Logo'
 import Select from '../../components/Select'
+import SiteFooter from '../../components/SiteFooter'
 import { type BusinessContext, reservationCategory } from './businessContext'
 import useReservationEvents, {
   type ReservationEventType, isMuted, reservationMessages,
@@ -242,6 +243,7 @@ export function Component() {
           {context ? <Outlet context={context} />
             : !error && <p role="status" className={styles.muted}>업체 정보를 불러오는 중이에요.</p>}
         </main>
+        <SiteFooter />
       </div>
     </div>
   )

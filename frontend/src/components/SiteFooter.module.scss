@@ -1,0 +1,32 @@
+@use "../styles/colors";
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 0;
+  // 내용이 짧아도 화면 맨 아래에 붙는다. 틀(부모)에 min-block-size: 100svh가 있어야 한다.
+  position: sticky;
+  inset-block-start: 100vh;
+  padding-block-start: 2rem;
+  color: var(--footer-color, #{colors.$color-text-secondary});
+  font-size: 0.8rem;
+
+  > :not(:first-child)::before {
+    content: "·";
+    display: inline-block;
+    margin-inline: 0.5rem;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { color: var(--footer-hover, #{colors.$color-accent}); }
+
+    &:focus-visible {
+      outline: 2px solid var(--footer-hover, #{colors.$color-accent});
+      outline-offset: 3px;
+    }
+  }
+}

@@ -237,6 +237,7 @@
 
 .content {
   min-inline-size: 0;
+  padding-block-end: 1.75rem;
 }
 
 .mobileBar {
@@ -342,7 +343,7 @@
   inline-size: min(100%, 64rem);
   min-inline-size: 0;
   margin-inline: auto;
-  padding: 1.5rem clamp(0.9rem, 4vw, 2.5rem) 3rem;
+  padding: 1.5rem clamp(0.9rem, 4vw, 2.5rem) 0;
 }
 
 .pageHeader {

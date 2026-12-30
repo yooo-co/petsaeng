@@ -64,7 +64,7 @@ export function Component() {
   const editEntry = (entry: NotebookEntry) => setEditing({ kind: entry.kind, entry })
 
   return (
-    <GuardianShell title="내 반려동물 수첩" side={!!notebook?.pets.length && (
+    <GuardianShell title="내 반려동물 수첩" floatingButton={!!pet} side={!!notebook?.pets.length && (
       <section className={`${styles.panel} ${styles.petsPanel}`} aria-labelledby="notebook-pets">
         <h2 id="notebook-pets">반려동물</h2>
         <ul className={styles.pets}>
@@ -190,8 +190,7 @@ export function Component() {
           )}
         </>
       )}
-      {/* 떠 있는 'AI에게 물어보기' 버튼이 맨 아래 내용을 가리지 않게 자리를 남긴다 */}
-      {pet && <><div className={styles.chatSpacer} aria-hidden="true" /><PetChat pet={pet} /></>}
+      {pet && <PetChat pet={pet} />}
     </GuardianShell>
   )
 }

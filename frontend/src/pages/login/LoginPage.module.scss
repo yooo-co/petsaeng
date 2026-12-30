@@ -3,9 +3,12 @@
 
 .page {
   display: grid;
+  // 카드는 남는 자리 가운데, 푸터는 맨 아래
+  grid-template-rows: 1fr auto;
   min-block-size: 100svh;
   place-items: center;
   padding: clamp(0.75rem, 4vw, 3rem);
+  padding-block-end: 1.25rem;
   background:
     radial-gradient(ellipse at 18% 19%, colors.$color-lavender-glow, transparent 54%),
     radial-gradient(ellipse at 85% 80%, colors.$color-lilac-glow, transparent 57%),
@@ -432,22 +435,6 @@
     &:hover {
       color: colors.$color-accent;
     }
-
-    &:focus-visible {
-      outline: 2px solid colors.$color-accent;
-      outline-offset: 3px;
-    }
-  }
-}
-
-.privacyLink {
-  margin: 1rem 0 0;
-  font-size: 0.8rem;
-  text-align: center;
-
-  a {
-    color: colors.$color-text-secondary;
-    text-underline-offset: 0.2em;
 
     &:focus-visible {
       outline: 2px solid colors.$color-accent;

@@ -2,6 +2,7 @@ import { useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { Building2 } from 'lucide-react'
 import { operatorLogin } from '../../api/operatorAuth'
+import SiteFooter from '../../components/SiteFooter'
 import { operatorHome } from './operatorHome'
 import styles from './OperatorAuth.module.scss'
 
@@ -44,6 +45,7 @@ export function Component() {
         <button type="submit" disabled={submitting}>{submitting ? '로그인 중' : '로그인'}</button>
         <p className={styles.help}>운영자 계정은 최고 관리자가 만들어 줘요. 비밀번호를 잊었다면 최고 관리자에게 임시 비밀번호를 요청해 주세요.</p>
       </form>
+      <SiteFooter />
     </main>
   )
 }
