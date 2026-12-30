@@ -440,16 +440,11 @@
   }
 }
 
-.signupDescription,
 .verificationHint {
   margin: 0;
   color: colors.$color-text-secondary;
   font-size: 0.875rem;
   line-height: 1.5;
-}
-
-.signupDescription {
-  margin-block: -0.5rem 1.15rem;
 }
 
 .field input[aria-invalid="true"] {

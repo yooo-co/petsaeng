@@ -4,6 +4,7 @@ import type { SubmitEvent } from 'react'
 import { isLinkPage, rememberLink, takeLinkPath } from '../../api/petNotebook'
 import { rememberLoginId, rememberedLoginId } from '../../api/rememberedLogin'
 import { getMemberProfile, login, memberHome } from '../../api/session'
+import { startSocialLogin } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
 import TrialStart from './TrialStart'
@@ -40,13 +41,28 @@ export default function LoginPage() {
         navigate(memberHome(profile))
       } else {
         setMessage(response.status === 401
-          ? '이메일 또는 비밀번호를 확인해 주세요.'
+          ? '이메일 또는 비밀번호를 확인해 주세요. 카카오로 가입했다면 카카오 로그인을 눌러 주세요.'
           : '로그인할 수 없어요. 잠시 후 다시 시도해 주세요.')
       }
     } catch {
       setMessage('로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleSocialLogin({ name, loginId }: typeof socialProviders[number]) {
+    if (!loginId) {
+      setMessage(`${name} 로그인은 준비 중이에요.`)
+      return
+    }
+    setMessage('')
+    rememberLink(next, window.location.hash)
+    try {
+      await startSocialLogin(loginId)
+    } catch (error) {
+      setMessage(error instanceof TypeError || !(error instanceof Error)
+        ? '로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
     }
   }
 
@@ -96,7 +112,7 @@ export default function LoginPage() {
             data-provider={provider.id}
             key={provider.id}
             type="button"
-            onClick={() => navigate(`/signup?preview=${provider.id}`)}
+            onClick={() => void handleSocialLogin(provider)}
           >
             <img className={styles.socialLogo} src={provider.logo} alt="" />
             {provider.label}

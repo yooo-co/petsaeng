@@ -38,7 +38,8 @@ public class TrialGuardFilter extends OncePerRequestFilter {
 
     /** 로그인·로그아웃과 가입처럼 누구나 쓰는 것 */
     private static final List<Pattern> OPEN = patterns("/api/log(in|out)", "/api/operator/login", "/api/trial/login",
-            "/api/signup", "/api/identity-verifications/.*", "/api/account-recovery/.*", "/api/businesses/.*");
+            "/api/signup", "/api/identity-verifications/.*", "/api/account-recovery/.*", "/api/businesses/.*",
+            "/api/social-login/.*");
 
     private static final List<Pattern> MEMBER_CHANGES = patterns(
             "/api/pet-notebook/pets/" + ID + "/(entries|care-notes|questions|family-invites|transfer|weights)",

@@ -69,10 +69,9 @@ class SignupController {
     }
 
     private void create(SignupRequest request, BusinessDocuments.Document document, HttpSession session) {
-        var email = request.email() == null ? "" : request.email().trim().toLowerCase(Locale.ROOT);
+        var email = normalizedEmail(request.email());
         var password = request.password();
-        if (email.length() > 254 || !EMAIL.matcher(email).matches()
-                || password == null || password.isBlank() || password.length() < 8 || password.length() > 128) {
+        if (email == null || password == null || password.isBlank() || password.length() < 8 || password.length() > 128) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 
@@ -125,6 +124,12 @@ class SignupController {
             if (business != null) BusinessLookupController.clearVerification(session);
             session.removeAttribute(IdentityVerificationController.VERIFIED_FOR_SIGNUP);
         }
+    }
+
+    /** 저장하는 모양(소문자)으로 다듬은 이메일. 이메일이 아니면 null */
+    static String normalizedEmail(String value) {
+        var email = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        return email.length() <= 254 && EMAIL.matcher(email).matches() ? email : null;
     }
 
     /** 본인확인 이름이 대표자명(공동대표면 그중 한 명)과 같은지. 띄어쓰기와 대소문자는 무시한다. */

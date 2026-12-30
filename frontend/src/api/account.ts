@@ -1,7 +1,13 @@
 import { apiError, apiFetch } from './http'
 
-/** 내 로그인 계정. 휴대폰 번호는 본인확인한 번호라 보여 주기만 한다. */
-export type Account = { email: string; name: string; phoneNumber: string }
+/** 내 로그인 계정. 휴대폰 번호는 본인확인한 번호라 보여 주기만 한다. hasPassword가 false면 소셜로만 가입한 계정이다. */
+export type Account = {
+  email: string
+  name: string
+  phoneNumber: string
+  hasPassword: boolean
+  socialProviders: string[]
+}
 
 export async function getAccount(signal: AbortSignal): Promise<Account> {
   const response = await apiFetch('/api/me/account', { signal, cache: 'no-store' })

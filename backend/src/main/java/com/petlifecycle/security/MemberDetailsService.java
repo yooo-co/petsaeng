@@ -1,6 +1,7 @@
 package com.petlifecycle.security;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +27,14 @@ public class MemberDetailsService implements UserDetailsService {
                                 row.getString("password_hash"), row.getInt("session_version")), email)
                 .stream().findFirst()
                 .orElseThrow(() -> new UsernameNotFoundException("member not found"));
+    }
+
+    /** 소셜 로그인처럼 비밀번호 없이 확인한 회원을 로그인시킬 때 쓴다. */
+    public Optional<MemberPrincipal> findById(UUID id) {
+        return database.query("SELECT id, email, session_version FROM members WHERE id = ?",
+                        (row, index) -> new MemberPrincipal(row.getObject("id", UUID.class), row.getString("email"),
+                                null, row.getInt("session_version")), id)
+                .stream().findFirst();
     }
 
     /** 로그인한 뒤 비밀번호를 재설정하지 않았는지. 회원이 없어졌으면 false */

@@ -27,7 +27,7 @@
 | 프런트엔드 | React 19, TypeScript, Vite, Sass, Radix UI |
 | 백엔드 | Java 21, Spring Boot 4, Spring Security, JdbcTemplate |
 | 데이터베이스 | PostgreSQL 17, Flyway |
-| 외부 API | Gemini, 카카오맵, 포트원, 공공데이터포털 |
+| 외부 API | Gemini, 카카오 로그인, 카카오맵, 포트원, 공공데이터포털 |
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,7 @@ flowchart LR
     B --> D[(PostgreSQL)]
     B --> G[Gemini]
     B --> P[포트원 본인확인]
+    B --> L[카카오 로그인]
     B --> O[공공데이터포털]
 ```
 

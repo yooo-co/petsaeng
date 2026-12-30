@@ -2,10 +2,12 @@ import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { findAccount, resetPassword, VerificationExpired } from '../../api/accountRecovery'
+import type { FoundAccount } from '../../api/accountRecovery'
 import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
+import { socialName } from './socialProviders'
 import styles from './LoginPage.module.scss'
 
 const accountActions = {
@@ -21,7 +23,7 @@ type Step = 'verify' | 'found' | 'password' | 'done' | 'not-found'
 /** 아이디 찾기와 비밀번호 재설정. 가입할 때와 같은 휴대폰 본인확인으로 계정을 찾는다. */
 export function Component({ action }: { action: AccountAction }) {
   const [step, setStep] = useState<Step>('verify')
-  const [email, setEmail] = useState('')
+  const [account, setAccount] = useState<FoundAccount | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [passwordMismatch, setPasswordMismatch] = useState(false)
@@ -34,7 +36,7 @@ export function Component({ action }: { action: AccountAction }) {
       const outcome = await verification
       if (!outcome.verified) throw new Error('본인확인 정보가 부족해요. 다른 인증 수단으로 다시 본인확인해 주세요.')
       const found = await findAccount()
-      setEmail(found ?? '')
+      setAccount(found)
       setStep(!found ? 'not-found' : action === 'find-account' ? 'found' : 'password')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : '본인확인을 완료하지 못했어요.')
@@ -87,6 +89,8 @@ export function Component({ action }: { action: AccountAction }) {
     }
   }
 
+  const email = account?.email ?? ''
+  const socialNames = account?.socialProviders.map(socialName).join(', ')
   const title = step === 'password' || step === 'done' ? accountActions['reset-password'] : accountActions[action]
 
   return (
@@ -111,9 +115,16 @@ export function Component({ action }: { action: AccountAction }) {
             <label htmlFor="found-email">가입한 이메일</label>
             <input id="found-email" value={email} readOnly />
           </div>
+          {socialNames && (
+            <p className={styles.verificationHint}>
+              {account?.hasPassword
+                ? `${socialNames} 로그인도 연결되어 있어요.`
+                : `비밀번호 없이 ${socialNames} 로그인으로 가입한 계정이에요. 로그인 화면에서 ${socialNames} 로그인을 눌러 주세요.`}
+            </p>
+          )}
           <Link className={`${styles.submit} ${styles.submitLink}`} to="/">로그인하기</Link>
           <button className={styles.secondarySubmit} type="button" onClick={() => setStep('password')}>
-            비밀번호 재설정
+            {account?.hasPassword ? '비밀번호 재설정' : '비밀번호 만들기'}
           </button>
         </div>
       )}
@@ -142,7 +153,7 @@ export function Component({ action }: { action: AccountAction }) {
       {step === 'done' && (
         <div className={styles.form}>
           <p className={styles.verificationHint} role="status">
-            비밀번호를 바꿨어요. 다른 기기에서도 로그아웃되니 새 비밀번호로 다시 로그인해 주세요.
+            새 비밀번호를 저장했어요. 다른 기기에서도 로그아웃되니 새 비밀번호로 다시 로그인해 주세요.
           </p>
           <Link className={`${styles.submit} ${styles.submitLink}`} to="/">로그인하기</Link>
         </div>

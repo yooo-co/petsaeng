@@ -1,5 +1,6 @@
 package com.petlifecycle.member;
 
+import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpSession;
@@ -38,14 +39,22 @@ class MemberAccountController {
         this.identityVerification = identityVerification;
     }
 
-    /** @param phoneNumber 본인확인한 휴대폰 번호(바꾸려면 다시 본인확인해야 해서 여기서는 보여 주기만 한다) */
-    record Account(String email, String name, String phoneNumber) {}
+    /**
+     * @param phoneNumber 본인확인한 휴대폰 번호(바꾸려면 다시 본인확인해야 해서 여기서는 보여 주기만 한다)
+     * @param hasPassword 소셜로만 가입해 비밀번호가 없으면 false. 비밀번호 재설정(AccountRecoveryController)으로 만들 수 있다.
+     * @param socialProviders 연결된 소셜 업체(kakao 등)
+     */
+    record Account(String email, String name, String phoneNumber, boolean hasPassword,
+            List<String> socialProviders) {}
 
     @GetMapping("/api/me/account")
     Account account(@AuthenticationPrincipal MemberPrincipal member) {
-        return database.query("SELECT email, full_name, phone_number FROM members WHERE id = ?",
+        var socialProviders = SocialLoginController.linkedProviders(database, member.id());
+        return database.query("""
+                SELECT email, full_name, phone_number, password_hash IS NOT NULL AS has_password FROM members WHERE id = ?
+                """,
                 (row, n) -> new Account(row.getString("email"), row.getString("full_name"),
-                        row.getString("phone_number")), member.id()).stream().findFirst()
+                        row.getString("phone_number"), row.getBoolean("has_password"), socialProviders), member.id()).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
@@ -82,9 +91,9 @@ class MemberAccountController {
         return account(member);
     }
 
-    /** 지금 비밀번호가 맞는지 확인하고 저장된 해시를 돌려준다. */
+    /** 지금 비밀번호가 맞는지 확인하고 저장된 해시를 돌려준다. 소셜로 가입해 비밀번호가 없으면 무엇을 입력해도 맞지 않는다. */
     private String requirePassword(MemberPrincipal member, String currentPassword) {
-        var hash = database.query("SELECT password_hash FROM members WHERE id = ?",
+        var hash = database.query("SELECT COALESCE(password_hash, '') AS password_hash FROM members WHERE id = ?",
                 (row, n) -> row.getString("password_hash"), member.id()).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         if (currentPassword == null || !passwords.matches(currentPassword, hash)) {

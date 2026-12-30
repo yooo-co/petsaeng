@@ -1,16 +1,19 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router'
 import { type Account, changePassword, changePhone, formatPhone, getAccount } from '../api/account'
 import { completeVerification, startIdentityVerification, type VerificationOutcome } from '../api/identityVerification'
+import { socialName } from '../pages/login/socialProviders'
 import Modal from './Modal'
 import formStyles from './ReservationForm.module.scss'
 import styles from './AccountSettings.module.scss'
 
 /**
- * 로그인 계정: 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다), 휴대폰 번호 바꾸기(다시 본인확인한다).
+ * 로그인 계정: 비밀번호 바꾸기(지금 비밀번호를 다시 확인한다. 소셜로 가입해 없으면 본인확인으로 만든다), 휴대폰 번호 바꾸기(다시 본인확인한다).
  * 가입 이메일은 로그인 아이디라, 이름은 본인확인한 정보라 보여 주기만 한다.
  */
 export default function AccountSettings() {
+  const navigate = useNavigate()
   const [account, setAccount] = useState<Account | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -74,9 +77,24 @@ export default function AccountSettings() {
         </div>
         <div>
           <dt>비밀번호</dt>
-          <dd>••••••••</dd>
-          <button type="button" onClick={() => setEditing(true)}>비밀번호 바꾸기</button>
+          {account.hasPassword ? (
+            <>
+              <dd>••••••••</dd>
+              <button type="button" onClick={() => setEditing(true)}>비밀번호 바꾸기</button>
+            </>
+          ) : (
+            <>
+              <dd>없음 <small>간편 로그인으로 가입</small></dd>
+              <button type="button" onClick={() => navigate('/reset-password')}>비밀번호 만들기</button>
+            </>
+          )}
         </div>
+        {account.socialProviders.length > 0 && (
+          <div>
+            <dt>간편 로그인</dt>
+            <dd>{account.socialProviders.map(socialName).join(', ')} <small>연결됨</small></dd>
+          </div>
+        )}
         <div>
           <dt>이름</dt>
           <dd>{account.name}</dd>

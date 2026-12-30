@@ -52,6 +52,7 @@ class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/health", "/api/csrf", "/api/login", "/api/signup",
                                 "/api/identity-verifications/**", "/api/account-recovery/**", "/api/businesses/**",
+                                "/api/social-login/**",
                                 "/api/trial", "/api/trial/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/places", "/api/places/**").permitAll()
                         // 운영자: 따로 로그인하고, 메뉴마다 권한이 있어야 한다.

@@ -2,6 +2,7 @@ package com.petlifecycle.member;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.servlet.http.HttpSession;
@@ -51,12 +52,16 @@ class AccountRecoveryController {
             session.removeAttribute(RECOVERY);
             var customer = identityVerification.findSignupCustomer(session);
             session.removeAttribute(IdentityVerificationController.VERIFIED_FOR_SIGNUP);
-            var member = database.query("SELECT id, email FROM members WHERE ci_hash = ?",
-                            (row, n) -> new Member(row.getObject("id", UUID.class), row.getString("email")),
+            var member = database.query("""
+                            SELECT id, email, password_hash IS NOT NULL AS has_password FROM members WHERE ci_hash = ?
+                            """,
+                            (row, n) -> new Member(row.getObject("id", UUID.class), row.getString("email"),
+                                    row.getBoolean("has_password")),
                             Sha256.hex(customer.ci())).stream().findFirst()
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
             session.setAttribute(RECOVERY, new Recovery(member.id(), Instant.now().plus(VALIDITY)));
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new FoundAccount(member.email()));
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new FoundAccount(member.email(),
+                    member.hasPassword(), SocialLoginController.linkedProviders(database, member.id())));
         }
     }
 
@@ -81,8 +86,9 @@ class AccountRecoveryController {
         }
     }
 
-    record FoundAccount(String email) {}
+    /** @param hasPassword 소셜로만 가입해 비밀번호가 없으면 false. 이때 재설정은 비밀번호를 처음 만드는 일이 된다. */
+    record FoundAccount(String email, boolean hasPassword, List<String> socialProviders) {}
     record PasswordReset(String newPassword) {}
     record Recovery(UUID memberId, Instant expiresAt) {}
-    private record Member(UUID id, String email) {}
+    private record Member(UUID id, String email, boolean hasPassword) {}
 }

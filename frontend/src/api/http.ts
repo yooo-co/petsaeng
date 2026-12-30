@@ -5,7 +5,8 @@ const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE'])
 const csrfRejectedHeader = 'X-CSRF-Rejected'
 
 /** 로그인·로그아웃처럼 세션이 바뀌는 요청 */
-const sessionChanges = new Set(['/api/login', '/api/logout', '/api/trial/login'])
+const sessionChanges = new Set(['/api/login', '/api/logout', '/api/trial/login',
+  '/api/social-login/complete', '/api/social-login/finish'])
 /** 체험 계정이라 막힌 요청에 서버가 붙이는 헤더. 어느 화면에서든 이유를 알려 주도록 이벤트로 보낸다(TrialBar가 받는다). */
 const trialBlockedHeader = 'X-Trial-Blocked'
 export const trialBlockedEvent = 'petsaeng:trial-blocked'

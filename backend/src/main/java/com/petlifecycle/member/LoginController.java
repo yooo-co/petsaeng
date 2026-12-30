@@ -10,9 +10,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.context.SecurityContextHolderStrategy;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -21,19 +18,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * 이메일·비밀번호 로그인. 인증은 Spring Security의 {@link AuthenticationManager}가 맡고,
- * 성공하면 기존 세션을 버리고 새 세션에 SecurityContext를 저장한다(세션 고정 공격 방지).
+ * 성공하면 {@link MemberSignIn}이 새 세션을 만든다. 소셜 가입으로 비밀번호가 없는 회원은 여기로 로그인할 수 없다.
  * 로그아웃은 Spring Security가 {@code POST /api/logout}에서 처리한다.
  */
 @RestController
 class LoginController {
 
     private final AuthenticationManager authentication;
-    private final SecurityContextRepository contexts;
-    private final SecurityContextHolderStrategy holder = SecurityContextHolder.getContextHolderStrategy();
+    private final MemberSignIn signIn;
 
-    LoginController(AuthenticationManager authentication, SecurityContextRepository contexts) {
+    LoginController(AuthenticationManager authentication, MemberSignIn signIn) {
         this.authentication = authentication;
-        this.contexts = contexts;
+        this.signIn = signIn;
     }
 
     @PostMapping(value = "/api/login", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -49,15 +45,7 @@ class LoginController {
         try {
             var result = authentication.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(email, password));
-            var previousSession = request.getSession(false);
-            if (previousSession != null) {
-                previousSession.invalidate();
-            }
-            request.getSession(true);
-            var context = holder.createEmptyContext();
-            context.setAuthentication(result);
-            holder.setContext(context);
-            contexts.saveContext(context, request, response);
+            signIn.signIn(result, request, response);
         } catch (AuthenticationException exception) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }

@@ -10,7 +10,6 @@ import { takeLinkPath } from '../../api/petNotebook'
 import AccountLayout from './AccountLayout'
 import BusinessFields from './BusinessFields'
 import PasswordField from './PasswordField'
-import { socialProviders } from './socialProviders'
 import styles from './LoginPage.module.scss'
 import { notListed, type HospitalChoice } from './HospitalPicker'
 import RequiredMark, { RequiredNotice } from './RequiredMark'
@@ -26,7 +25,7 @@ export function Component() {
   const type = params.get('type')
   const title = type === 'guardian' || type === 'business' ? signupTitles[type] : null
 
-  if (title || ['preview', 'identityVerificationId', 'code'].some((key) => params.has(key))) {
+  if (title || ['identityVerificationId', 'code'].some((key) => params.has(key))) {
     return <SignupForm title={title ?? '회원가입'} businessSignup={type === 'business'} />
   }
 
@@ -95,9 +94,6 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   })
   const [outcome, setOutcome] = useState<VerificationOutcome | null>(null)
   const profile = outcome?.profile
-  const providerId = new URLSearchParams(window.location.search).get('preview')
-  const provider = socialProviders.find(({ id }) => id === providerId)
-  const previewEmail = provider ? `demo+${provider.id}@example.test` : ''
 
   useEffect(clearSignupDraft, [])
 
@@ -163,12 +159,10 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     if (verifying || registering || registered) return
 
     const form = new FormData(event.currentTarget)
-    if (!provider) {
-      if (form.get('password') !== form.get('passwordConfirmation')) {
-        setMessage('')
-        setPasswordMismatch(true)
-        return
-      }
+    if (form.get('password') !== form.get('passwordConfirmation')) {
+      setMessage('')
+      setPasswordMismatch(true)
+      return
     }
 
     setPasswordMismatch(false)
@@ -220,11 +214,6 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
     }
 
     if (outcome?.verified) {
-      if (provider) {
-        setMessage('소셜 가입은 미리보기예요. 소셜 계정 연결 후 가입할 수 있어요.')
-        return
-      }
-
       const email = String(form.get('email') ?? '')
       const password = String(form.get('password') ?? '')
       if (password.length < 8 || password.length > 128 || !password.trim()) {
@@ -316,32 +305,27 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
           id="signup-email"
           name="email"
           type="email"
-          autoComplete={provider ? 'off' : 'username'}
-          defaultValue={restored?.email ?? previewEmail}
-          readOnly={Boolean(provider)}
+          autoComplete="username"
+          defaultValue={restored?.email}
           placeholder="name@example.com"
           required
         />
       </div>
-      {!provider && (
-        <>
-          <PasswordField
-            id="signup-password"
-            name="password"
-            label="비밀번호"
-            markRequired
-            autoComplete="new-password"
-          />
-          <PasswordField
-            id="signup-password-confirmation"
-            name="passwordConfirmation"
-            label="비밀번호 확인"
-            markRequired
-            autoComplete="new-password"
-            error={passwordMismatch ? '비밀번호가 일치하지 않아요.' : undefined}
-          />
-        </>
-      )}
+      <PasswordField
+        id="signup-password"
+        name="password"
+        label="비밀번호"
+        markRequired
+        autoComplete="new-password"
+      />
+      <PasswordField
+        id="signup-password-confirmation"
+        name="passwordConfirmation"
+        label="비밀번호 확인"
+        markRequired
+        autoComplete="new-password"
+        error={passwordMismatch ? '비밀번호가 일치하지 않아요.' : undefined}
+      />
     </>
   )
 
@@ -373,23 +357,16 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   )
 
   return (
-    <AccountLayout title={provider ? '가입 마무리' : title} variant={businessSignup ? 'business-signup' : undefined}>
-      {provider && (
-        <p className={styles.signupDescription}>
-          {provider.name} 가입 미리보기예요. 아래 이메일은 예시입니다.
-        </p>
-      )}
+    <AccountLayout title={title} variant={businessSignup ? 'business-signup' : undefined}>
       <form
         ref={formRef}
         className={businessSignup ? `${styles.form} ${styles.businessForm}` : styles.form}
         onSubmit={handleSubmit}
         onChange={(event) => {
           setMessage('')
-          if (!provider) {
-            const form = new FormData(event.currentTarget)
-            const confirmation = form.get('passwordConfirmation')
-            setPasswordMismatch(Boolean(confirmation) && form.get('password') !== confirmation)
-          }
+          const form = new FormData(event.currentTarget)
+          const confirmation = form.get('passwordConfirmation')
+          setPasswordMismatch(Boolean(confirmation) && form.get('password') !== confirmation)
         }}
       >
         <RequiredNotice />
