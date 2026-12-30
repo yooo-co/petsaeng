@@ -3,13 +3,12 @@ import kakaoLogo from '../../assets/social/kakao.svg'
 import naverLogo from '../../assets/social/naver.png'
 import type { SocialProviderId } from '../../api/socialLogin'
 
-/** loginId가 없는 업체는 아직 연결하지 않아 버튼을 누르면 준비 중이라고 알린다. */
-type SocialProvider = { id: string; name: string; label: string; logo: string; loginId?: SocialProviderId }
+type SocialProvider = { id: SocialProviderId; name: string; label: string; logo: string }
 
 export const socialProviders: SocialProvider[] = [
-  { id: 'kakao', name: '카카오', label: '카카오 로그인', logo: kakaoLogo, loginId: 'kakao' },
+  { id: 'kakao', name: '카카오', label: '카카오 로그인', logo: kakaoLogo },
   { id: 'google', name: '구글', label: '구글 로그인', logo: googleLogo },
-  { id: 'naver', name: '네이버', label: '네이버 로그인', logo: naverLogo, loginId: 'naver' },
+  { id: 'naver', name: '네이버', label: '네이버 로그인', logo: naverLogo },
 ]
 
 /** kakao → 카카오 */

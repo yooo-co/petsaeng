@@ -5,10 +5,10 @@ import java.time.Duration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-/** 소셜 로그인 업체 하나. 구글을 더할 때는 이 인터페이스를 구현한 {@code @Component}를 추가한다. */
+/** 소셜 로그인 업체 하나. 다른 업체를 더할 때는 이 인터페이스를 구현한 {@code @Component}를 추가한다. */
 interface SocialProvider {
 
-    /** 화면과 DB에서 쓰는 이름(kakao, naver) */
+    /** 화면과 DB에서 쓰는 이름(kakao, naver, google) */
     String id();
 
     /** 키가 설정되어 있는지. 아니면 로그인을 시작할 수 없다. */

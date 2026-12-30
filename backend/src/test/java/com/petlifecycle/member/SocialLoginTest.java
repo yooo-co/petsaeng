@@ -157,7 +157,7 @@ class SocialLoginTest {
     void startsOnlyWithAKnownConfiguredProviderAndOurCallback() throws Exception {
         start("https://petsaeng.example/other").andExpect(status().isBadRequest());
         start("javascript:alert(1)").andExpect(status().isBadRequest());
-        post("/api/social-login/start", "{\"provider\":\"google\",\"redirectUri\":\"https://petsaeng.example/login/google\"}")
+        post("/api/social-login/start", "{\"provider\":\"unknown\",\"redirectUri\":\"https://petsaeng.example/login/unknown\"}")
                 .andExpect(status().isNotFound());
         when(kakao.configured()).thenReturn(false);
         start(CALLBACK).andExpect(status().isServiceUnavailable());

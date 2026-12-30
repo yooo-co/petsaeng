@@ -51,18 +51,13 @@ export default function LoginPage() {
     }
   }
 
-  async function handleSocialLogin({ name, loginId }: typeof socialProviders[number]) {
-    const notReady = `${name} 로그인은 준비 중이에요.`
-    if (!loginId) {
-      setMessage(notReady)
-      return
-    }
+  async function handleSocialLogin({ id, name }: typeof socialProviders[number]) {
     setMessage('')
     rememberLink(next, window.location.hash)
     try {
-      await startSocialLogin(loginId)
+      await startSocialLogin(id)
     } catch (error) {
-      if (error instanceof SocialLoginNotReady) setMessage(notReady)
+      if (error instanceof SocialLoginNotReady) setMessage(`${name} 로그인은 준비 중이에요.`)
       else setMessage(error instanceof TypeError || !(error instanceof Error)
         ? '로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
     }

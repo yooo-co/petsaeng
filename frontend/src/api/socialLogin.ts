@@ -1,6 +1,6 @@
 import { apiFetch } from './http'
 
-export type SocialProviderId = 'kakao' | 'naver'
+export type SocialProviderId = 'kakao' | 'naver' | 'google'
 
 /** 처음 보는 소셜 계정이라 가입을 마무리해야 할 때, 서버가 세션에 들고 있는 내용 */
 export type PendingSignup = { provider: SocialProviderId; email: string | null }

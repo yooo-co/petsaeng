@@ -17,8 +17,9 @@
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL 접속(로컬 기본값은 `compose.yaml`과 같다) |
 | `SUPER_ADMIN_LOGIN`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | 최고 관리자 계정을 처음 한 번 만든다 |
 | `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입·휴대폰 번호 변경·아이디 찾기·비밀번호 재설정 본인확인 |
-| `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` | 카카오 로그인([등록 방법](#카카오네이버-로그인)) |
-| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 네이버 로그인([등록 방법](#카카오네이버-로그인)) |
+| `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` | 카카오 로그인([등록 방법](#카카오네이버구글-로그인)) |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 네이버 로그인([등록 방법](#카카오네이버구글-로그인)) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 로그인([등록 방법](#카카오네이버구글-로그인)) |
 | `NTS_SERVICE_KEY` | 업체 가입 사업자등록 확인(국세청) |
 | `ANIMAL_REGISTRY_SERVICE_KEY` | 반려동물 등록번호 조회 |
 | `PUBLIC_DATA_SERVICE_KEY` | 동물병원 목록 동기화(없으면 위 키를 쓴다) |
@@ -43,7 +44,7 @@ Compose는 로컬 전용 PostgreSQL을 포트 5432에 띄운다. 접속 설정�
 ```
 backend/src/main/java/com/petlifecycle/
 ├── security/   Spring Security 설정, 회원·운영자 로그인 정보, 운영자 권한, CSRF 토큰 발급
-├── member/     회원 로그인, 카카오·네이버 로그인, 회원가입, 포트원 본인확인, 아이디 찾기·비밀번호 재설정, /api/me
+├── member/     회원 로그인, 카카오·네이버·구글 로그인, 회원가입, 포트원 본인확인, 아이디 찾기·비밀번호 재설정, /api/me
 ├── operator/   운영자 로그인·비밀번호 변경, 운영자 계정 관리, 최고 관리자 생성
 ├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사, 업체 홈(내 업체·연락처 수정)
 ├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급), 펫생 직접 등록 업체·합치기
@@ -104,19 +105,19 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 재설정하면 `members.session_version`이 올라간다. `MemberSessionFilter`가 회원 요청마다 세션에 담긴 값과 비교해, 전에 로그인한 세션을 모두 끊는다.
 소셜로 가입해 비밀번호가 없는 회원은 같은 화면에서 비밀번호를 처음 만든다. 만들어도 소셜 로그인은 그대로 쓴다.
 
-## 카카오·네이버 로그인
+## 카카오·네이버·구글 로그인
 
-가입할 때 본인확인은 소셜 가입에서도 꼭 한다. 실명·생년월일·휴대폰 번호는 본인확인에서, 회원번호와 이메일은 카카오·네이버에서 받는다. 아래는 카카오 기준이고 네이버도 같다(주소만 `/login/naver`).
+가입할 때 본인확인은 소셜 가입에서도 꼭 한다. 실명·생년월일·휴대폰 번호는 본인확인에서, 회원번호와 이메일은 소셜 업체에서 받는다. 아래는 카카오 기준이고 네이버와 구글도 같다(주소만 `/login/naver`, `/login/google`).
 
 1. `POST /api/social-login/start`: 카카오 로그인 주소를 받아 이동한다. 서버는 `state`를 세션에 둔다.
 2. 카카오가 화면의 `/login/kakao`로 돌려보내면 `POST /api/social-login/complete`를 부른다. 서버가 코드로 회원번호를 확인하고, `member_social_accounts`에 연결된 회원이면 바로 로그인한다.
 3. 처음이면 `/signup/social`에서 본인확인하고 `POST /api/social-login/finish`를 부른다. 같은 사람(CI 해시)이 이미 회원이면 그 계정에 연결하고, 아니면 비밀번호 없는 회원(`password_hash`가 NULL)으로 가입시킨다. 카카오에서 이메일을 못 받았거나 다른 회원이 쓰는 이메일이면 직접 입력받는다.
 
 - 이메일이 같다는 이유만으로는 기존 계정에 연결하지 않는다.
-- 회원마다 카카오와 네이버 계정을 하나씩 연결할 수 있다. 다른 카카오 계정으로 다시 본인확인하면 그 계정으로 바뀐다.
-- 받은 토큰은 저장하지 않는다. 카카오나 네이버가 거절하면 서버 로그에 이유를 남긴다(카카오는 `KOE...` 코드).
+- 회원마다 카카오, 네이버, 구글 계정을 하나씩 연결할 수 있다. 다른 카카오 계정으로 다시 본인확인하면 그 계정으로 바뀐다.
+- 받은 토큰은 저장하지 않는다. 업체가 거절하면 서버 로그에 이유를 남긴다(카카오는 `KOE...` 코드).
 - 키가 없는 업체의 버튼은 누르면 준비 중이라고 나온다.
-- 구글을 더할 때는 `SocialProvider`를 구현한 컴포넌트, 화면의 `socialProviders`에 `loginId`, `/login/{업체}` 경로를 추가한다.
+- 다른 업체를 더할 때는 `SocialProvider`를 구현한 컴포넌트, 화면의 `SocialProviderId`와 `socialProviders`, `/login/{업체}` 경로를 추가한다.
 
 카카오디벨로퍼스 설정(지도에 쓰는 앱을 같이 쓴다):
 
@@ -131,6 +132,12 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 - PC 웹 환경에 서비스 URL `https://petsaeng.vercel.app`과 Callback URL `http://localhost:5173/login/naver`, `https://petsaeng.vercel.app/login/naver`를 등록한다.
 - Client ID와 Client Secret을 `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`에 넣는다.
 - 검수를 통과하기 전에는 등록한 사람과 테스터 아이디만 로그인할 수 있다. 그래서 Render에는 검수를 통과한 뒤에 키를 넣는다.
+
+구글 클라우드 콘솔 설정:
+
+- OAuth 클라이언트를 웹 애플리케이션으로 만들고, 승인된 리디렉션 URI에 `http://localhost:5173/login/google`과 `https://petsaeng.vercel.app/login/google`을 등록한다.
+- 클라이언트 ID와 클라이언트 보안 비밀번호를 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`에 넣는다.
+- 요청하는 범위는 `openid`와 `email`뿐이다. 게시 상태가 테스트면 등록한 테스트 사용자만 로그인할 수 있어, 배포할 때는 프로덕션으로 바꾼다.
 
 ## 배포
 
