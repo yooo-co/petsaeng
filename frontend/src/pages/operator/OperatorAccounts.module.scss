@@ -84,6 +84,8 @@ $teal: colors.$color-operator-teal;
 }
 
 .tableScroll {
+  // 화면에 안 보이는 글(.visuallyHidden)이 표 밖으로 나가 페이지를 옆으로 넓히지 않게 표 안에 가둔다
+  position: relative;
   overflow-x: auto;
 }
 

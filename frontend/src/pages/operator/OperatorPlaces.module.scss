@@ -149,6 +149,7 @@
 // 공공데이터 병원과 합치기
 .merge {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   margin: 0 1.15rem 1.15rem;
   padding: 1rem;
