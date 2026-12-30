@@ -1,0 +1,98 @@
+@use "../../styles/colors";
+
+.page {
+  min-block-size: 100svh;
+  padding: 0 clamp(0.75rem, 4vw, 2rem) 3rem;
+  background: colors.$color-page-background;
+}
+
+.header {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding-block: 1rem;
+
+  a {
+    display: inline-block;
+    border-radius: 0.5rem;
+  }
+}
+
+.document {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border: 1px solid colors.$color-lavender-line;
+  border-radius: 1.5rem;
+  background: colors.$color-surface;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+
+  h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    letter-spacing: -0.04em;
+  }
+
+  h2 {
+    margin: 2.5rem 0 0.75rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0.75rem 0;
+  }
+
+  ul {
+    margin: 0.75rem 0;
+    padding-inline-start: 1.25rem;
+  }
+
+  a {
+    color: colors.$color-accent;
+  }
+
+  mark {
+    padding-inline: 0.25rem;
+    border-radius: 0.25rem;
+    background: colors.$color-unlisted-mute;
+    color: colors.$color-unlisted-title;
+  }
+}
+
+.page a:focus-visible {
+  outline: 2px solid colors.$color-accent;
+  outline-offset: 2px;
+}
+
+.date {
+  color: colors.$color-text-secondary;
+  font-size: 0.9rem;
+}
+
+.facts {
+  margin: 0.75rem 0;
+  border-block-start: 1px solid colors.$color-lavender-line;
+
+  > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0.25rem 1.25rem;
+    padding-block: 0.75rem;
+    border-block-end: 1px solid colors.$color-lavender-line;
+  }
+
+  dt {
+    font-weight: 650;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @media (max-width: 38rem) {
+    > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

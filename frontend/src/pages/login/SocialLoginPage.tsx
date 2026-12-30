@@ -1,15 +1,18 @@
 import { Link, useNavigate } from 'react-router'
 import { useEffect, useRef, useState } from 'react'
 import { takeLinkPath } from '../../api/petNotebook'
+import { WithdrawnAccount } from '../../api/http'
 import { getMemberProfile, memberHome } from '../../api/session'
 import { completeSocialLogin } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
+import WithdrawnNotice from './WithdrawnNotice'
 import styles from './LoginPage.module.scss'
 
 /** 소셜 업체에서 로그인하고 돌아오는 화면(/login/kakao 등). 결과를 처리하고 바로 다음 화면으로 보낸다. */
 export function Component() {
   const navigate = useNavigate()
   const [message, setMessage] = useState('')
+  const [withdrawn, setWithdrawn] = useState(false)
   const handled = useRef(false)
 
   async function signIn(code: string, state: string) {
@@ -23,7 +26,8 @@ export function Component() {
       if (!linkPath && !profile) throw new Error('로그인하지 못했어요. 다시 시도해 주세요.')
       navigate(linkPath ?? memberHome(profile!), { replace: true })
     } catch (error) {
-      setMessage(error instanceof TypeError || !(error instanceof Error)
+      if (error instanceof WithdrawnAccount) setWithdrawn(true)
+      else setMessage(error instanceof TypeError || !(error instanceof Error)
         ? '로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
     }
   }
@@ -51,8 +55,9 @@ export function Component() {
 
   return (
     <AccountLayout title="간편 로그인">
-      <p className={styles.verificationHint} role="status">{message || '로그인하고 있어요.'}</p>
-      {message && (
+      {withdrawn ? <WithdrawnNotice />
+        : <p className={styles.verificationHint} role="status">{message || '로그인하고 있어요.'}</p>}
+      {(message || withdrawn) && (
         <nav className={styles.accountLinks} aria-label="계정 메뉴">
           <Link to="/" replace>로그인으로 돌아가기</Link>
         </nav>

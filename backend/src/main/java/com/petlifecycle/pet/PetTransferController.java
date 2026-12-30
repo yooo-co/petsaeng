@@ -137,7 +137,7 @@ class PetTransferController {
         if (email.isEmpty() || email.length() > 254) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         // 체험 계정은 여러 사람이 같이 쓰고 실제 회원은 찾을 수 없으므로(아래) 세지 않는다.
         if (!TrialAccounts.isMember(member.id())) throttle(member.id());
-        var receiver = database.query("SELECT id FROM members WHERE email = ?",
+        var receiver = database.query("SELECT id FROM members WHERE email = ? AND delete_after IS NULL",
                         (row, n) -> row.getObject("id", UUID.class), email).stream()
                 .filter(id -> TrialAccounts.isMember(id) == TrialAccounts.isMember(member.id()))
                 .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT));

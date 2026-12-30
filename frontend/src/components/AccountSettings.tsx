@@ -1,6 +1,6 @@
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { type Account, changePassword, changePhone, formatPhone, getAccount } from '../api/account'
 import { completeVerification, startIdentityVerification, type VerificationOutcome } from '../api/identityVerification'
 import { socialName } from '../pages/login/socialProviders'
@@ -109,6 +109,10 @@ export default function AccountSettings() {
         </div>
       </dl>
       {phoneError && <p role="alert" className={styles.error}>{phoneError}</p>}
+      <p className={styles.accountLinks}>
+        <Link to="/privacy" target="_blank">개인정보처리방침</Link>
+        <Link to="/withdraw">회원 탈퇴</Link>
+      </p>
 
       {/* 둘러싼 화면의 버튼·입력 칸 모양이 폼에 섞이지 않게 body에 띄운다. */}
       {createPortal(<Modal open={editing} title="비밀번호 바꾸기" dismissible={!busy} onClose={() => setEditing(false)}>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router'
 import { Send, Sparkles, X } from 'lucide-react'
 import { type Pet, formatDate } from '../../api/petNotebook'
 import { type QuestionAnswer, askAboutPet } from '../../api/petQuestions'
@@ -132,9 +133,15 @@ export default function PetChat({ pet }: { pet: Pet }) {
             <li ref={end} aria-hidden="true" className={styles.end} />
           </ol>
 
+          {/* 보내기 전에 알 수 있게 입력 칸 위에 늘 보인다. 내용을 바꾸면 개인정보처리방침 6번도 함께 고친다. */}
+          <p id="pet-chat-privacy" className={styles.privacy}>
+            질문하면 {pet.name}의 기록과 예약, 메모가 구글의 무료 AI로 전달돼요. 구글이 제품 개선에 쓰거나 사람이 볼 수 있으니
+            이름이나 연락처는 적지 마세요. <Link to="/privacy#ai" target="_blank">자세히 보기</Link>
+          </p>
           <form className={styles.form} onSubmit={submit}>
             <input ref={input} value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={200}
-              placeholder="예: 마지막 예방접종은 언제야?" aria-label="질문" disabled={asking} />
+              placeholder="예: 마지막 예방접종은 언제야?" aria-label="질문"
+              aria-describedby="pet-chat-privacy" disabled={asking} />
             <button type="submit" disabled={asking || !question.trim()} aria-label="질문 보내기">
               <Send size={17} aria-hidden="true" />
             </button>

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
+import { WithdrawnAccount } from '../../api/http'
 import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import { takeLinkPath } from '../../api/petNotebook'
@@ -9,10 +10,11 @@ import { finishSocialSignup, getPendingSignup, SocialLoginExpired } from '../../
 import type { PendingSignup } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
 import { socialName } from './socialProviders'
+import WithdrawnNotice from './WithdrawnNotice'
 import styles from './LoginPage.module.scss'
 
 /** 본인확인 → (이메일을 못 받았거나 이미 쓰는 이메일이면 입력) → 완료. 기존 회원이면 연결했다고 알려 준다. */
-type Step = 'loading' | 'verify' | 'email' | 'linked' | 'expired'
+type Step = 'loading' | 'verify' | 'email' | 'linked' | 'expired' | 'withdrawn'
 
 /** 소셜 계정으로 처음 로그인한 사람의 가입 마무리. 실명은 소셜 업체가 아니라 본인확인에서 받는다. */
 export function Component() {
@@ -49,6 +51,7 @@ export function Component() {
       await work()
     } catch (error) {
       if (error instanceof SocialLoginExpired) setStep('expired')
+      else if (error instanceof WithdrawnAccount) setStep('withdrawn')
       else setMessage(error instanceof TypeError || !(error instanceof Error)
         ? '가입 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
     } finally {
@@ -115,7 +118,7 @@ export function Component() {
   }
 
   return (
-    <AccountLayout title={step === 'linked' ? `${name} 연결 완료` : step === 'expired' ? '간편 로그인' : `${name}로 가입하기`}>
+    <AccountLayout title={step === 'linked' ? `${name} 연결 완료` : step === 'expired' || step === 'withdrawn' ? '간편 로그인' : `${name}로 가입하기`}>
       {step === 'loading' && <p className={styles.verificationHint} role="status">불러오는 중이에요.</p>}
 
       {step === 'verify' && (
@@ -160,6 +163,8 @@ export function Component() {
           <button className={styles.submit} type="button" disabled={busy} onClick={goHome}>시작하기</button>
         </div>
       )}
+
+      {step === 'withdrawn' && <WithdrawnNotice />}
 
       {step === 'expired' && (
         <div className={styles.form}>

@@ -66,6 +66,22 @@ export async function completeVerification(identityVerificationId: string): Prom
   throw new Error('본인확인 결과를 확인할 수 없어요. 다시 시도해 주세요.')
 }
 
+/**
+ * 모바일 본인확인은 화면으로 돌아오며 주소에 결과를 붙여 준다. 주소에서 지우고 결과를 돌려준다.
+ * 돌아온 것이 아니면 null, 마치지 못했으면 id가 null이다.
+ */
+export function takeVerificationReturn(): { id: string | null } | null {
+  const location = new URL(window.location.href)
+  const id = location.searchParams.get('identityVerificationId')
+  const failed = location.searchParams.has('code')
+  if (!id && !failed) return null
+  for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) {
+    location.searchParams.delete(key)
+  }
+  window.history.replaceState(window.history.state, '', location)
+  return { id: failed ? null : id }
+}
+
 export async function startIdentityVerification(redirectUrl: string) {
   const response = await postVerification('start', {})
   if (!response.ok) {

@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Google Gemini API(generateContent) 구현. 답은 JSON 스키마로 받아(answer, found, sourceIds) 그대로 읽는다.
  *
  * <p>키는 {@code GEMINI_API_KEY}(.env.nts.properties 등), 모델은 {@code GEMINI_MODEL}(기본 gemini-3.5-flash-lite).
- * 무료 등급은 사용량 한도가 있고 입력 내용이 Google 서비스 개선에 쓰일 수 있으므로, 데모에는 가상 기록만 쓴다.
+ * 무료 등급은 사용량 한도가 있고 입력 내용이 Google 서비스 개선에 쓰일 수 있으므로, 질문 창과 개인정보처리방침에 알린다.
  */
 @Component
 class GeminiClient implements AiClient {

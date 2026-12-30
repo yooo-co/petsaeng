@@ -15,7 +15,6 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.common.Sha256;
-import com.petlifecycle.security.MemberDetailsService;
 
 /**
  * 소셜 로그인과 가입.
@@ -48,15 +46,13 @@ class SocialLoginController {
 
     private final List<SocialProvider> providers;
     private final IdentityVerificationController identityVerification;
-    private final MemberDetailsService members;
     private final MemberSignIn signIn;
     private final JdbcTemplate database;
 
     SocialLoginController(List<SocialProvider> providers, IdentityVerificationController identityVerification,
-            MemberDetailsService members, MemberSignIn signIn, JdbcTemplate database) {
+            MemberSignIn signIn, JdbcTemplate database) {
         this.providers = providers;
         this.identityVerification = identityVerification;
-        this.members = members;
         this.signIn = signIn;
         this.database = database;
     }
@@ -91,7 +87,7 @@ class SocialLoginController {
                 """, (row, n) -> row.getObject("member_id", UUID.class), started.provider(), user.id())
                 .stream().findFirst().orElse(null);
         if (member != null) {
-            signIn(member, request, response);
+            signIn.signIn(member, request, response);
             return new LoginResult(true);
         }
         session.setAttribute(PENDING, new Pending(started.provider(), user.id(),
@@ -122,7 +118,7 @@ class SocialLoginController {
                     .stream().findFirst().orElse(null);
             if (existing != null) {
                 link(pending, existing.id());
-                signIn(existing.id(), request, response);
+                signIn.signIn(existing.id(), request, response);
                 return new FinishResult(FinishStatus.linked, existing.email());
             }
 
@@ -146,7 +142,7 @@ class SocialLoginController {
                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT);
             }
             link(pending, id);
-            signIn(id, request, response);
+            signIn.signIn(id, request, response);
             return new FinishResult(FinishStatus.created, email);
         }
     }
@@ -167,12 +163,6 @@ class SocialLoginController {
     static List<String> linkedProviders(JdbcTemplate database, UUID member) {
         return database.queryForList("SELECT provider FROM member_social_accounts WHERE member_id = ? ORDER BY provider",
                 String.class, member);
-    }
-
-    private void signIn(UUID id, HttpServletRequest request, HttpServletResponse response) {
-        var member = members.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        signIn.signIn(UsernamePasswordAuthenticationToken.authenticated(member, null, member.getAuthorities()),
-                request, response);
     }
 
     private static Pending findPending(HttpSession session) {

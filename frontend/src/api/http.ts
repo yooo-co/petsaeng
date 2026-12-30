@@ -6,7 +6,7 @@ const csrfRejectedHeader = 'X-CSRF-Rejected'
 
 /** 로그인·로그아웃처럼 세션이 바뀌는 요청 */
 const sessionChanges = new Set(['/api/login', '/api/logout', '/api/trial/login',
-  '/api/social-login/complete', '/api/social-login/finish'])
+  '/api/social-login/complete', '/api/social-login/finish', '/api/me/withdrawal', '/api/account-recovery/restore'])
 /** 체험 계정이라 막힌 요청에 서버가 붙이는 헤더. 어느 화면에서든 이유를 알려 주도록 이벤트로 보낸다(TrialBar가 받는다). */
 const trialBlockedHeader = 'X-Trial-Blocked'
 export const trialBlockedEvent = 'petsaeng:trial-blocked'
@@ -49,6 +49,9 @@ export async function apiError(response: Response, fallback: string) {
   } catch { /* 본문이 없으면 기본 문구 */ }
   return new ApiError(response.status, message)
 }
+
+/** 탈퇴하고 보관 중인 계정이라 로그인할 수 없을 때(410). 화면은 복구로 안내한다(WithdrawnNotice). */
+export class WithdrawnAccount extends Error {}
 
 export async function apiFetch(input: string, init: RequestInit = {}) {
   const method = (init.method ?? 'GET').toUpperCase()

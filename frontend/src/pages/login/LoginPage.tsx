@@ -9,6 +9,7 @@ import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
 import TrialStart from './TrialStart'
 import { socialProviders } from './socialProviders'
+import WithdrawnNotice from './WithdrawnNotice'
 import styles from './LoginPage.module.scss'
 
 export default function LoginPage() {
@@ -16,6 +17,7 @@ export default function LoginPage() {
   const [params] = useSearchParams()
   const next = params.get('next')
   const [message, setMessage] = useState('')
+  const [withdrawn, setWithdrawn] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [savedId] = useState(rememberedLoginId)
 
@@ -26,6 +28,7 @@ export default function LoginPage() {
     const form = new FormData(event.currentTarget)
     setSubmitting(true)
     setMessage('')
+    setWithdrawn(false)
     try {
       const response = await login(form.get('email'), form.get('password'))
       if (response.ok) {
@@ -39,6 +42,8 @@ export default function LoginPage() {
         const profile = await getMemberProfile()
         if (!profile) throw new Error('로그인 세션이 없어요.')
         navigate(memberHome(profile))
+      } else if (response.status === 410) {
+        setWithdrawn(true)
       } else {
         setMessage(response.status === 401
           ? '이메일 또는 비밀번호를 확인해 주세요. 간편 로그인으로 가입했다면 아래 버튼으로 로그인해 주세요.'
@@ -65,7 +70,10 @@ export default function LoginPage() {
 
   return (
     <AccountLayout title="로그인" lead={!isLinkPage(next) && <TrialStart />}>
-      <form className={styles.form} onSubmit={handleSubmit} onChange={() => setMessage('')}>
+      <form className={styles.form} onSubmit={handleSubmit} onChange={() => {
+        setMessage('')
+        setWithdrawn(false)
+      }}>
         <div className={styles.field}>
           <label htmlFor="login-email">이메일</label>
           <input
@@ -92,6 +100,7 @@ export default function LoginPage() {
         <button className={styles.submit} type="submit" disabled={submitting}>
           {submitting ? '로그인 중' : '로그인'}
         </button>
+        {withdrawn && <WithdrawnNotice />}
       </form>
       <nav className={styles.accountLinks} aria-label="계정 메뉴">
         <Link to="/find-account">아이디 찾기</Link>

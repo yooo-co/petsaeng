@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { findAccount, resetPassword, VerificationExpired } from '../../api/accountRecovery'
 import type { FoundAccount } from '../../api/accountRecovery'
+import { WithdrawnAccount } from '../../api/http'
 import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
 import { socialName } from './socialProviders'
+import WithdrawnNotice from './WithdrawnNotice'
 import styles from './LoginPage.module.scss'
 
 const accountActions = {
@@ -18,7 +20,7 @@ const accountActions = {
 type AccountAction = keyof typeof accountActions
 
 /** 본인확인 → (아이디 찾기면 이메일 보기) → 새 비밀번호 → 완료 */
-type Step = 'verify' | 'found' | 'password' | 'done' | 'not-found'
+type Step = 'verify' | 'found' | 'password' | 'done' | 'not-found' | 'withdrawn'
 
 /** 아이디 찾기와 비밀번호 재설정. 가입할 때와 같은 휴대폰 본인확인으로 계정을 찾는다. */
 export function Component({ action }: { action: AccountAction }) {
@@ -39,7 +41,8 @@ export function Component({ action }: { action: AccountAction }) {
       setAccount(found)
       setStep(!found ? 'not-found' : action === 'find-account' ? 'found' : 'password')
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : '본인확인을 완료하지 못했어요.')
+      if (error instanceof WithdrawnAccount) setStep('withdrawn')
+      else setMessage(error instanceof Error ? error.message : '본인확인을 완료하지 못했어요.')
     } finally {
       setBusy(false)
     }
@@ -165,6 +168,8 @@ export function Component({ action }: { action: AccountAction }) {
           <Link className={`${styles.submit} ${styles.submitLink}`} to="/signup">회원가입</Link>
         </div>
       )}
+
+      {step === 'withdrawn' && <WithdrawnNotice />}
 
       <p className={styles.message} role="status">{message}</p>
       {step !== 'found' && step !== 'done' && (

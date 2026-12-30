@@ -440,6 +440,22 @@
   }
 }
 
+.privacyLink {
+  margin: 1rem 0 0;
+  font-size: 0.8rem;
+  text-align: center;
+
+  a {
+    color: colors.$color-text-secondary;
+    text-underline-offset: 0.2em;
+
+    &:focus-visible {
+      outline: 2px solid colors.$color-accent;
+      outline-offset: 3px;
+    }
+  }
+}
+
 .verificationHint {
   margin: 0;
   color: colors.$color-text-secondary;

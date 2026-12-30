@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import Logo from '../../components/Logo'
 import styles from './LoginPage.module.scss'
 
@@ -25,6 +26,8 @@ export default function AccountLayout({ title, children, variant, lead }: Accoun
           {lead}
           <h1 id="account-title">{title}</h1>
           {children}
+          {/* 가입하며 적던 내용이 사라지지 않게 새 탭으로 연다. */}
+          <p className={styles.privacyLink}><Link to="/privacy" target="_blank">개인정보처리방침</Link></p>
         </section>
       </div>
     </main>

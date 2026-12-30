@@ -1,4 +1,4 @@
-import { apiFetch } from './http'
+import { apiFetch, WithdrawnAccount } from './http'
 
 /** 본인확인 시간이 지났거나 이미 써서 다시 본인확인해야 할 때 */
 export class VerificationExpired extends Error {
@@ -14,6 +14,7 @@ export type FoundAccount = { email: string; hasPassword: boolean; socialProvider
 export async function findAccount(): Promise<FoundAccount | null> {
   const response = await apiFetch('/api/account-recovery/account', { method: 'POST' })
   if (response.status === 404) return null
+  if (response.status === 410) throw new WithdrawnAccount()
   if (response.status === 428) throw new VerificationExpired()
   if (!response.ok) throw new Error('계정을 찾을 수 없어요. 잠시 후 다시 시도해 주세요.')
   return response.json()

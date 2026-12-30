@@ -16,14 +16,14 @@
 | --- | --- |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL 접속(로컬 기본값은 `compose.yaml`과 같다) |
 | `SUPER_ADMIN_LOGIN`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_NAME` | 최고 관리자 계정을 처음 한 번 만든다 |
-| `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입·휴대폰 번호 변경·아이디 찾기·비밀번호 재설정 본인확인 |
+| `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_API_SECRET` | 회원가입·휴대폰 번호 변경·아이디 찾기·비밀번호 재설정·탈퇴한 계정 복구 본인확인 |
 | `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET` | 카카오 로그인([등록 방법](#카카오네이버구글-로그인)) |
 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 네이버 로그인([등록 방법](#카카오네이버구글-로그인)) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 로그인([등록 방법](#카카오네이버구글-로그인)) |
 | `NTS_SERVICE_KEY` | 업체 가입 사업자등록 확인(국세청) |
 | `ANIMAL_REGISTRY_SERVICE_KEY` | 반려동물 등록번호 조회 |
 | `PUBLIC_DATA_SERVICE_KEY` | 동물병원 목록 동기화(없으면 위 키를 쓴다) |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | 기록에 물어보기(AI). 모델 기본값 `gemini-3.5-flash-lite`(늦거나 붐비면 `gemini-3.5-flash`). 무료 등급은 입력이 Google 서비스 개선에 쓰일 수 있어 가상 기록으로만 시연한다 |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | 기록에 물어보기(AI). 모델 기본값 `gemini-3.5-flash-lite`(늦거나 붐비면 `gemini-3.5-flash`). 무료 등급은 입력이 Google 서비스 개선에 쓰일 수 있어 질문 창과 개인정보처리방침에 알린다 |
 | `VITE_KAKAO_JS_KEY` | 업체 찾기 지도(프런트엔드) |
 
 ## 빌드 확인
@@ -44,7 +44,7 @@ Compose는 로컬 전용 PostgreSQL을 포트 5432에 띄운다. 접속 설정�
 ```
 backend/src/main/java/com/petlifecycle/
 ├── security/   Spring Security 설정, 회원·운영자 로그인 정보, 운영자 권한, CSRF 토큰 발급
-├── member/     회원 로그인, 카카오·네이버·구글 로그인, 회원가입, 포트원 본인확인, 아이디 찾기·비밀번호 재설정, /api/me
+├── member/     회원 로그인, 카카오·네이버·구글 로그인, 회원가입, 포트원 본인확인, 아이디 찾기·비밀번호 재설정, 탈퇴·복구, /api/me
 ├── operator/   운영자 로그인·비밀번호 변경, 운영자 계정 관리, 최고 관리자 생성
 ├── business/   사업자 확인, 업체 신청 조회·취소, 운영자 심사, 업체 홈(내 업체·연락처 수정)
 ├── place/      업체 찾기, 공공데이터 동물병원 동기화, 운영 정보(운영시간·응급), 펫생 직접 등록 업체·합치기
@@ -63,7 +63,7 @@ frontend/src/
 ├── lib/          카카오맵 불러오기·주소 좌표 찾기
 ├── styles/       _colors.scss(모든 색 변수), global.scss
 └── pages/        login(로그인·가입), home(보호자: 수첩·내 예약·설정), business(업체 콘솔),
-                  places(업체 찾기), operator(운영자 콘솔)
+                  places(업체 찾기), operator(운영자 콘솔), privacy(개인정보처리방침)
 ```
 
 ## 인증과 보안
@@ -73,6 +73,13 @@ frontend/src/
   `/api/businesses/**`, `/api/operator/login`, 업체 찾기 조회(`GET /api/places`, `GET /api/places/regions`). 나머지는 로그인이 필요하다(없으면 401).
 - `/api/operator/**`는 운영자만, 그 외 `/api/**`는 회원만 쓸 수 있다(아니면 403). 운영자 메뉴는 권한별로 다시 나뉜다([기능 상세의 운영자 콘솔](features.md#운영자-콘솔) 참고).
 - 상태를 바꾸는 요청에는 CSRF 토큰이 필요하다. 토큰은 세션에 저장되고, 프런트엔드의 `apiFetch`가 `GET /api/csrf`에서 받아 `X-CSRF-TOKEN` 헤더로 보낸다. 로그인·로그아웃으로 세션이 바뀌어 토큰이 거절되면(응답 헤더 `X-CSRF-Rejected`) 새 토큰으로 한 번 다시 보낸다. 새 API 호출도 `fetch` 대신 `apiFetch`를 쓴다.
+
+## 개인정보처리방침
+
+`/privacy`에서 로그인 없이 열린다(`pages/privacy/PrivacyPage.tsx`). 구글 로그인 동의 화면에도 이 주소를 등록한다.
+
+- 보호책임자, 이메일, 서버와 데이터베이스가 있는 나라, 시행일은 `privacyInfo.ts`에 적는다. 비어 있으면 화면에 `입력 필요`로 보이므로 배포 전에 모두 채운다.
+- 모으는 정보, 보내는 곳(외부 API 포함), 보관 기간, 쿠키가 바뀌면 글도 함께 고친다.
 
 ## 데이터베이스 마이그레이션
 
@@ -104,6 +111,19 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 
 재설정하면 `members.session_version`이 올라간다. `MemberSessionFilter`가 회원 요청마다 세션에 담긴 값과 비교해, 전에 로그인한 세션을 모두 끊는다.
 소셜로 가입해 비밀번호가 없는 회원은 같은 화면에서 비밀번호를 처음 만든다. 만들어도 소셜 로그인은 그대로 쓴다.
+
+## 회원 탈퇴와 복구
+
+내 정보(업체는 업체 정보)의 `회원 탈퇴`에서 `/withdraw`로 간다. 규칙은 `MemberWithdrawal` 한곳에 있다([기능 상세](features.md#회원-탈퇴) 참고).
+
+1. `GET /api/me/withdrawal`: 화면에 보일 내용(내 반려동물과 가족, 취소될 예약 수, 업체 여부)
+2. `POST /api/me/withdrawal/verify`: 비밀번호나 휴대폰 본인확인으로 다시 확인한다. 10분 동안 탈퇴할 수 있다.
+3. `POST /api/me/withdrawal`: 탈퇴하고 로그아웃한다. 확인한 지 10분이 지났으면 428, 승인된 업체가 있으면 409
+
+- 탈퇴하면 `members.delete_after`에 30일 뒤를 적고 `session_version`을 올려 모든 기기에서 로그아웃시킨다. 이 값이 있는 회원은 어떤 방법으로도 로그인할 수 없다(`MemberSignIn`이 410).
+- 서버가 켜지고 1분 뒤, 그리고 한 시간마다 기한이 지난 회원을 지운다. 무료 서버가 잠들어 있으면 다음에 켜질 때 지운다.
+- `/restore-account`에서 본인확인하고 `POST /api/account-recovery/restore`를 부르면 되살리고 로그인시킨다.
+- **`members`를 가리키는 표를 새로 만들면 `MemberWithdrawal.delete`에도 더한다.** 빠뜨리면 외래 키 때문에 삭제가 실패하고 서버 로그에 남는다.
 
 ## 카카오·네이버·구글 로그인
 

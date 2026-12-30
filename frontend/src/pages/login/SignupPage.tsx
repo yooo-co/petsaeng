@@ -241,6 +241,8 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
             ? '이미 등록된 업체예요. 업체 관리자에게 초대를 요청해 주세요.'
             : conflict?.code === 'place_already_linked'
               ? '고른 병원은 이미 다른 업체가 가입 신청했거나 등록했어요. 우리 병원이 맞다면 고객센터로 알려 주세요.'
+              : conflict?.code === 'withdrawn_account'
+                ? '탈퇴한 지 30일이 지나지 않은 계정이 있어요. 로그인 화면에서 쓰던 방법으로 로그인하면 기록까지 되살릴 수 있어요.'
               : '이미 가입한 계정이 있어요. 로그인 화면에서 계정을 찾아보세요.')
         } else if (response.status === 412) {
           setBusinessVerified(false)

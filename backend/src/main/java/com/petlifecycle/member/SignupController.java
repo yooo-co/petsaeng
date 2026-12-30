@@ -95,12 +95,17 @@ class SignupController {
             if (business != null && !isRepresentative(customer.name(), business.representativeName())) {
                 throw new RepresentativeMismatch();
             }
+            var ciHash = Sha256.hex(customer.ci());
+            if (!database.queryForList("SELECT 1 FROM members WHERE ci_hash = ? AND delete_after IS NOT NULL", ciHash)
+                    .isEmpty()) {
+                throw new WithdrawnAccount();
+            }
             var memberId = UUID.randomUUID();
             try {
                 database.update("""
                         INSERT INTO members (id, email, password_hash, ci_hash, full_name, birth_date, phone_number)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """, memberId, email, passwords.encode(password), Sha256.hex(customer.ci()),
+                        """, memberId, email, passwords.encode(password), ciHash,
                         customer.name(), LocalDate.parse(customer.birthDate()), customer.phoneNumber());
                 if (business != null) {
                     try {
@@ -152,6 +157,12 @@ class SignupController {
         return ResponseEntity.badRequest().body(new SignupError("representative_mismatch"));
     }
 
+    /** 탈퇴하고 보관 중인 회원이다. 새로 가입하는 대신 복구할 수 있다. */
+    @ExceptionHandler(WithdrawnAccount.class)
+    ResponseEntity<SignupError> withdrawnAccount() {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new SignupError("withdrawn_account"));
+    }
+
     @ExceptionHandler(BusinessAlreadyRegistered.class)
     ResponseEntity<SignupError> businessAlreadyRegistered() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new SignupError("business_already_registered"));
@@ -172,6 +183,8 @@ class SignupController {
     ResponseEntity<SignupError> invalidDocument() {
         return ResponseEntity.badRequest().body(new SignupError("business_document_invalid"));
     }
+
+    private static class WithdrawnAccount extends RuntimeException {}
 
     private static class BusinessAlreadyRegistered extends RuntimeException {}
 

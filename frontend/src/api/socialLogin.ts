@@ -1,4 +1,4 @@
-import { apiFetch } from './http'
+import { apiFetch, WithdrawnAccount } from './http'
 
 export type SocialProviderId = 'kakao' | 'naver' | 'google'
 
@@ -41,6 +41,7 @@ export async function startSocialLogin(provider: SocialProviderId) {
 export async function completeSocialLogin(code: string, state: string): Promise<boolean> {
   const response = await post('complete', { code, state })
   if (response.status === 400) throw new SocialLoginExpired()
+  if (response.status === 410) throw new WithdrawnAccount()
   if (!response.ok) throw new Error('간편 로그인을 완료하지 못했어요. 다시 시도해 주세요.')
   const result: { signedIn: boolean } = await response.json()
   return result.signedIn
@@ -57,6 +58,7 @@ export async function getPendingSignup(signal: AbortSignal): Promise<PendingSign
 /** 본인확인을 마친 뒤 부른다. linked나 created면 로그인까지 끝난 상태다. 본인확인 시간이 지났으면 null */
 export async function finishSocialSignup(email?: string): Promise<FinishResult | null> {
   const response = await post('finish', { email })
+  if (response.status === 410) throw new WithdrawnAccount()
   if (response.status === 412) throw new SocialLoginExpired()
   if (response.status === 428) return null
   if (response.status === 400) throw new Error('이메일 주소를 다시 확인해 주세요.')

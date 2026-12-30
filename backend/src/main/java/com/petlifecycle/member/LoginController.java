@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.security.MemberPrincipal;
+
 /**
  * 이메일·비밀번호 로그인. 인증은 Spring Security의 {@link AuthenticationManager}가 맡고,
  * 성공하면 {@link MemberSignIn}이 새 세션을 만든다. 소셜 가입으로 비밀번호가 없는 회원은 여기로 로그인할 수 없다.
@@ -45,7 +47,7 @@ class LoginController {
         try {
             var result = authentication.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(email, password));
-            signIn.signIn(result, request, response);
+            signIn.signIn((MemberPrincipal) result.getPrincipal(), request, response);
         } catch (AuthenticationException exception) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }

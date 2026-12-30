@@ -1,0 +1,33 @@
+@use "../../styles/colors";
+
+/** 탈퇴하면 일어나는 일 */
+.effects {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.kept {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.8rem;
+  background: colors.$color-selected-background;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.danger.danger {
+  background: colors.$color-danger;
+
+  &:hover:not(:disabled) {
+    background: colors.$color-error;
+  }
+}
