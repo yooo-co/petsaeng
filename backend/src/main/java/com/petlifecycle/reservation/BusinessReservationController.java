@@ -1,6 +1,7 @@
 package com.petlifecycle.reservation;
 
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,33 +55,22 @@ class BusinessReservationController {
 
     /**
      * @param view new(신규 예약 요청: 처음 들어온 요청), changes(변경 요청: 보호자가 시각을 바꿔 다시 확인을 기다리는 것),
-     *     requested(둘 다. 아직 시각이 오지 않았고 업체가 답할 차례인 것),
      *     upcoming(다가오는 확정 예약과, 업체가 시각을 바꿔 보호자 수락을 기다리는 예약),
      *     past(지난 예약, 응답 없이 시각이 지난 요청, 거절·취소)
-     * @param date 이 날짜(한국)의 예약만. 없으면 전체
-     * @param from 이날(포함)부터 잡힌 예약만(지난·취소의 기간 보기). date가 있으면 무시한다
+     * @param from 이날(한국, 포함)부터 잡힌 예약만(지난·취소의 기간 보기). 없으면 전체
      * @param to 이날(포함)까지 잡힌 예약만
      */
     @GetMapping
     List<Reservation> list(@PathVariable("businessNumber") String businessNumber, @RequestParam(name = "view", defaultValue = "upcoming") String view,
-            @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
         var now = ReservationRepository.now();
-        if (date != null) {
-            from = date;
-            to = date;
-        }
         if (from != null && to != null && to.isBefore(from)) throw ReservationKind.invalid("기간을 확인해 주세요.");
         var dateFilter = (from == null ? "" : " AND r.starts_at >= ?") + (to == null ? "" : " AND r.starts_at < ?");
         var args = new java.util.ArrayList<Object>(List.of(businessNumber));
         String where = switch (view) {
-            case "requested" -> {
-                args.add(now);
-                yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ? AND (r.changed_by IS NULL OR r.changed_by <> 'business')";
-            }
             case "new" -> {
                 args.add(now);
                 yield "r.business_number = ? AND r.status = 'requested' AND r.starts_at > ? AND r.changed_by IS NULL";
@@ -136,37 +125,32 @@ class BusinessReservationController {
         owned(businessNumber, member);
         var now = ReservationRepository.now();
         var today = now.toLocalDate();
-        var newRequests = database.queryForObject(
-                "SELECT COUNT(*) FROM reservations r WHERE r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?"
-                        + " AND r.changed_by IS NULL",
-                Integer.class, businessNumber, now);
-        var changeRequests = database.queryForObject(
-                "SELECT COUNT(*) FROM reservations r WHERE r.business_number = ? AND r.status = 'requested' AND r.starts_at > ?"
-                        + " AND r.changed_by = 'guardian'",
-                Integer.class, businessNumber, now);
-        int fresh = newRequests == null ? 0 : newRequests;
-        int changes = changeRequests == null ? 0 : changeRequests;
-        var recentCancels = database.queryForObject("""
-                SELECT COUNT(*) FROM reservations
-                WHERE business_number = ? AND status = 'canceled' AND canceled_by = 'guardian' AND updated_at >= ?
-                """, Integer.class, businessNumber, java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(1))));
-        var upcoming = database.queryForObject("""
-                SELECT COUNT(*) FROM reservations WHERE business_number = ? AND status = 'confirmed' AND starts_at >= ?
-                """, Integer.class, businessNumber, today.plusDays(1).atStartOfDay());
+        var tomorrow = today.plusDays(1).atStartOfDay();
         var todays = reservations.query("""
                 r.business_number = ? AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at < ?
                 ORDER BY r.starts_at
-                """, businessNumber, today.atStartOfDay(), today.plusDays(1).atStartOfDay());
+                """, businessNumber, today.atStartOfDay(), tomorrow);
         var toRecord = reservations.query("""
                 r.business_number = ? AND r.source = 'petsaeng' AND r.status = 'confirmed' AND r.starts_at >= ? AND r.starts_at <= ?
                 """, businessNumber, today.minusDays(VisitRecordController.DAYS_AFTER_VISIT).atStartOfDay(), now).stream()
                 .filter(visit -> visit.canRecord() && visit.visitRecords() == 0).count();
-        return new Summary(fresh + changes, fresh, changes, todays, upcoming == null ? 0 : upcoming,
-                recentCancels == null ? 0 : recentCancels, (int) toRecord);
+        return database.queryForObject("""
+                SELECT COUNT(CASE WHEN status = 'requested' AND starts_at > ? AND changed_by IS NULL THEN 1 END) AS new_requests,
+                       COUNT(CASE WHEN status = 'requested' AND starts_at > ? AND changed_by = 'guardian' THEN 1 END) AS change_requests,
+                       COUNT(CASE WHEN status = 'confirmed' AND starts_at >= ? THEN 1 END) AS upcoming,
+                       COUNT(CASE WHEN status = 'canceled' AND canceled_by = 'guardian' AND updated_at >= ? THEN 1 END) AS recent_cancels
+                FROM reservations WHERE business_number = ?
+                """, (row, n) -> new Summary(row.getInt("new_requests") + row.getInt("change_requests"),
+                        row.getInt("new_requests"), row.getInt("change_requests"), todays, row.getInt("upcoming"),
+                        row.getInt("recent_cancels"), (int) toRecord),
+                now, now, tomorrow, Timestamp.from(Instant.now().minus(Duration.ofDays(1))), businessNumber);
     }
 
-    /** 전화·네이버·방문 등으로 받은 예약. 업체가 받은 것이라 바로 확정 상태다. */
-    /** @param petSpecies 반려동물 종(꼭). 업체는 모든 종을 넣을 수 있고, other면 petSpeciesNote에 어떤 동물인지 적는다 */
+    /**
+     * 전화·네이버·방문 등으로 받은 예약. 업체가 받은 것이라 바로 확정 상태다.
+     *
+     * @param petSpecies 반려동물 종(꼭). 업체는 모든 종을 넣을 수 있고, other면 petSpeciesNote에 어떤 동물인지 적는다
+     */
     record ManualReservation(String source, LocalDateTime startsAt, LocalDateTime endsAt, String serviceName,
             String customerName, String customerPhone, String petName, String note, String petSpecies,
             String petSpeciesNote) {
@@ -375,31 +359,27 @@ class BusinessReservationController {
     /** 예약을 받지 않기로 막은 시간. [startsAt, endsAt) */
     record Block(UUID id, LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
 
-    record BlockInput(LocalDateTime startsAt, LocalDateTime endsAt, String note) {}
-
     /**
-     * 휴진(막은 시간), 이른 것부터.
+     * 진료 일정 달력에 보일 기간과 겹치는 휴진(막은 시간), 이른 것부터.
      *
-     * @param from 이날부터(포함). to와 함께 주면 그 기간과 겹치는 것(진료 일정 달력). 없으면 아직 끝나지 않은 것
+     * @param from 이날부터(포함)
      * @param to 이날까지(포함)
      */
     @GetMapping("/blocks")
     List<Block> blocks(@PathVariable("businessNumber") String businessNumber,
-            @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(name = "to", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @AuthenticationPrincipal MemberPrincipal member) {
         owned(businessNumber, member);
-        if (from != null && to != null) {
-            if (to.isBefore(from) || to.isAfter(from.plusDays(62))) throw ReservationKind.invalid("기간을 확인해 주세요.");
-            return database.query("""
-                    SELECT id, starts_at, ends_at, note FROM reservation_blocks
-                    WHERE business_number = ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at
-                    """, BLOCK, businessNumber, to.plusDays(1).atStartOfDay(), from.atStartOfDay());
-        }
+        if (to.isBefore(from) || to.isAfter(from.plusDays(62))) throw ReservationKind.invalid("기간을 확인해 주세요.");
+        return blocksBetween(businessNumber, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+    }
+
+    private List<Block> blocksBetween(String businessNumber, LocalDateTime start, LocalDateTime end) {
         return database.query("""
                 SELECT id, starts_at, ends_at, note FROM reservation_blocks
-                WHERE business_number = ? AND ends_at > ? ORDER BY starts_at LIMIT 100
-                """, BLOCK, businessNumber, ReservationRepository.now());
+                WHERE business_number = ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at
+                """, BLOCK, businessNumber, end, start);
     }
 
     private static final org.springframework.jdbc.core.RowMapper<Block> BLOCK = (row, n) -> new Block(
@@ -453,47 +433,7 @@ class BusinessReservationController {
                     """, UUID.randomUUID(), businessNumber, range[0], range[1], note, now);
         }
         events.publish(businessNumber, "updated");
-        return database.query("""
-                SELECT id, starts_at, ends_at, note FROM reservation_blocks
-                WHERE business_number = ? AND starts_at < ? AND ends_at > ? ORDER BY starts_at
-                """, BLOCK, businessNumber, end, start);
-    }
-
-    /** 시간을 막는다. 이미 들어온 예약은 그대로 두고, 새 요청만 받지 않는다. */
-    @PostMapping("/blocks")
-    @ResponseStatus(HttpStatus.CREATED)
-    Block addBlock(@PathVariable("businessNumber") String businessNumber, @RequestBody BlockInput input,
-            @AuthenticationPrincipal MemberPrincipal member) {
-        owned(businessNumber, member);
-        if (input == null || input.startsAt() == null || input.endsAt() == null) {
-            throw ReservationKind.invalid("막을 날짜와 시간을 넣어 주세요.");
-        }
-        if (!input.endsAt().isAfter(input.startsAt())) throw ReservationKind.invalid("끝나는 시각이 시작보다 늦어야 해요.");
-        if (input.endsAt().isAfter(input.startsAt().plusDays(31))) {
-            throw ReservationKind.invalid("한 번에 31일까지 막을 수 있어요.");
-        }
-        if (!input.endsAt().isAfter(ReservationRepository.now())) throw ReservationKind.invalid("이미 지난 시간이에요.");
-        var block = new Block(UUID.randomUUID(), input.startsAt(), input.endsAt(),
-                GuardianReservationController.clean(input.note(), 100));
-        database.update("""
-                INSERT INTO reservation_blocks (id, business_number, starts_at, ends_at, note, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """, block.id(), businessNumber, block.startsAt(), block.endsAt(), block.note(),
-                Timestamp.from(Instant.now()));
-        events.publish(businessNumber, "updated");
-        return block;
-    }
-
-    @DeleteMapping("/blocks/{blockId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteBlock(@PathVariable("businessNumber") String businessNumber, @PathVariable("blockId") UUID blockId,
-            @AuthenticationPrincipal MemberPrincipal member) {
-        owned(businessNumber, member);
-        if (database.update("DELETE FROM reservation_blocks WHERE id = ? AND business_number = ?", blockId,
-                businessNumber) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
-        events.publish(businessNumber, "updated");
+        return blocksBetween(businessNumber, start, end);
     }
 
     /** 내가 신청해 승인받은 업체의 예약 규칙. 아니면 404 */

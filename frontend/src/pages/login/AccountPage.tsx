@@ -4,7 +4,7 @@ import type { SubmitEvent } from 'react'
 import { findAccount, resetPassword, VerificationExpired } from '../../api/accountRecovery'
 import type { FoundAccount } from '../../api/accountRecovery'
 import { WithdrawnAccount } from '../../api/http'
-import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
+import { completeVerification, startIdentityVerification, takeVerificationReturn } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
@@ -50,19 +50,13 @@ export function Component({ action }: { action: AccountAction }) {
 
   // 모바일 본인확인은 이 화면으로 돌아오며 주소에 결과를 붙여 준다. 한 번만 처리하고 주소에서 지운다.
   useEffect(() => {
-    const location = new URL(window.location.href)
-    const id = location.searchParams.get('identityVerificationId')
-    const failed = location.searchParams.has('code')
-    if (!id && !failed) return
-    for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) {
-      location.searchParams.delete(key)
-    }
-    window.history.replaceState(null, '', location)
-    if (failed || !id) {
-      queueMicrotask(() => setMessage('본인확인을 완료하지 못했어요. 다시 시도해 주세요.'))
-      return
-    }
-    queueMicrotask(() => void applyVerification(completeVerification(id)))
+    const returned = takeVerificationReturn()
+    if (!returned) return
+    const { id } = returned
+    queueMicrotask(() => {
+      if (id) void applyVerification(completeVerification(id))
+      else setMessage('본인확인을 완료하지 못했어요. 다시 시도해 주세요.')
+    })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

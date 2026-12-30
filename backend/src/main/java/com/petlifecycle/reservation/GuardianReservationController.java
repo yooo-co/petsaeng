@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -78,13 +79,7 @@ class GuardianReservationController {
     Reservation request(@PathVariable("placeId") UUID placeId, @RequestBody ReservationRequest request,
             @AuthenticationPrincipal MemberPrincipal member) {
         if (request == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        var business = database.query("""
-                SELECT business_number, categories FROM businesses
-                WHERE place_id = ? AND registration_status = 'approved'
-                ORDER BY business_number LIMIT 1
-                """, (row, n) -> new String[] {row.getString("business_number"), row.getString("categories")}, placeId)
-                .stream().findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "펫생에 등록된 업체만 예약할 수 있어요."));
+        var business = business(placeId, "펫생에 등록된 업체만 예약할 수 있어요.");
         var kind = ReservationKind.of(List.of(business[1].split(",")));
         kind.checkTimes(request.startsAt(), request.endsAt());
         var now = ReservationRepository.now();
@@ -116,12 +111,7 @@ class GuardianReservationController {
     @GetMapping("/api/places/{placeId}/availability")
     ReservationSlots.Availability availability(@PathVariable("placeId") UUID placeId,
             @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        var business = database.query("""
-                SELECT business_number, categories FROM businesses
-                WHERE place_id = ? AND registration_status = 'approved'
-                ORDER BY business_number LIMIT 1
-                """, (row, n) -> new String[] {row.getString("business_number"), row.getString("categories")}, placeId)
-                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var business = business(placeId, null);
         if (!ReservationSlots.applies(ReservationKind.of(List.of(business[1].split(","))).category())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -147,7 +137,7 @@ class GuardianReservationController {
         var upcoming = reservations.query("r.guardian_id = ? AND r.starts_at >= ? ORDER BY r.starts_at", member.id(), now);
         var past = reservations.query("r.guardian_id = ? AND r.starts_at < ? ORDER BY r.starts_at DESC LIMIT 50",
                 member.id(), now);
-        var all = new java.util.ArrayList<>(upcoming);
+        var all = new ArrayList<>(upcoming);
         all.addAll(past);
         return all;
     }
@@ -160,9 +150,7 @@ class GuardianReservationController {
                 WHERE id = ? AND guardian_id = ? AND status = 'requested' AND changed_by = 'business' AND starts_at > ?
                 """, Timestamp.from(Instant.now()), id, member.id(), ReservationRepository.now());
         if (changed == 0) {
-            var mine = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE id = ? AND guardian_id = ?",
-                    Integer.class, id, member.id());
-            if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            requireMine(id, member);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리됐거나 지난 예약이에요.");
         }
         var accepted = reservations.find(id);
@@ -186,9 +174,7 @@ class GuardianReservationController {
     Reservation share(@PathVariable("id") UUID id, @RequestBody Sharing input,
             @AuthenticationPrincipal MemberPrincipal member) {
         if (input == null || input.items() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        var mine = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE id = ? AND guardian_id = ?",
-                Integer.class, id, member.id());
-        if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        requireMine(id, member);
         var current = reservations.find(id);
         if (!input.items().isEmpty() && !PetSharing.open(current)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "끝난 예약이라 정보를 보여 줄 수 없어요.");
@@ -207,9 +193,7 @@ class GuardianReservationController {
                 WHERE id = ? AND guardian_id = ? AND status IN ('requested', 'confirmed') AND starts_at > ?
                 """, Timestamp.from(Instant.now()), id, member.id(), ReservationRepository.now());
         if (changed == 0) {
-            var mine = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE id = ? AND guardian_id = ?",
-                    Integer.class, id, member.id());
-            if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            requireMine(id, member);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 지났거나 처리된 예약이라 취소할 수 없어요.");
         }
         var canceled = reservations.find(id);
@@ -269,6 +253,23 @@ class GuardianReservationController {
         events.publish(moved.businessNumber(), "rescheduled");
         events.publishToMembers(reservations.watchers(id), "updated");
         return moved;
+    }
+
+    /** 업체 찾기의 업체로 예약을 받는 승인된 업체: {사업자번호, 업종}. 없으면 404 */
+    private String[] business(UUID placeId, String missing) {
+        return database.query("""
+                SELECT business_number, categories FROM businesses
+                WHERE place_id = ? AND registration_status = 'approved'
+                ORDER BY business_number LIMIT 1
+                """, (row, n) -> new String[] {row.getString("business_number"), row.getString("categories")}, placeId)
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, missing));
+    }
+
+    /** 내가 한 예약이 아니면 404 */
+    private void requireMine(UUID id, MemberPrincipal member) {
+        var mine = database.queryForObject("SELECT COUNT(*) FROM reservations WHERE id = ? AND guardian_id = ?",
+                Integer.class, id, member.id());
+        if (mine == null || mine == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
     /** 반려동물을 고르면 그 이름을, 아니면 직접 쓴 이름을 쓴다. 남의 반려동물은 고를 수 없다(404). */

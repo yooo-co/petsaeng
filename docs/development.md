@@ -59,7 +59,7 @@ backend/src/main/resources/db/vendor/      DB마다 문법이 다른 마이그�
 
 frontend/src/
 ├── api/          서버 호출. http.ts의 apiFetch가 CSRF 토큰을 붙이고, ApiError가 서버의 오류 문구를 전한다
-├── components/   공용 Modal(기본 dialog + Motion), Select(Radix UI), 업체 카드, 운영 정보·예약 폼, 계정 설정
+├── components/   공용 Modal(기본 dialog), Select(Radix UI), 업체 카드, 운영 정보·예약 폼, 계정 설정
 ├── lib/          카카오맵 불러오기·주소 좌표 찾기
 ├── styles/       _colors.scss(모든 색 변수), global.scss
 └── pages/        login(로그인·가입), home(보호자: 수첩·내 예약·설정), business(업체 콘솔),
@@ -137,7 +137,7 @@ API Secret은 로컬 실행 환경에만 설정하고 공유 실행 구성이나
 - 회원마다 카카오, 네이버, 구글 계정을 하나씩 연결할 수 있다. 다른 카카오 계정으로 다시 본인확인하면 그 계정으로 바뀐다.
 - 받은 토큰은 저장하지 않는다. 업체가 거절하면 서버 로그에 이유를 남긴다(카카오는 `KOE...` 코드).
 - 키가 없는 업체의 버튼은 누르면 준비 중이라고 나온다.
-- 다른 업체를 더할 때는 `SocialProvider`를 구현한 컴포넌트, 화면의 `SocialProviderId`와 `socialProviders`, `/login/{업체}` 경로를 추가한다.
+- 다른 업체를 더할 때는 `OAuthLogin`을 이어받은 컴포넌트, 화면의 `SocialProviderId`와 `socialProviders`, `/login/{업체}` 경로를 추가한다.
 
 카카오디벨로퍼스 설정(지도에 쓰는 앱을 같이 쓴다):
 

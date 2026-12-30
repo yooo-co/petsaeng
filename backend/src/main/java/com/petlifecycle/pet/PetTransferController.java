@@ -1,18 +1,13 @@
 package com.petlifecycle.pet;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.common.RateLimit;
 import com.petlifecycle.common.Sha256;
 import com.petlifecycle.reservation.ReservationEvents;
 import com.petlifecycle.security.MemberPrincipal;
@@ -59,7 +55,7 @@ class PetTransferController {
     private final JdbcTemplate database;
     private final ReservationEvents events;
     /** 회원마다 최근 하루 동안 이메일로 보낸 때(없는 이메일도 센다) */
-    private final Map<UUID, Deque<Instant>> memberSends = new ConcurrentHashMap<>();
+    private final RateLimit memberSends = new RateLimit(MEMBER_SENDS_PER_DAY, Duration.ofDays(1));
 
     PetTransferController(JdbcTemplate database, ReservationEvents events) {
         this.database = database;
@@ -136,7 +132,9 @@ class PetTransferController {
         var email = input.email() == null ? "" : input.email().trim().toLowerCase(Locale.ROOT);
         if (email.isEmpty() || email.length() > 254) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         // 체험 계정은 여러 사람이 같이 쓰고 실제 회원은 찾을 수 없으므로(아래) 세지 않는다.
-        if (!TrialAccounts.isMember(member.id())) throttle(member.id());
+        if (!TrialAccounts.isMember(member.id()) && !memberSends.tryUse(member.id())) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
+        }
         var receiver = database.query("SELECT id FROM members WHERE email = ? AND delete_after IS NULL",
                         (row, n) -> row.getObject("id", UUID.class), email).stream()
                 .filter(id -> TrialAccounts.isMember(id) == TrialAccounts.isMember(member.id()))
@@ -301,16 +299,6 @@ class PetTransferController {
 
     private static void requireItems(List<String> items) {
         if (items == null || !OPTIONAL.containsAll(items)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-    }
-
-    private void throttle(UUID memberId) {
-        var now = Instant.now();
-        var times = memberSends.computeIfAbsent(memberId, key -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && times.peekFirst().isBefore(now.minus(Duration.ofDays(1)))) times.pollFirst();
-            if (times.size() >= MEMBER_SENDS_PER_DAY) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
-            times.addLast(now);
-        }
     }
 
     /** 주인만 넘길 수 있다(관리 권한이 있는 가족도 안 된다). 아니면 404 */

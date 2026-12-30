@@ -1,17 +1,15 @@
 package com.petlifecycle.pet;
 
-import java.time.Instant;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -28,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.petlifecycle.ai.AiClient;
 import com.petlifecycle.ai.AiUnavailableException;
+import com.petlifecycle.common.RateLimit;
 import com.petlifecycle.security.MemberPrincipal;
 
 /**
@@ -70,7 +69,7 @@ class PetQuestionController {
     private final AiClient ai;
     private final CareNotes careNotes;
     private final PetWeights weights;
-    private final Map<UUID, ArrayDeque<Instant>> recent = new ConcurrentHashMap<>();
+    private final RateLimit limit = new RateLimit(PER_MINUTE, Duration.ofMinutes(1));
 
     PetQuestionController(JdbcTemplate database, PetAccess access, AiClient ai, CareNotes careNotes,
             PetWeights weights) {
@@ -105,7 +104,9 @@ class PetQuestionController {
         if (question.isEmpty() || question.length() > MAX_QUESTION) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "질문은 " + MAX_QUESTION + "자 안으로 적어 주세요.");
         }
-        throttle(member.id());
+        if (!limit.tryUse(member.id())) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "질문이 너무 잦아요. 1분쯤 뒤에 다시 물어봐 주세요.");
+        }
 
         var sources = sources(petId);
         if (sources.isEmpty()) return new Answer(NOT_FOUND_ANSWER, false, List.of());
@@ -190,18 +191,6 @@ class PetQuestionController {
         }
         text.append("[질문] ").append(question);
         return text.toString();
-    }
-
-    private void throttle(UUID memberId) {
-        var now = Instant.now();
-        var times = recent.computeIfAbsent(memberId, key -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && times.peekFirst().isBefore(now.minusSeconds(60))) times.pollFirst();
-            if (times.size() >= PER_MINUTE) {
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "질문이 너무 잦아요. 1분쯤 뒤에 다시 물어봐 주세요.");
-            }
-            times.addLast(now);
-        }
     }
 
     @ExceptionHandler(AiUnavailableException.class)

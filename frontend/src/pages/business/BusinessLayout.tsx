@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { logout } from '../../api/businessApplications'
 import { type MyBusiness, getMyBusinesses } from '../../api/businessHome'
-import { getReservationSummary } from '../../api/reservations'
+import { type ReservationSummary, getReservationSummary } from '../../api/reservations'
 import { businessHome } from '../../api/session'
 import Logo from '../../components/Logo'
 import Select from '../../components/Select'
@@ -43,9 +43,8 @@ export function Component() {
   const navigate = useNavigate()
   const [businesses, setBusinesses] = useState<MyBusiness[] | null>(null)
   const [current, setCurrent] = useState(rememberedBusiness)
-  const [newRequests, setNewRequests] = useState(0)
-  const [changeRequests, setChangeRequests] = useState(0)
-  const [recentCancels, setRecentCancels] = useState(0)
+  const [loaded, setLoaded] = useState<{ businessNumber: string; summary: ReservationSummary } | null>(null)
+  const [summaryFailed, setSummaryFailed] = useState(false)
   const [summaryVersion, setSummaryVersion] = useState(0)
   const [error, setError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
@@ -67,20 +66,23 @@ export function Component() {
 
   const business = businesses?.find((item) => item.businessNumber === current) ?? businesses?.[0]
   const category = business ? reservationCategory(business) : null
+  // 업체를 바꾼 직후에는 앞 업체의 요약을 쓰지 않는다.
+  const summary = category && loaded?.businessNumber === business?.businessNumber ? loaded?.summary ?? null : null
+  // 다시 세지 못했으면 확인할 요청 수를 보이지 않는다.
+  const newRequests = summary && !summaryFailed ? summary.newRequests : 0
+  const changeRequests = summary && !summaryFailed ? summary.changeRequests : 0
+  const recentCancels = summary?.recentGuardianCancels ?? 0
 
   useEffect(() => {
     if (!business || !category) return
     const controller = new AbortController()
     getReservationSummary(business.businessNumber, controller.signal)
-      .then((summary) => {
-        setNewRequests(summary.newRequests)
-        setChangeRequests(summary.changeRequests)
-        setRecentCancels(summary.recentGuardianCancels)
+      .then((found) => {
+        setLoaded({ businessNumber: business.businessNumber, summary: found })
+        setSummaryFailed(false)
       })
       .catch(() => {
-        if (controller.signal.aborted) return
-        setNewRequests(0)
-        setChangeRequests(0)
+        if (!controller.signal.aborted) setSummaryFailed(true)
       })
     return () => controller.abort()
   }, [business, category, summaryVersion])
@@ -142,8 +144,7 @@ export function Component() {
 
   const context: BusinessContext | null = business
     ? {
-      business, newRequests: category ? newRequests : 0, changeRequests: category ? changeRequests : 0,
-      recentCancels: category ? recentCancels : 0,
+      business, summary, summaryFailed, newRequests, changeRequests, recentCancels,
       refreshSummary, onBusinessChanged, summaryVersion,
     } : null
 

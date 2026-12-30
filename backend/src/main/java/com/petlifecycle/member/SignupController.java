@@ -71,7 +71,7 @@ class SignupController {
     private void create(SignupRequest request, BusinessDocuments.Document document, HttpSession session) {
         var email = normalizedEmail(request.email());
         var password = request.password();
-        if (email == null || password == null || password.isBlank() || password.length() < 8 || password.length() > 128) {
+        if (email == null || !MemberPasswords.acceptable(password)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
 

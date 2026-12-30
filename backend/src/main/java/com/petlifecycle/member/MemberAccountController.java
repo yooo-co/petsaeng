@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.common.ErrorMessages;
 import com.petlifecycle.common.Sha256;
 import com.petlifecycle.security.MemberPrincipal;
 
@@ -73,7 +74,7 @@ class MemberAccountController {
     ResponseEntity<Void> changePassword(@RequestBody PasswordChange request,
             @AuthenticationPrincipal MemberPrincipal member) {
         var next = request == null ? null : request.newPassword();
-        if (next == null || next.isBlank() || next.length() < 8 || next.length() > 128) {
+        if (!MemberPasswords.acceptable(next)) {
             throw invalid("새 비밀번호는 8자 이상 128자 이하로 입력해 주세요.");
         }
         var hash = requirePassword(member, request.currentPassword());
@@ -200,8 +201,6 @@ class MemberAccountController {
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> error(ResponseStatusException exception) {
-        var status = exception.getStatusCode();
-        var reason = status == HttpStatus.BAD_REQUEST ? exception.getReason() : null;
-        return ResponseEntity.status(status).body(Map.of("message", reason == null ? "" : reason));
+        return ErrorMessages.of(exception, HttpStatus.BAD_REQUEST);
     }
 }

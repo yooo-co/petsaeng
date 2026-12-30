@@ -5,6 +5,7 @@ import { WithdrawnAccount } from '../../api/http'
 import { getMemberProfile, memberHome } from '../../api/session'
 import { completeSocialLogin } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
+import SocialLoading from './SocialLoading'
 import WithdrawnNotice from './WithdrawnNotice'
 import styles from './LoginPage.module.scss'
 
@@ -53,15 +54,14 @@ export function Component() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  if (!message && !withdrawn) return <SocialLoading />
+
   return (
     <AccountLayout title="간편 로그인">
-      {withdrawn ? <WithdrawnNotice />
-        : <p className={styles.verificationHint} role="status">{message || '로그인하고 있어요.'}</p>}
-      {(message || withdrawn) && (
-        <nav className={styles.accountLinks} aria-label="계정 메뉴">
-          <Link to="/" replace>로그인으로 돌아가기</Link>
-        </nav>
-      )}
+      {withdrawn ? <WithdrawnNotice /> : <p className={styles.verificationHint} role="alert">{message}</p>}
+      <nav className={styles.accountLinks} aria-label="계정 메뉴">
+        <Link to="/" replace>로그인으로 돌아가기</Link>
+      </nav>
     </AccountLayout>
   )
 }

@@ -102,7 +102,7 @@ class AccountRecoveryController {
                 throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED);
             }
             var next = request.newPassword();
-            if (next == null || next.isBlank() || next.length() < 8 || next.length() > 128) {
+            if (!MemberPasswords.acceptable(next)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             }
             database.update("""

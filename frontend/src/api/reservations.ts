@@ -381,7 +381,6 @@ export function saveSlotSettings(businessNumber: string, settings: SlotSettings)
 /** 병원이 예약을 받지 않기로 막은 시간. [startsAt, endsAt) */
 export type ReservationBlock = { id: string; startsAt: string; endsAt: string; note: string | null }
 
-
 /** from~to(둘 다 포함) 기간과 겹치는 휴진(진료 일정 달력) */
 export function listBlocksBetween(businessNumber: string, from: string, to: string, signal: AbortSignal) {
   return get<ReservationBlock[]>(`${businessPath(businessNumber)}/blocks?from=${from}&to=${to}`, signal,
@@ -400,6 +399,3 @@ export type Holiday = { date: string; name: string }
 export function listHolidays(from: string, to: string, signal: AbortSignal) {
   return get<Holiday[]>(`/api/holidays?from=${from}&to=${to}`, signal, '공휴일을 불러오지 못했어요.')
 }
-
-
-

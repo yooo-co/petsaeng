@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.common.ErrorMessages;
 import com.petlifecycle.place.OperatorPlaceController;
 
 /**
@@ -19,9 +20,6 @@ class OperatorErrors {
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> error(ResponseStatusException exception) {
-        var status = exception.getStatusCode();
-        var reason = status == HttpStatus.BAD_REQUEST || status == HttpStatus.CONFLICT || status == HttpStatus.FORBIDDEN
-                ? exception.getReason() : null;
-        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", reason == null ? "" : reason));
+        return ErrorMessages.of(exception, HttpStatus.BAD_REQUEST, HttpStatus.CONFLICT, HttpStatus.FORBIDDEN);
     }
 }

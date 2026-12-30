@@ -1138,3 +1138,34 @@
     accent-color: colors.$color-accent;
   }
 }
+
+// 간편 로그인에서 돌아와 기다리는 동안 카드 안에 도는 표시.
+// 이어지는 가입 화면(SocialSignupPage의 본인확인 단계)과 카드 높이를 맞춰 넘어갈 때 튀지 않게 한다.
+.loading {
+  display: grid;
+  place-content: center;
+  min-block-size: 22.8rem;
+
+  @media (max-width: 38rem) { min-block-size: 22rem; }
+}
+
+.spinner {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0.25rem solid color.change(colors.$color-accent, $alpha: 0.18);
+  border-block-start-color: colors.$color-accent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.4; }
+}

@@ -2,7 +2,6 @@ import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
 import { AlertCircle, CalendarClock, CalendarDays, CalendarSync, ChevronRight, ClipboardPen, Inbox } from 'lucide-react'
 import { getMyPlace } from '../../api/businessHome'
-import { type ReservationSummary, getReservationSummary } from '../../api/reservations'
 import type { Place } from '../../api/places'
 import ReservationItem from './ReservationItem'
 import { reservationCategory, useBusiness } from './businessContext'
@@ -10,20 +9,15 @@ import styles from './BusinessConsole.module.scss'
 
 /** 업체 홈: 오늘 처리할 일(확인할 예약 요청, 오늘 예약)과 업체 찾기에 보이는 상태를 모아 보여 준다. */
 export function Component() {
-  const { business } = useBusiness()
+  const { business, summary, summaryFailed, refreshSummary } = useBusiness()
   const category = reservationCategory(business)
-  const [summary, setSummary] = useState<ReservationSummary | null>(null)
-  const [summaryError, setSummaryError] = useState(false)
+  // 다른 메뉴에서 돌아왔으면 앞서 센 요약을 먼저 보여 주고 다시 센다.
+  const [returned] = useState(summary !== null)
   const [place, setPlace] = useState<Place | null>(null)
 
   useEffect(() => {
-    if (!category) return
-    const controller = new AbortController()
-    getReservationSummary(business.businessNumber, controller.signal).then(setSummary).catch(() => {
-      if (!controller.signal.aborted) setSummaryError(true)
-    })
-    return () => controller.abort()
-  }, [business, category])
+    if (returned) refreshSummary()
+  }, [returned, refreshSummary])
 
   useEffect(() => {
     if (!business.placeId) return
@@ -78,7 +72,7 @@ export function Component() {
 
           <section className={styles.panel} aria-labelledby="today-title">
             <h2 id="today-title">오늘 예약</h2>
-            {summaryError ? <p role="alert" className={styles.error}>예약을 불러오지 못했어요.</p>
+            {summaryFailed ? <p role="alert" className={styles.error}>예약을 불러오지 못했어요.</p>
               : !summary ? <p role="status" className={styles.muted}>불러오는 중이에요.</p>
                 : summary.today.length === 0 ? <p className={styles.muted}>오늘 확정된 예약이 없어요.</p>
                   : (

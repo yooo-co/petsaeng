@@ -25,11 +25,6 @@ function send(input: string, init: RequestInit, token: CsrfToken | null) {
   return fetch(input, { ...init, headers })
 }
 
-/**
- * 백엔드 API 호출. 상태를 바꾸는 요청(POST 등)에는 Spring Security가 요구하는 CSRF 토큰을 붙인다.
- * 토큰은 세션에 묶여 있어서 로그인·로그아웃 뒤에는 바뀐다. 서버가 토큰 때문에 거절하면
- * 새 토큰을 받아 한 번만 다시 보낸다. 거절된 요청은 서버에서 처리되지 않았으므로 다시 보내도 안전하다.
- */
 /** 서버가 {"message": "..."}로 알려 준 이유를 그대로 화면에 보여 줄 때 쓰는 오류 */
 export class ApiError extends Error {
   readonly status: number
@@ -53,6 +48,11 @@ export async function apiError(response: Response, fallback: string) {
 /** 탈퇴하고 보관 중인 계정이라 로그인할 수 없을 때(410). 화면은 복구로 안내한다(WithdrawnNotice). */
 export class WithdrawnAccount extends Error {}
 
+/**
+ * 백엔드 API 호출. 상태를 바꾸는 요청(POST 등)에는 Spring Security가 요구하는 CSRF 토큰을 붙인다.
+ * 토큰은 세션에 묶여 있어서 로그인·로그아웃 뒤에는 바뀐다. 서버가 토큰 때문에 거절하면
+ * 새 토큰을 받아 한 번만 다시 보낸다. 거절된 요청은 서버에서 처리되지 않았으므로 다시 보내도 안전하다.
+ */
 export async function apiFetch(input: string, init: RequestInit = {}) {
   const method = (init.method ?? 'GET').toUpperCase()
   if (safeMethods.has(method)) return fetch(input, init)

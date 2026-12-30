@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { WithdrawnAccount } from '../../api/http'
-import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
+import { completeVerification, startIdentityVerification, takeVerificationReturn } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import { takeLinkPath } from '../../api/petNotebook'
 import { getMemberProfile, memberHome } from '../../api/session'
@@ -10,6 +10,7 @@ import { finishSocialSignup, getPendingSignup, SocialLoginExpired } from '../../
 import type { PendingSignup } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
 import { socialName } from './socialProviders'
+import SocialLoading from './SocialLoading'
 import WithdrawnNotice from './WithdrawnNotice'
 import styles from './LoginPage.module.scss'
 
@@ -83,19 +84,13 @@ export function Component() {
 
   // 모바일 본인확인은 이 화면으로 돌아오며 주소에 결과를 붙여 준다. 한 번만 처리하고 주소에서 지운다.
   useEffect(() => {
-    const location = new URL(window.location.href)
-    const id = location.searchParams.get('identityVerificationId')
-    const failed = location.searchParams.has('code')
-    if (!id && !failed) return
-    for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) {
-      location.searchParams.delete(key)
-    }
-    window.history.replaceState(window.history.state, '', location)
-    if (failed || !id) {
-      queueMicrotask(() => setMessage('본인확인을 완료하지 못했어요. 다시 시도해 주세요.'))
-      return
-    }
-    queueMicrotask(() => void applyVerification(() => completeVerification(id)))
+    const returned = takeVerificationReturn()
+    if (!returned) return
+    const { id } = returned
+    queueMicrotask(() => {
+      if (id) void applyVerification(() => completeVerification(id))
+      else setMessage('본인확인을 완료하지 못했어요. 다시 시도해 주세요.')
+    })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -117,10 +112,10 @@ export function Component() {
     })
   }
 
+  if (step === 'loading') return <SocialLoading />
+
   return (
     <AccountLayout title={step === 'linked' ? `${name} 연결 완료` : step === 'expired' || step === 'withdrawn' ? '간편 로그인' : `${name}로 가입하기`}>
-      {step === 'loading' && <p className={styles.verificationHint} role="status">불러오는 중이에요.</p>}
-
       {step === 'verify' && (
         <div className={styles.form}>
           {pending?.email && (

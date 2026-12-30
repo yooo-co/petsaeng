@@ -1,7 +1,9 @@
-import { useEffect, useId, useRef } from 'react'
+import { memo, useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import styles from './Modal.module.scss'
+
+/** 닫히는 움직임의 길이(ms). Modal.module.scss의 dialog-out과 같다. */
+const closeDuration = 200
 
 type ModalProps = {
   open: boolean
@@ -18,19 +20,22 @@ type ModalProps = {
  * 브라우저 기본 <dialog>를 쓰는 모달.
  * showModal()이 포커스 가두기와 뒤 화면 비활성화를 맡고, Esc와 바깥 클릭으로 닫힌다.
  * 닫기 버튼은 따로 두지 않는다. 안에 들어가는 폼이 "취소" 버튼을 제공한다.
- * 열고 닫을 때의 움직임은 Motion이 맡고, 기기의 "동작 줄이기" 설정을 따른다(main.tsx의 MotionConfig).
+ * 열고 닫을 때의 움직임은 CSS가 맡고, 기기의 "동작 줄이기" 설정을 따른다(Modal.module.scss).
  */
-export default function Modal({ open, title, onClose, children, dismissible = true, size = 'default' }: ModalProps) {
-  return (
-    <AnimatePresence>
-      {open && (
-        <ModalDialog title={title} onClose={onClose} dismissible={dismissible} size={size}>{children}</ModalDialog>
-      )}
-    </AnimatePresence>
-  )
+export default function Modal({ open, ...props }: ModalProps) {
+  const [present, setPresent] = useState(open)
+  if (open && !present) setPresent(true)
+
+  useEffect(() => {
+    if (open) return
+    const timer = window.setTimeout(() => setPresent(false), closeDuration)
+    return () => window.clearTimeout(timer)
+  }, [open])
+
+  return present && <ModalDialog {...props} closing={!open} />
 }
 
-function ModalDialog({ title, onClose, children, dismissible, size }: Omit<ModalProps, 'open'>) {
+function ModalDialog({ closing, title, onClose, children, dismissible = true, size = 'default' }: Omit<ModalProps, 'open'> & { closing: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
   // 모달을 연 버튼. 닫힌 뒤 포커스를 여기로 돌려준다. 첫 렌더 때의 값만 쓴다.
   const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null)
@@ -49,9 +54,10 @@ function ModalDialog({ title, onClose, children, dismissible, size }: Omit<Modal
   }, [])
 
   return (
-    <motion.dialog
+    <dialog
       ref={dialog}
       className={size === 'wide' ? `${styles.dialog} ${styles.wide}` : styles.dialog}
+      data-closing={closing || undefined}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault()
@@ -67,15 +73,23 @@ function ModalDialog({ title, onClose, children, dismissible, size }: Omit<Modal
         pressedOnBackdrop.current = false
         if (dismissible && fromBackdrop) onClose()
       }}
-      initial={{ opacity: 0, y: 24, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 16, scale: 0.98 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
     >
-      <div className={styles.content}>
-        <h2 id={titleId} className={styles.title}>{title}</h2>
-        {children}
-      </div>
-    </motion.dialog>
+      <ModalContent closing={closing} title={title} titleId={titleId}>{children}</ModalContent>
+    </dialog>
   )
 }
+
+/** 닫을 때 제목과 내용을 함께 비우는 화면이 많아서, 닫히는 동안에는 다시 그리지 않고 닫기 직전 모습을 둔다. */
+const ModalContent = memo(function ModalContent({ title, titleId, children }: {
+  closing: boolean
+  title: string
+  titleId: string
+  children: ReactNode
+}) {
+  return (
+    <div className={styles.content}>
+      <h2 id={titleId} className={styles.title}>{title}</h2>
+      {children}
+    </div>
+  )
+}, (_, next) => next.closing)

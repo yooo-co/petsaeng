@@ -2,7 +2,7 @@ import { useEffect, useState, type SubmitEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { type Account, changePassword, changePhone, formatPhone, getAccount } from '../api/account'
-import { completeVerification, startIdentityVerification, type VerificationOutcome } from '../api/identityVerification'
+import { completeVerification, startIdentityVerification, takeVerificationReturn, type VerificationOutcome } from '../api/identityVerification'
 import { socialName } from '../pages/login/socialProviders'
 import Modal from './Modal'
 import formStyles from './ReservationForm.module.scss'
@@ -41,18 +41,13 @@ export default function AccountSettings() {
 
   // 모바일 본인확인은 이 화면으로 돌아오며 주소에 결과를 붙여 준다. 한 번만 처리하고 주소에서 지운다.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const id = params.get('identityVerificationId')
-    if (!id) return
-    const failed = params.has('code')
-    for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) params.delete(key)
-    const query = params.toString()
-    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
-    if (failed) {
-      queueMicrotask(() => setPhoneError('본인확인을 마치지 못했어요. 다시 시도해 주세요.'))
-      return
-    }
-    queueMicrotask(() => void applyVerification(completeVerification(id)))
+    const returned = takeVerificationReturn()
+    if (!returned) return
+    const { id } = returned
+    queueMicrotask(() => {
+      if (id) void applyVerification(completeVerification(id))
+      else setPhoneError('본인확인을 마치지 못했어요. 다시 시도해 주세요.')
+    })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

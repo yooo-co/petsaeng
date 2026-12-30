@@ -1,9 +1,13 @@
 import { useOutletContext } from 'react-router'
 import type { MyBusiness } from '../../api/businessHome'
-import { reservationKinds } from '../../api/reservations'
+import { type ReservationSummary, reservationKinds } from '../../api/reservations'
 
 export type BusinessContext = {
   business: MyBusiness
+  /** 예약 요약. 아직 불러오지 못했거나 예약을 받지 않는 업종이면 null */
+  summary: ReservationSummary | null
+  /** 마지막으로 요약을 불러오지 못했는지 */
+  summaryFailed: boolean
   /** 확인을 기다리는 신규 예약 요청 수 */
   newRequests: number
   /** 확인을 기다리는 변경 요청 수 */

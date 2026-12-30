@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.petlifecycle.common.ErrorMessages;
 import com.petlifecycle.place.PetsaengPlaces;
 import com.petlifecycle.security.MemberPrincipal;
 
@@ -69,8 +70,7 @@ class BusinessHomeController {
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> error(ResponseStatusException exception) {
-        var reason = exception.getStatusCode() == HttpStatus.BAD_REQUEST ? exception.getReason() : null;
-        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message", reason == null ? "" : reason));
+        return ErrorMessages.of(exception, HttpStatus.BAD_REQUEST);
     }
 
     /** 내가 신청해 승인받은 업체들. businessNumber를 주면 그 업체만 */

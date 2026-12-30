@@ -2,7 +2,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ChevronRight, PawPrint, Store } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { completeVerification, startIdentityVerification } from '../../api/identityVerification'
+import { completeVerification, startIdentityVerification, takeVerificationReturn } from '../../api/identityVerification'
 import type { VerificationOutcome } from '../../api/identityVerification'
 import { createAccount } from '../../api/signup'
 import { login } from '../../api/session'
@@ -136,17 +136,8 @@ function SignupForm({ title, businessSignup }: { title: string; businessSignup: 
   }
 
   useEffect(() => {
-    const location = new URL(window.location.href)
-    const id = location.searchParams.get('identityVerificationId')
-    const code = location.searchParams.get('code')
-    if (!id && code === null) return
-
-    for (const key of ['identityVerificationId', 'code', 'message', 'pgCode', 'pgMessage', 'txId']) {
-      location.searchParams.delete(key)
-    }
-    window.history.replaceState(null, '', location)
-
-    if (code !== null || !id) return
+    const id = takeVerificationReturn()?.id
+    if (!id) return
 
     void completeVerification(id)
       .then(acceptReturnedOutcome)

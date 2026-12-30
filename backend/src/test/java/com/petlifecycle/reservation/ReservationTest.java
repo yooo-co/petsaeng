@@ -59,13 +59,13 @@ class ReservationTest {
         assertEquals(1, first.requested());
         assertEquals(1, first.newRequests(), "처음 들어온 요청은 신규 예약");
         assertEquals(0, first.changeRequests());
-        assertEquals(1, business.list("0000000501", "new", null, null, null, principal(owner)).size());
-        assertTrue(business.list("0000000501", "changes", null, null, null, principal(owner)).isEmpty());
+        assertEquals(1, business.list("0000000501", "new", null, null, principal(owner)).size());
+        assertTrue(business.list("0000000501", "changes", null, null, principal(owner)).isEmpty());
         var proposed = business.confirm("0000000501", requested.id(),
                 new BusinessReservationController.Decision(tomorrowAt(14), null, "2시에 와 주세요"), principal(owner));
         assertEquals("requested", proposed.status(), "다른 시각이면 확정하지 않고 보호자에게 제안한다");
         assertEquals("business", proposed.changedBy());
-        assertTrue(business.list("0000000501", "requested", null, null, null, principal(owner)).isEmpty(),
+        assertTrue(business.list("0000000501", "new", null, null, principal(owner)).isEmpty(),
                 "보호자 답을 기다리는 제안은 업체의 확인할 요청에 없다");
         assertEquals(0, business.summary("0000000501", principal(owner)).requested());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> business.confirm(
@@ -79,7 +79,7 @@ class ReservationTest {
 
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> business.confirm(
                 "0000000501", requested.id(), null, principal(owner))).getStatusCode(), "두 번 확정할 수 없다");
-        assertEquals(1, business.list("0000000501", "upcoming", null, null, null, principal(owner)).size());
+        assertEquals(1, business.list("0000000501", "upcoming", null, null, principal(owner)).size());
         assertEquals(1, guardian.mine(principal(guardianId)).size());
     }
 
@@ -134,11 +134,11 @@ class ReservationTest {
                 () -> guardian.cancel(second.id(), principal(guardianId))).getStatusCode());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> guardian.cancel(second.id(), principal(owner))).getStatusCode(), "남의 예약");
-        assertEquals(2, business.list("0000000503", "past", null, null, null, principal(owner)).size());
+        assertEquals(2, business.list("0000000503", "past", null, null, principal(owner)).size());
         var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"));
-        assertEquals(2, business.list("0000000503", "past", null, today.minusMonths(1), null, principal(owner)).size(),
+        assertEquals(2, business.list("0000000503", "past", today.minusMonths(1), null, principal(owner)).size(),
                 "최근 1개월(앞으로의 취소 예약도 포함)");
-        assertTrue(business.list("0000000503", "past", null, today.plusDays(10), today.plusDays(20), principal(owner))
+        assertTrue(business.list("0000000503", "past", today.plusDays(10), today.plusDays(20), principal(owner))
                 .isEmpty(), "기간을 정하면 그 기간에 잡혔던 예약만");
     }
 
@@ -158,11 +158,11 @@ class ReservationTest {
                         null, null), principal(owner))).getStatusCode(), "펫생 경로는 직접 추가할 수 없다");
         var stranger = member("stranger@example.test", "남");
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
-                () -> business.list("0000000504", "upcoming", null, null, null, principal(stranger))).getStatusCode());
+                () -> business.list("0000000504", "upcoming", null, null, principal(stranger))).getStatusCode());
 
         var day = tomorrowAt(0).toLocalDate();
-        assertEquals(1, business.list("0000000504", "upcoming", day, null, null, principal(owner)).size());
-        assertTrue(business.list("0000000504", "upcoming", day.plusDays(1), null, null, principal(owner)).isEmpty());
+        assertEquals(1, business.list("0000000504", "upcoming", day, day, principal(owner)).size());
+        assertTrue(business.list("0000000504", "upcoming", day.plusDays(1), day.plusDays(1), principal(owner)).isEmpty());
         var moved = business.reschedule("0000000504", added.id(),
                 new BusinessReservationController.Decision(tomorrowAt(17), null, null), principal(owner));
         assertEquals("confirmed", moved.status(), "펫생 보호자가 없는 예약은 바꾸면 바로 확정된다");
@@ -194,8 +194,8 @@ class ReservationTest {
         var afterMove = business.summary("0000000506", principal(owner));
         assertEquals(0, afterMove.newRequests());
         assertEquals(1, afterMove.changeRequests(), "보호자가 시각을 바꾸면 변경 요청");
-        assertEquals(1, business.list("0000000506", "changes", null, null, null, principal(owner)).size());
-        assertTrue(business.list("0000000506", "new", null, null, null, principal(owner)).isEmpty());
+        assertEquals(1, business.list("0000000506", "changes", null, null, principal(owner)).size());
+        assertTrue(business.list("0000000506", "new", null, null, principal(owner)).isEmpty());
         assertEquals(java.util.List.of(guardianId), repository.watchers(made.id()), "업체가 처리하면 예약한 보호자에게 알린다");
         database.update("UPDATE members SET phone_number = '01099998888' WHERE id = ?", guardianId);
         assertEquals("01099998888", repository.find(made.id()).customerPhone(), "보호자가 번호를 바꾸면 업체에도 새 번호가 보인다");
@@ -210,7 +210,7 @@ class ReservationTest {
         assertEquals("requested", byBusiness.status(), "업체가 바꾸면 보호자가 수락해야 확정된다");
         assertEquals("business", byBusiness.changedBy());
         assertEquals(tomorrowAt(15), byBusiness.previousStartsAt());
-        assertTrue(business.list("0000000506", "upcoming", null, null, null, principal(owner)).stream()
+        assertTrue(business.list("0000000506", "upcoming", null, null, principal(owner)).stream()
                 .anyMatch(item -> item.id().equals(made.id())), "업체는 다가오는 예약에서 보호자 확인 중으로 본다");
         assertEquals("confirmed", guardian.accept(made.id(), principal(guardianId)).status());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
@@ -227,15 +227,17 @@ class ReservationTest {
         var summary = business.summary("0000000506", principal(owner));
         assertEquals(1, summary.recentGuardianCancels(), "보호자가 취소하면 업체에 알린다");
         assertEquals(0, summary.requested());
-        assertTrue(business.list("0000000506", "past", null, null, null, principal(owner)).stream()
+        assertTrue(business.list("0000000506", "past", null, null, principal(owner)).stream()
                 .anyMatch(item -> item.id().equals(made.id())), "보호자 취소는 지난·취소 탭으로");
 
         // 응답 없이 시각이 지난 요청은 확인할 요청에서 빠지고 지난 예약으로 간다.
         database.update("UPDATE reservations SET status = 'requested', starts_at = ? WHERE id = ?",
                 ReservationRepository.now().minusHours(1), made.id());
-        assertTrue(business.list("0000000506", "requested", null, null, null, principal(owner)).isEmpty());
+        for (var view : List.of("new", "changes")) {
+            assertTrue(business.list("0000000506", view, null, null, principal(owner)).isEmpty());
+        }
         assertEquals(0, business.summary("0000000506", principal(owner)).requested());
-        assertTrue(business.list("0000000506", "past", null, null, null, principal(owner)).stream()
+        assertTrue(business.list("0000000506", "past", null, null, principal(owner)).stream()
                 .anyMatch(item -> item.id().equals(made.id())));
         database.update("UPDATE reservations SET status = 'canceled', starts_at = ? WHERE id = ?",
                 tomorrowAt(17), made.id());
@@ -277,14 +279,15 @@ class ReservationTest {
         assertEquals("open", slot(guardian.myAvailability(later.id(), day, principal(second)).slots(), 10, 0),
                 "시각을 바꿀 때는 내 자리를 빈 것으로 본다");
 
-        var block = business.addBlock("0000000507", new BusinessReservationController.BlockInput(tomorrowAt(14),
-                tomorrowAt(16), "수술"), principal(owner));
+        business.saveDay("0000000507", day, new BusinessReservationController.DayClosure(false,
+                List.of(java.time.LocalTime.of(14, 0), java.time.LocalTime.of(15, 0)), "수술"), principal(owner));
         assertEquals("blocked", slot(guardian.availability(placeId, day).slots(), 15, 0));
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> guardian.request(placeId,
                 new GuardianReservationController.ReservationRequest(null, "콩이", tomorrowAt(15), null, null, null),
                 principal(first))).getStatusCode(), "막은 시간");
-        assertEquals(1, business.blocks("0000000507", null, null, principal(owner)).size());
-        business.deleteBlock("0000000507", block.id(), principal(owner));
+        assertEquals(1, business.blocks("0000000507", day, day, principal(owner)).size());
+        business.saveDay("0000000507", day, new BusinessReservationController.DayClosure(false, List.of(), null),
+                principal(owner));
         assertEquals("open", slot(guardian.availability(placeId, day).slots(), 15, 0));
 
         // 진료 일정 달력: 하루의 휴진을 고른 칸으로 저장한다. 이어진 칸은 한 구간으로 합친다.
@@ -329,7 +332,7 @@ class ReservationTest {
     }
 
     private Reservation reservations(String businessNumber, UUID owner) {
-        return business.list(businessNumber, "upcoming", null, null, null, principal(owner)).getFirst();
+        return business.list(businessNumber, "upcoming", null, null, principal(owner)).getFirst();
     }
 
     @Test
