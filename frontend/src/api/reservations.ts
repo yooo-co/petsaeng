@@ -56,11 +56,14 @@ const statusLabels: Record<ReservationStatus, string> = {
 }
 
 /**
- * 화면에 보일 상태. 응답 없이 시각이 지난 요청은 '응답 없이 지남', 취소는 누가 했는지 붙인다.
+ * 화면에 보일 상태. 확정되지 않은 채 시각이 지난 요청은 누가 답하지 않았는지, 취소는 누가 했는지 붙인다.
  * by: 보는 쪽(보호자 화면이면 guardian). 상대가 취소한 경우만 누가 했는지 밝힌다.
  */
 export function statusLabel(reservation: Reservation, by: 'guardian' | 'business', now = koreanNow()) {
-  if (reservation.status === 'requested' && reservation.startsAt <= now) return '응답 없이 지남'
+  if (isExpired(reservation, now)) {
+    if (unansweredBy(reservation) === 'business') return '병원 응답 없음'
+    return by === 'guardian' ? '내 응답 없음' : '보호자 응답 없음'
+  }
   if (isProposal(reservation)) return by === 'guardian' ? '답변 필요' : '보호자 확인 중'
   // 보호자가 바꾼 시각을 병원이 다시 확인할 차례. 병원 화면에서는 '확인 중' 대신 이것 하나만 보인다.
   if (by === 'business' && reservation.status === 'requested' && reservation.changedBy === 'guardian') return '변경 요청'
@@ -84,6 +87,19 @@ export function isRefused(reservation: Reservation, now = koreanNow()) {
 /** 응답 없이 시각이 지난 요청 */
 export function isExpired(reservation: Reservation, now = koreanNow()) {
   return reservation.status === 'requested' && reservation.startsAt <= now
+}
+
+/** 응답 없이 지난 요청에서 답할 차례였던 쪽. 병원이 시각을 제안했으면 보호자, 아니면 병원 */
+export function unansweredBy(reservation: Reservation): 'guardian' | 'business' {
+  return reservation.changedBy === 'business' ? 'guardian' : 'business'
+}
+
+/** 확정되지 않은 채 지난 예약을 보호자에게 알리는 날수 */
+const lapsedNoticeDays = 7
+
+/** 응답 없이 지난 지 며칠 안 된 예약(보호자에게 확정되지 않았다고 알리고 다시 예약하게 한다) */
+export function isLapsed(reservation: Reservation, now = koreanNow()) {
+  return isExpired(reservation, now) && reservation.startsAt.slice(0, 10) >= koreanDate(-lapsedNoticeDays)
 }
 
 export const sourceLabels: Record<ReservationSource, string> = {

@@ -4,7 +4,7 @@ import { AlertCircle, Plus, Search, Settings2, X } from 'lucide-react'
 import {
   type ManualReservation, type Reservation, type ReservationSource, type ReservationTimes, type ReservationView,
   addReservation, decideReservation, isExpired, isProposal, koreanDate, koreanNow, listReservations, manualSources, sourceLabels,
-  businessAvailability, timesOf, toDateTimes, usesSlots,
+  businessAvailability, timesOf, toDateTimes, unansweredBy, usesSlots,
 } from '../../api/reservations'
 import Modal from '../../components/Modal'
 import Select from '../../components/Select'
@@ -36,7 +36,8 @@ const pastKinds = [
   { id: 'done', label: '지난 예약' },
   { id: 'canceled', label: '취소' },
   { id: 'declined', label: '거절' },
-  { id: 'expired', label: '응답 없이 지남' },
+  { id: 'noBusinessAnswer', label: '병원 응답 없음' },
+  { id: 'noGuardianAnswer', label: '보호자 응답 없음' },
 ] as const
 type PastKind = typeof pastKinds[number]['id']
 
@@ -57,7 +58,9 @@ const inPastKind = (item: Reservation, kind: string, now: string) =>
 function pastKindOf(item: Reservation, now: string): Exclude<PastKind, 'all' | 'unrecorded'> {
   if (item.status === 'canceled') return 'canceled'
   if (item.status === 'declined') return 'declined'
-  if (isExpired(item, now)) return 'expired'
+  if (isExpired(item, now)) {
+    return unansweredBy(item) === 'business' ? 'noBusinessAnswer' : 'noGuardianAnswer'
+  }
   return 'done'
 }
 
@@ -103,7 +106,7 @@ export function Component() {
   // 홈의 '방문 기록 보낼 예약'에서 오면 그 예약만 보여 준다.
   const askedUnrecorded = view === 'past' && params.get('kind') === 'unrecorded'
   const [past, setPast] = useState<PastRange>(() => askedUnrecorded ? recordRange() : { from: monthsAgo(1), to: '' })
-  // 상태(다가오는 예약: 확정·보호자 확인 중, 지난·취소: 지난 예약·취소·거절·응답 없이 지남)와 이름 검색
+  // 상태(다가오는 예약: 확정·보호자 확인 중, 지난·취소: 지난 예약·취소·거절·병원 응답 없음·보호자 응답 없음)와 이름 검색
   const [kind, setKind] = useState(askedUnrecorded ? 'unrecorded' : 'all')
   const [query, setQuery] = useState('')
   // 보호자 취소 안내를 닫으면, 그때의 건수보다 늘어날 때(새 취소)까지 숨긴다. 브라우저 탭을 닫기 전까지 기억한다.

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { CircleX, MessageSquareText, PawPrint, Phone, TriangleAlert } from 'lucide-react'
 import {
   type Reservation, type ReservationTimes, cancelMyReservation, dateParts, formatDateTime, formatPeriod,
-  acceptMyReservation, isActive, myAvailability, usesSlots, isExpired, isProposal, isRefused, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes,
+  acceptMyReservation, isActive, myAvailability, usesSlots, isExpired, isLapsed, isProposal, isRefused, koreanDate, koreanNow, rescheduleMyReservation, statusLabel, timesOf, toDateTimes, unansweredBy,
 } from '../../api/reservations'
 import { speciesLabel } from '../../api/species'
 import Modal from '../../components/Modal'
@@ -17,7 +17,7 @@ import styles from './PetNotebook.module.scss'
 /**
  * 보호자가 보는 예약 한 건. 언제인지 먼저 보이게 왼쪽에 달력 모양 날짜, 그 옆에 시각을 둔다.
  * 시각이 바뀌는 중이거나 병원이 거절·취소했으면 그 내용과 병원의 말을 한 묶음으로 보여 준다.
- * 아직 오지 않은 예약은 바꾸거나 취소할 수 있고, 병원이 거절·취소한 예약은 다시 예약할 수 있다.
+ * 아직 오지 않은 예약은 바꾸거나 취소할 수 있고, 병원이 거절·취소했거나 확정되지 않은 채 지난 예약은 다시 예약할 수 있다.
  */
 export default function GuardianReservationItem({ reservation, onChanged }: {
   reservation: Reservation
@@ -38,6 +38,8 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   const moved = reservation.previousStartsAt && active && reservation.status === 'requested'
   // 병원이 거절·취소했고 그날이 아직 오지 않았으면 놓치지 않게 알리고 다시 예약하게 한다.
   const refused = isRefused(reservation, now)
+  // 확정되지 않은 채 시각이 지났으면 며칠 동안 알리고 다시 예약하게 한다.
+  const lapsed = isLapsed(reservation, now)
   const past = reservation.startsAt < now
   const closed = reservation.status === 'declined' || reservation.status === 'canceled'
   const { month, day, weekday, time } = dateParts(reservation)
@@ -75,7 +77,7 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
   }
 
   return (
-    <li data-attention={proposal || undefined} data-dim={past || (closed && !refused) || undefined}>
+    <li data-attention={proposal || undefined} data-dim={(past && !lapsed) || (closed && !refused) || undefined}>
       <div className={styles.reservationHead}>
         <span className={styles.dateTile} data-tone={proposal ? 'attention' : past || closed ? 'neutral' : undefined}
           aria-hidden="true">
@@ -94,7 +96,7 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
             </span>
             <span className={styles.reservationStatus} data-status={reservation.status}
               data-expired={isExpired(reservation, now) || undefined}
-              data-attention={proposal || refused || undefined}>
+              data-attention={proposal || refused || lapsed || undefined}>
               {statusLabel(reservation, 'guardian', now)}
             </span>
           </div>
@@ -140,7 +142,17 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
           {businessNote}
         </div>
       )}
-      {!(moved && proposal) && !refused && businessNote}
+      {lapsed && (
+        <div className={styles.reservationNotice} data-tone="refused">
+          <strong><CircleX size={16} aria-hidden="true" /> 예약이 확정되지 않았어요</strong>
+          <p>
+            {unansweredBy(reservation) === 'business' ? '병원이 답하지 않은 채 예약 시간이 지났어요.'
+              : '병원이 제안한 시간에 답하지 않은 채 예약 시간이 지났어요.'}
+          </p>
+          {businessNote}
+        </div>
+      )}
+      {!(moved && proposal) && !refused && !lapsed && businessNote}
       {reservation.requestNote && (
         <button type="button" className={styles.reservationRequest} aria-expanded={memoOpen}
           title={memoOpen ? undefined : '누르면 메모를 모두 볼 수 있어요'} onClick={() => setMemoOpen((open) => !open)}>
@@ -173,9 +185,11 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
               onClick={() => setConfirming(true)}>취소</button>
           </span>
         ))}
-        {refused && reservation.placeId && (
+        {(refused || lapsed) && reservation.placeId && (
           <span className={styles.reservationActions}>
-            <button type="button" className={styles.changeButton} onClick={() => setRebooking(true)}>다시 예약</button>
+            <button type="button" className={styles.changeButton} onClick={() => setRebooking(true)}>
+              {lapsed ? '다시 예약하기' : '다시 예약'}
+            </button>
           </span>
         )}
       </div>

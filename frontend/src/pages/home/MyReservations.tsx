@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { CalendarCheck, ChevronRight } from 'lucide-react'
-import { type Reservation, isActive, isRefused, koreanNow } from '../../api/reservations'
+import { type Reservation, isActive, isLapsed, isRefused, koreanNow } from '../../api/reservations'
 import GuardianReservationItem from './GuardianReservationItem'
 import useMyReservations from './useMyReservations'
 import styles from './PetNotebook.module.scss'
@@ -10,6 +10,7 @@ const shown = 3
 
 /**
  * 보호자 홈의 '내 예약': 다가오는 예약 몇 건과 그 상태(확인 중·확정·거절)를 보여 준다.
+ * 확정되지 않은 채 시각이 지난 예약은 모르고 넘어가지 않게 며칠 동안 맨 위에 남긴다.
  * 수첩에서 고른 반려동물(pet)이 있으면 그 반려동물로 한 예약만 보여 준다.
  * 지난 예약과 거절·취소한 예약은 '전체 보기'(/reservations)에서 본다.
  */
@@ -29,6 +30,11 @@ export default function MyReservations({ pet, onChanged }: {
   const rebooked = (refused: Reservation) => mine?.some((item) => isActive(item, now) && item.petId === refused.petId
     && item.placeId === refused.placeId && item.createdAt > refused.createdAt)
   const upcoming = mine?.filter((item) => isActive(item, now) || isRefused(item, now) && !rebooked(item)) ?? []
+  // 확정되지 않은 채 지난 예약. 지난 뒤에 같은 병원에 다시 예약했으면(그 예약이 어떻게 됐든) 뺀다.
+  const rebookedAfter = (lapsed: Reservation) => mine?.some((item) => item.petId === lapsed.petId
+    && (item.petId || item.petName === lapsed.petName) && item.placeId === lapsed.placeId
+    && Date.parse(item.createdAt) > Date.parse(`${lapsed.startsAt}+09:00`))
+  const lapsed = mine?.filter((item) => isLapsed(item, now) && !rebookedAfter(item)) ?? []
 
   return (
     <section className={styles.panel} aria-labelledby="my-reservations">
@@ -43,7 +49,7 @@ export default function MyReservations({ pet, onChanged }: {
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!items ? !error && <p className={styles.muted} role="status">불러오는 중이에요.</p>
-        : upcoming.length === 0 ? (
+        : upcoming.length + lapsed.length === 0 ? (
           <p className={styles.muted}>
             {pet ? `${pet.name}의 다가오는 예약이 없어요.`
               : items.length ? '다가오는 예약이 없어요.'
@@ -51,7 +57,7 @@ export default function MyReservations({ pet, onChanged }: {
           </p>
         ) : (
           <ul className={styles.reservations}>
-            {upcoming.slice(0, shown).map((item) => (
+            {[...lapsed, ...upcoming.slice(0, shown)].map((item) => (
               <GuardianReservationItem key={item.id} reservation={item} onChanged={replace} />
             ))}
           </ul>
