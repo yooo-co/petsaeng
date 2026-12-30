@@ -1,7 +1,5 @@
 package com.petlifecycle.member;
 
-import java.time.Duration;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import org.slf4j.Logger;
@@ -10,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -37,19 +34,13 @@ class KakaoLogin implements SocialProvider {
     @Autowired
     KakaoLogin(@Value("${KAKAO_REST_API_KEY:}") String clientId,
             @Value("${KAKAO_CLIENT_SECRET:}") String clientSecret) {
-        this(clientId, clientSecret, client());
+        this(clientId, clientSecret, SocialProvider.client());
     }
 
     KakaoLogin(String clientId, String clientSecret, RestClient http) {
         this.clientId = clientId.strip();
         this.clientSecret = clientSecret.strip();
         this.http = http;
-    }
-
-    private static RestClient client() {
-        var requests = new JdkClientHttpRequestFactory();
-        requests.setReadTimeout(Duration.ofSeconds(8));
-        return RestClient.builder().requestFactory(requests).build();
     }
 
     @Override

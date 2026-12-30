@@ -1,6 +1,6 @@
 import { apiFetch } from './http'
 
-export type SocialProviderId = 'kakao'
+export type SocialProviderId = 'kakao' | 'naver'
 
 /** 처음 보는 소셜 계정이라 가입을 마무리해야 할 때, 서버가 세션에 들고 있는 내용 */
 export type PendingSignup = { provider: SocialProviderId; email: string | null }
@@ -25,10 +25,13 @@ function post(path: string, body: object) {
   })
 }
 
+/** 서버에 그 업체의 키가 없을 때. 키를 넣기 전(네이버 검수 전의 배포 사이트 등)에는 준비 중으로 보인다. */
+export class SocialLoginNotReady extends Error {}
+
 /** 소셜 업체의 로그인 화면으로 이동한다. 끝나면 /login/{업체}로 돌아온다(SocialLoginPage). */
 export async function startSocialLogin(provider: SocialProviderId) {
   const response = await post('start', { provider, redirectUri: `${window.location.origin}/login/${provider}` })
-  if (response.status === 503) throw new Error('간편 로그인 설정이 아직 연결되지 않았어요.')
+  if (response.status === 503) throw new SocialLoginNotReady()
   if (!response.ok) throw new Error('간편 로그인을 시작할 수 없어요. 잠시 후 다시 시도해 주세요.')
   const { url }: { url: string } = await response.json()
   window.location.assign(url)

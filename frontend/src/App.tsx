@@ -17,6 +17,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <LoginPage /> },
       { path: '/login/kakao', lazy: () => import('./pages/login/SocialLoginPage') },
+      { path: '/login/naver', lazy: () => import('./pages/login/SocialLoginPage') },
       { path: '/signup/social', lazy: () => import('./pages/login/SocialSignupPage') },
       { path: '/signup', lazy: () => import('./pages/login/SignupPage') },
       { path: '/find-account', lazy: accountPage('find-account') },

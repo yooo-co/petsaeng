@@ -9,7 +9,7 @@ type SocialProvider = { id: string; name: string; label: string; logo: string; l
 export const socialProviders: SocialProvider[] = [
   { id: 'kakao', name: '카카오', label: '카카오 로그인', logo: kakaoLogo, loginId: 'kakao' },
   { id: 'google', name: '구글', label: '구글 로그인', logo: googleLogo },
-  { id: 'naver', name: '네이버', label: '네이버 로그인', logo: naverLogo },
+  { id: 'naver', name: '네이버', label: '네이버 로그인', logo: naverLogo, loginId: 'naver' },
 ]
 
 /** kakao → 카카오 */

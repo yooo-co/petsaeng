@@ -6,7 +6,7 @@ import { completeSocialLogin } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
 import styles from './LoginPage.module.scss'
 
-/** 소셜 업체에서 로그인하고 돌아오는 화면(/login/kakao). 결과를 처리하고 바로 다음 화면으로 보낸다. */
+/** 소셜 업체에서 로그인하고 돌아오는 화면(/login/kakao, /login/naver). 결과를 처리하고 바로 다음 화면으로 보낸다. */
 export function Component() {
   const navigate = useNavigate()
   const [message, setMessage] = useState('')

@@ -6,7 +6,7 @@ import { type TrialRole, getTrialRole, startTrial, trialRoles } from '../api/tri
 import styles from './TrialBar.module.scss'
 
 /** 로그인 여부가 바뀌는 화면. 여기를 드나들 때 체험 중인지 다시 확인한다. */
-const loginPaths = new Set(['/', '/operator/login', '/login/kakao', '/signup/social'])
+const loginPaths = new Set(['/', '/operator/login', '/login/kakao', '/login/naver', '/signup/social'])
 
 /** 체험 중일 때 화면 맨 위에 보이는 막대. 역할을 바꾸거나 체험을 끝낸다. 막힌 일을 누르면 이유도 알려 준다. */
 export default function TrialBar({ router }: { router: ReturnType<typeof createBrowserRouter> }) {

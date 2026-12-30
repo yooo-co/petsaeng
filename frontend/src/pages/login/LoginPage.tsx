@@ -4,7 +4,7 @@ import type { SubmitEvent } from 'react'
 import { isLinkPage, rememberLink, takeLinkPath } from '../../api/petNotebook'
 import { rememberLoginId, rememberedLoginId } from '../../api/rememberedLogin'
 import { getMemberProfile, login, memberHome } from '../../api/session'
-import { startSocialLogin } from '../../api/socialLogin'
+import { SocialLoginNotReady, startSocialLogin } from '../../api/socialLogin'
 import AccountLayout from './AccountLayout'
 import PasswordField from './PasswordField'
 import TrialStart from './TrialStart'
@@ -41,7 +41,7 @@ export default function LoginPage() {
         navigate(memberHome(profile))
       } else {
         setMessage(response.status === 401
-          ? '이메일 또는 비밀번호를 확인해 주세요. 카카오로 가입했다면 카카오 로그인을 눌러 주세요.'
+          ? '이메일 또는 비밀번호를 확인해 주세요. 간편 로그인으로 가입했다면 아래 버튼으로 로그인해 주세요.'
           : '로그인할 수 없어요. 잠시 후 다시 시도해 주세요.')
       }
     } catch {
@@ -52,8 +52,9 @@ export default function LoginPage() {
   }
 
   async function handleSocialLogin({ name, loginId }: typeof socialProviders[number]) {
+    const notReady = `${name} 로그인은 준비 중이에요.`
     if (!loginId) {
-      setMessage(`${name} 로그인은 준비 중이에요.`)
+      setMessage(notReady)
       return
     }
     setMessage('')
@@ -61,7 +62,8 @@ export default function LoginPage() {
     try {
       await startSocialLogin(loginId)
     } catch (error) {
-      setMessage(error instanceof TypeError || !(error instanceof Error)
+      if (error instanceof SocialLoginNotReady) setMessage(notReady)
+      else setMessage(error instanceof TypeError || !(error instanceof Error)
         ? '로그인 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.' : error.message)
     }
   }
