@@ -122,14 +122,15 @@ export default function GuardianReservationItem({ reservation, onChanged }: {
           </div>
         </div>
       </div>
-      {/* 새 시각은 위에 크게 있으니 여기에는 바뀌기 전 시각만 보여 준다. */}
+      {/* 바뀌기 전과 뒤의 시각을 나란히 두어 바로 견줄 수 있게 한다. */}
       {moved && (
         <div className={styles.reservationNotice} data-tone={proposal ? 'attention' : 'waiting'}>
           <strong>
             {proposal && <TriangleAlert size={16} aria-hidden="true" />}
             {proposal ? '병원이 이 시간을 제안했어요' : '시간 변경을 요청했어요. 병원이 확인하고 있어요'}
           </strong>
-          <p>기존 시간 <s>{formatDateTime(reservation.previousStartsAt!)}</s></p>
+          <p>변경 전: <s>{formatDateTime(reservation.previousStartsAt!)}</s></p>
+          <p>변경 후: <b>{formatDateTime(reservation.startsAt)}</b></p>
           {proposal && businessNote}
         </div>
       )}
